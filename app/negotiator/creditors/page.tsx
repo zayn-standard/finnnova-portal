@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { CreditorImportForm } from "@/components/phase3-forms";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
+import { PortalShell } from "@/components/portal-shell";
+import { NEGOTIATOR_NAV } from "@/lib/portal-nav";
 
 export const metadata = { title: "Creditor directory" };
 
@@ -12,16 +14,16 @@ export default async function NegotiatorCreditorsPage() {
   }
   const store = await getPhase2Store();
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <h1 className="font-serif text-4xl text-navy">Creditor directory</h1>
-      <p className="mt-3 text-muted">
-        Contacts carry department, phone, email, address, portal URL, source URL,
-        and last verified date. The 45-funder file is imported here when it arrives.
-      </p>
+    <PortalShell
+      eyebrow="Negotiator"
+      title="Creditor directory"
+      description="Contacts carry department, phone, email, address, portal URL, source URL, and last verified date. The 45-funder file is imported here when it arrives."
+      nav={NEGOTIATOR_NAV}
+    >
       {["admin", "negotiator"].includes(session.role) ? <CreditorImportForm /> : null}
       <ul className="mt-8 space-y-3">
         {store.creditors.map((creditor) => (
-          <li key={creditor.id} className="rounded-sm border border-line bg-card p-4">
+          <li key={creditor.id} className="rounded-2xl border border-line bg-card p-4">
             <p className="font-medium text-navy">{creditor.legalName}</p>
             <ul className="mt-2 space-y-1 text-sm text-muted">
               {creditor.contacts.map((contact) => (
@@ -37,6 +39,6 @@ export default async function NegotiatorCreditorsPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </PortalShell>
   );
 }

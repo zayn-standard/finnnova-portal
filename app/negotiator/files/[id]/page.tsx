@@ -4,6 +4,8 @@ import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { outreachUnlockedAfterEnrollment } from "@/lib/enrollment/steps";
 import { formatUsd } from "@/lib/format";
+import { PortalShell } from "@/components/portal-shell";
+import { NEGOTIATOR_NAV } from "@/lib/portal-nav";
 
 export default async function NegotiatorFilePage({
   params,
@@ -25,11 +27,14 @@ export default async function NegotiatorFilePage({
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
-      <h1 className="font-serif text-4xl text-navy">{merchant.legalName}</h1>
-      <p>Available settlement funds {formatUsd(merchant.settlementAvailable)}</p>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Debts</h2>
+    <PortalShell
+      eyebrow="Negotiator"
+      title={merchant.legalName}
+      description={`Available settlement funds ${formatUsd(merchant.settlementAvailable)}`}
+      nav={NEGOTIATOR_NAV}
+    >
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Debts</h2>
         <ul className="mt-3 space-y-4 text-sm">
           {merchant.debts.map((debt) => (
             <li key={debt.id}>
@@ -54,8 +59,8 @@ export default async function NegotiatorFilePage({
           ))}
         </ul>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Payment history</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Payment history</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.payments
             .filter((payment) => payment.merchantId === merchant.id)
@@ -66,8 +71,8 @@ export default async function NegotiatorFilePage({
             ))}
         </ul>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Outreach log</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Outreach log</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.outreach.filter((item) => item.merchantId === merchant.id).length === 0 ? (
             <li>No outreach logged yet.</li>
@@ -82,8 +87,8 @@ export default async function NegotiatorFilePage({
             ))}
         </ul>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Legal events</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Legal events</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.legalEvents.filter((item) => item.merchantId === merchant.id).length === 0 ? (
             <li>No legal events logged.</li>
@@ -107,6 +112,6 @@ export default async function NegotiatorFilePage({
         Settlement acceptance stays blocked until the merchant approves in writing,
         admin or compliance approves, and available funds cover the offer.
       </p>
-    </main>
+    </PortalShell>
   );
 }

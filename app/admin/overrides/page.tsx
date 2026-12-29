@@ -1,6 +1,8 @@
 import { AdminOverrideDesk } from "@/components/admin-override-desk";
 import { listDeclinedSessions } from "@/lib/data/qualification";
 import { isDemoMode } from "@/lib/supabase/env";
+import { PortalShell } from "@/components/portal-shell";
+import { ADMIN_NAV } from "@/lib/portal-nav";
 
 export const metadata = {
   title: "Admin overrides",
@@ -11,16 +13,14 @@ export default async function AdminOverridesPage() {
   const demoMode = isDemoMode();
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <p className="text-sm tracking-[0.18em] text-gold uppercase">Admin</p>
-      <h1 className="mt-2 font-serif text-4xl text-navy">Qualification overrides</h1>
-      <p className="mt-3 text-muted">
-        A declined file stays declined. Only an admin can override, and the
-        override requires a written reason. Who, when, and why are written to the
-        append-only audit log.
-      </p>
+    <PortalShell
+      eyebrow="Admin"
+      title="Qualification overrides"
+      description="A declined file stays declined. Only an admin can override, and the override requires a written reason. Who, when, and why are written to the append-only audit log."
+      nav={ADMIN_NAV}
+    >
       {demoMode ? (
-        <p className="mt-4 rounded-sm border border-line bg-card px-4 py-3 text-sm text-muted">
+        <p className="mt-4 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-muted">
           Local demo mode is on because Supabase is not configured. Start a demo
           admin session to exercise the override path. Production overrides
           require an authenticated admin.
@@ -37,6 +37,6 @@ export default async function AdminOverridesPage() {
           }))}
         />
       </div>
-    </main>
+    </PortalShell>
   );
 }

@@ -3,6 +3,7 @@ import { ComplaintForm, OfferActions, RetentionForm } from "@/components/phase3-
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { formatUsd } from "@/lib/format";
+import { PortalShell } from "@/components/portal-shell";
 
 export const metadata = { title: "Compliance" };
 
@@ -13,15 +14,13 @@ export default async function CompliancePage() {
   }
   const store = await getPhase2Store();
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
-      <p className="text-sm tracking-[0.18em] text-gold uppercase">Compliance</p>
-      <h1 className="font-serif text-4xl text-navy">Compliance review</h1>
-      <p className="text-muted">
-        Read-only across files, with complaint clocks and retention flags. Consent
-        records cannot be edited here.
-      </p>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Merchant files</h2>
+    <PortalShell
+      eyebrow="Compliance"
+      title="Compliance review"
+      description="Read-only across files, with complaint clocks and retention flags. Consent records cannot be edited here."
+    >
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Merchant files</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.merchants.length === 0 ? <li>No merchant files yet.</li> : null}
           {store.merchants.map((merchant) => (
@@ -34,8 +33,8 @@ export default async function CompliancePage() {
           ))}
         </ul>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Complaints</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Complaints</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.complaints.length === 0 ? <li>No complaints logged.</li> : null}
           {store.complaints.map((complaint) => {
@@ -49,8 +48,8 @@ export default async function CompliancePage() {
           })}
         </ul>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Presented offers</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Presented offers</h2>
         <ul className="mt-3 space-y-3 text-sm">
           {store.merchants.every((merchant) => merchant.debts.every((debt) => debt.offers.length === 0)) ? (
             <li>No settlement offers yet.</li>
@@ -72,8 +71,8 @@ export default async function CompliancePage() {
           )}
         </ul>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Open alerts</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Open alerts</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.alerts.length === 0 ? <li>No open alerts.</li> : null}
           {store.alerts.map((alert) => (
@@ -83,6 +82,6 @@ export default async function CompliancePage() {
       </section>
       <ComplaintForm merchants={store.merchants.map((merchant) => ({ id: merchant.id, legalName: merchant.legalName }))} />
       <RetentionForm merchants={store.merchants.map((merchant) => ({ id: merchant.id, legalName: merchant.legalName }))} />
-    </main>
+    </PortalShell>
   );
 }

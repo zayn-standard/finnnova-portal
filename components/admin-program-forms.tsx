@@ -28,9 +28,9 @@ export function IsoRateForm({ isoId }: { isoId: string }) {
 
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm">
-      <input className="rounded-sm border border-line px-3 py-2" name="rate" type="number" min="0" max="100" step="0.1" placeholder="Negotiated starting rate %" required />
-      <textarea className="rounded-sm border border-line px-3 py-2" name="reason" placeholder="Who/why this rate was set" required />
-      <button className="rounded-sm bg-navy px-3 py-2 text-white" type="submit">
+      <input className="rounded-2xl border border-line px-3 py-2" name="rate" type="number" min="0" max="100" step="0.1" placeholder="Negotiated starting rate %" required />
+      <textarea className="rounded-2xl border border-line px-3 py-2" name="reason" placeholder="Who/why this rate was set" required />
+      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">
         Save starting rate
       </button>
       {message ? <p className="text-muted">{message}</p> : null}
@@ -69,7 +69,7 @@ export function ProgramSettingsForm() {
     <form onSubmit={(event) => void onSubmit(event)} className="mt-4 grid gap-3 text-sm">
       <label>
         Wire step position
-        <select className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="wireStepPosition" defaultValue="after_esign">
+        <select className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="wireStepPosition" defaultValue="after_esign">
           <option value="after_esign">After e-sign (default until compliance approves)</option>
           <option value="on_closing_call">On the closing call</option>
         </select>
@@ -80,27 +80,27 @@ export function ProgramSettingsForm() {
       </label>
       <label>
         Grace hold days if active enrollments drop
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="graceDays" type="number" defaultValue={90} />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="graceDays" type="number" defaultValue={90} />
       </label>
       <div className="grid gap-2 md:grid-cols-2">
         <label>
           Active enrollments for first level-up
-          <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="levelUpThreshold" type="number" defaultValue={10} />
+          <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="levelUpThreshold" type="number" defaultValue={10} />
         </label>
         <label>
           First level-up rate %
-          <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="levelUpRate" type="number" defaultValue={25} />
+          <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="levelUpRate" type="number" defaultValue={25} />
         </label>
         <label>
           Active enrollments for maximum tier
-          <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="maxThreshold" type="number" defaultValue={20} />
+          <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="maxThreshold" type="number" defaultValue={20} />
         </label>
         <label>
           Maximum tier rate %
-          <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="maxRate" type="number" defaultValue={30} />
+          <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="maxRate" type="number" defaultValue={30} />
         </label>
       </div>
-      <button className="rounded-sm bg-navy px-3 py-2 text-white" type="submit">
+      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">
         Save tier and sequence settings
       </button>
       {message ? <p className="text-muted">{message}</p> : null}
@@ -149,17 +149,17 @@ export function StateRuleForm({
       </label>
       <label>
         Fee rate %
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="feeRate" type="number" step="0.1" />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="feeRate" type="number" step="0.1" />
       </label>
       <label>
         Fee rate cap %
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="feeRateCap" type="number" step="0.1" />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="feeRateCap" type="number" step="0.1" />
       </label>
       <label>
         Compliance notes
-        <textarea className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="notes" />
+        <textarea className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="notes" />
       </label>
-      <button className="rounded-sm bg-navy px-3 py-2 text-white" type="submit">
+      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">
         Save {stateCode} rule
       </button>
       {message ? <p className="text-muted">{message}</p> : null}
@@ -194,7 +194,7 @@ export function IsoTrainingQuiz() {
     <form onSubmit={(event) => void onSubmit(event)} className="mt-4 grid gap-3 text-sm">
       <label>
         ISO commissions accrue on
-        <select className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="q1" required defaultValue="">
+        <select className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="q1" required defaultValue="">
           <option value="" disabled>
             Choose
           </option>
@@ -204,7 +204,7 @@ export function IsoTrainingQuiz() {
       </label>
       <label>
         Level-ups count
-        <select className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="q2" required defaultValue="">
+        <select className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="q2" required defaultValue="">
           <option value="" disabled>
             Choose
           </option>
@@ -214,7 +214,7 @@ export function IsoTrainingQuiz() {
       </label>
       <label>
         Can an ISO change their own commission rate?
-        <select className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="q3" required defaultValue="">
+        <select className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="q3" required defaultValue="">
           <option value="" disabled>
             Choose
           </option>
@@ -222,7 +222,7 @@ export function IsoTrainingQuiz() {
           <option value="no">No</option>
         </select>
       </label>
-      <button className="rounded-sm bg-navy px-3 py-2 text-white" type="submit">
+      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">
         Submit training quiz
       </button>
       {message ? <p className="text-muted">{message}</p> : null}

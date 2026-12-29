@@ -49,8 +49,8 @@ export function PlanSelector({
   return (
     <div className="space-y-6">
       <CostSheetDisplay sheet={sheet} />
-      <section className="rounded-sm border border-line bg-card p-6">
-        <h2 className="font-serif text-xl text-navy">Optional Citadel plan</h2>
+      <section className="rounded-2xl border border-line bg-card p-6">
+        <h2 className="font-semibold text-xl text-navy">Optional Citadel plan</h2>
         <p className="mt-2 text-sm text-muted">
           Citadel fees are paid to Citadel. Select a plan only if the merchant
           wants the legal plan quoted on this sheet.
@@ -71,7 +71,7 @@ export function PlanSelector({
           <label className="mt-4 block text-sm">
             <span className="mb-1 block text-muted">Citadel tier</span>
             <select
-              className="w-full rounded-sm border border-line bg-white px-3 py-2"
+              className="w-full rounded-2xl border border-line bg-white px-3 py-2"
               value={tierCode}
               onChange={(event) => {
                 const next = event.target.value;

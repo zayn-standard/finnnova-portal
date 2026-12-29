@@ -62,10 +62,10 @@ export default async function DeclinedPage() {
   const copy = declineCopy(session.decision.declineReasons);
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
-      <div className="rounded-sm border border-line bg-card p-8">
-        <p className="text-sm tracking-[0.18em] text-gold uppercase">Qualification result</p>
-        <h1 className="mt-3 font-serif text-3xl text-navy">{copy.title}</h1>
+    <main className="mx-auto max-w-2xl px-4 py-16 md:px-6">
+      <div className="rounded-2xl border border-line bg-card p-8">
+        <p className="text-xs font-semibold tracking-[0.18em] text-emerald uppercase">Qualification result</p>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink">{copy.title}</h1>
         <p className="mt-4 text-muted">{copy.body}</p>
         <p className="mt-6 text-sm text-muted">
           FinNova LLC d/b/a Finnova Relief · finnnovarelief.com

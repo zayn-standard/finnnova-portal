@@ -17,6 +17,8 @@ import { loadWireStepPosition } from "@/lib/data/config";
 import { outreachUnlockedAfterEnrollment } from "@/lib/enrollment/steps";
 import { buildCostSheet } from "@/lib/cost-sheet/calculate";
 import { formatUsd } from "@/lib/format";
+import { PortalShell } from "@/components/portal-shell";
+import { ADMIN_NAV, STAFF_NAV } from "@/lib/portal-nav";
 
 export default async function StaffMerchantPage({
   params,
@@ -46,11 +48,14 @@ export default async function StaffMerchantPage({
   const wirePosition = await loadWireStepPosition();
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
+    <PortalShell
+      eyebrow="Enrollment tracker"
+      title={merchant.legalName}
+      description={`Status: ${merchant.enrollmentStatus}`}
+      nav={session.role === "admin" ? ADMIN_NAV : STAFF_NAV}
+    >
       <div>
-        <p className="text-sm tracking-[0.18em] text-gold uppercase">Enrollment tracker</p>
-        <h1 className="mt-2 font-serif text-4xl text-navy">{merchant.legalName}</h1>
-        <p className="mt-2 text-muted capitalize">Status: {merchant.enrollmentStatus}</p>
+        <p className="capitalize text-muted">Status: {merchant.enrollmentStatus}</p>
         {merchant.holdReason ? <p className="text-sm">Hold: {merchant.holdReason}</p> : null}
         {merchant.cancellationReason ? (
           <p className="text-sm">Cancelled: {merchant.cancellationReason}</p>
@@ -72,7 +77,7 @@ export default async function StaffMerchantPage({
         <p className="text-sm">Pending lawsuit flagged. Citadel tier choice is still an open decision.</p>
       ) : null}
       <section>
-        <h2 className="mb-4 font-serif text-2xl text-navy">Enrollment steps</h2>
+        <h2 className="mb-4 font-semibold text-2xl text-navy">Enrollment steps</h2>
         <EnrollmentTracker
           merchantId={merchant.id}
           completed={merchant.completedSteps}
@@ -81,8 +86,8 @@ export default async function StaffMerchantPage({
           wirePosition={wirePosition}
         />
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Weekly payment ledger</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Weekly payment ledger</h2>
         <table className="mt-4 w-full text-left text-sm">
           <thead>
             <tr className="text-muted">
@@ -114,8 +119,8 @@ export default async function StaffMerchantPage({
           available for settlements {formatUsd(merchant.settlementAvailable)}
         </p>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Debts</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Debts</h2>
         <ul className="mt-3 space-y-3 text-sm">
           {merchant.debts.map((debt) => (
             <li key={debt.id}>
@@ -132,8 +137,8 @@ export default async function StaffMerchantPage({
           ))}
         </ul>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Tasks and notes</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Tasks and notes</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.tasks
             .filter((task) => task.merchantId === merchant.id)
@@ -149,8 +154,8 @@ export default async function StaffMerchantPage({
             ))}
         </ul>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Status history</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Status history</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.statusHistory
             .filter((item) => item.merchantId === merchant.id)
@@ -162,8 +167,8 @@ export default async function StaffMerchantPage({
             ))}
         </ul>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Document center</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Document center</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.documents
             .filter((doc) => doc.merchantId === merchant.id)
@@ -189,6 +194,6 @@ export default async function StaffMerchantPage({
         merchantId={merchant.id}
         outreachUnlocked={outreachUnlockedAfterEnrollment(merchant.completedSteps)}
       />
-    </main>
+    </PortalShell>
   );
 }

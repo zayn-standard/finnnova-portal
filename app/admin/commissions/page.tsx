@@ -3,6 +3,8 @@ import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { formatUsd } from "@/lib/format";
 import { PayoutForm } from "@/components/payout-form";
+import { PortalShell } from "@/components/portal-shell";
+import { ADMIN_NAV } from "@/lib/portal-nav";
 
 export const metadata = { title: "Admin commissions" };
 
@@ -15,16 +17,16 @@ export default async function AdminCommissionsPage() {
   const earned = store.commissions.reduce((sum, entry) => sum + entry.amount, 0);
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <h1 className="font-serif text-4xl text-navy">Commission ledger</h1>
-      <p className="mt-3 text-muted">
-        Commissions accrue when FinNova fees are collected from cleared payments
-        and reverse when a payment is returned.
-      </p>
+    <PortalShell
+      eyebrow="Admin"
+      title="Commission ledger"
+      description="Commissions accrue when FinNova fees are collected from cleared payments and reverse when a payment is returned."
+      nav={ADMIN_NAV}
+    >
       <p className="mt-6 text-2xl text-navy">{formatUsd(earned)} earned</p>
       <ul className="mt-6 space-y-2 text-sm">
         {store.commissions.map((entry) => (
-          <li key={entry.id} className="rounded-sm border border-line bg-card p-3">
+          <li key={entry.id} className="rounded-2xl border border-line bg-card p-3">
             {entry.occurredAt.slice(0, 10)} · {entry.entryType} · {formatUsd(entry.amount)}
           </li>
         ))}
@@ -37,6 +39,6 @@ export default async function AdminCommissionsPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </PortalShell>
   );
 }

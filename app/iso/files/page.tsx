@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
+import { PortalShell } from "@/components/portal-shell";
+import { EmptyState } from "@/components/ui";
+import { ISO_NAV } from "@/lib/portal-nav";
 
 export const metadata = { title: "ISO files" };
 
@@ -14,11 +17,15 @@ export default async function IsoFilesPage() {
     (doc) => !session.isoId || doc.isoId === session.isoId,
   );
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="font-serif text-4xl text-navy">ISO document center</h1>
-      <ul className="mt-8 space-y-3">
+    <PortalShell eyebrow="ISO portal" title="ISO document center" nav={ISO_NAV}>
+      <ul className="space-y-3">
+        {documents.length === 0 ? (
+          <li>
+            <EmptyState title="No ISO files yet" body="Agreements, W-9s, and other ISO documents will appear here after upload." />
+          </li>
+        ) : null}
         {documents.map((doc) => (
-          <li key={doc.id} className="rounded-sm border border-line bg-card p-4">
+          <li key={doc.id} className="rounded-2xl border border-line bg-card p-4">
             <p className="font-medium text-navy">{doc.fileName}</p>
             <p className="text-sm text-muted">
               {doc.documentType} · uploaded by {doc.uploadedBy}
@@ -29,6 +36,6 @@ export default async function IsoFilesPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </PortalShell>
   );
 }

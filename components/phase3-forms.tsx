@@ -53,22 +53,22 @@ export function OutreachForm({
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-sm border border-line bg-card p-4">
-      <h3 className="font-serif text-lg text-navy">Log outreach</h3>
+    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+      <h3 className="font-semibold text-lg text-navy">Log outreach</h3>
       <p className="text-xs text-muted">
         {unlocked
           ? "Outreach is open for this file."
           : "Locked until Zoom onboarding, e-sign, Reliant, Citadel, and outstanding documents are complete."}
       </p>
-      <select className="w-full rounded-sm border border-line px-3 py-2" name="channel" defaultValue="call">
+      <select className="w-full rounded-2xl border border-line px-3 py-2" name="channel" defaultValue="call">
         <option value="call">Call</option>
         <option value="email">Email</option>
         <option value="letter">Letter</option>
       </select>
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="outcome" placeholder="Outcome" />
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="nextFollowUp" type="date" />
-      <textarea className="w-full rounded-sm border border-line px-3 py-2" name="notes" required />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white disabled:opacity-50" type="submit" disabled={!unlocked}>Save outreach</button>
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="outcome" placeholder="Outcome" />
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="nextFollowUp" type="date" />
+      <textarea className="w-full rounded-2xl border border-line px-3 py-2" name="notes" required />
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white disabled:opacity-50" type="submit" disabled={!unlocked}>Save outreach</button>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </form>
   );
@@ -89,9 +89,9 @@ export function OfferForm({ merchantId, debtId }: { merchantId: string; debtId: 
   }
   return (
     <form onSubmit={onSubmit} className="mt-2 flex flex-wrap gap-2">
-      <input className="rounded-sm border border-line px-3 py-2 text-sm" name="offeredAmount" type="number" min="1" placeholder="Offer amount" required />
-      <input className="rounded-sm border border-line px-3 py-2 text-sm" name="scheduleText" placeholder="Schedule" />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Draft offer</button>
+      <input className="rounded-2xl border border-line px-3 py-2 text-sm" name="offeredAmount" type="number" min="1" placeholder="Offer amount" required />
+      <input className="rounded-2xl border border-line px-3 py-2 text-sm" name="scheduleText" placeholder="Schedule" />
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Draft offer</button>
       {message ? <p className="w-full text-sm text-navy">{message}</p> : null}
     </form>
   );
@@ -117,7 +117,7 @@ export function OfferActions({
     <div className="mt-2 flex flex-wrap gap-2 text-sm">
       {actions.present ? (
         <button
-          className="rounded-sm border border-line px-2 py-1"
+          className="rounded-2xl border border-line px-2 py-1"
           type="button"
           onClick={() => void post("/api/settlements/approve", { action: "present", merchantId, offerId })}
         >
@@ -127,7 +127,7 @@ export function OfferActions({
       {actions.merchantDecide ? (
         <>
           <button
-            className="rounded-sm border border-line px-2 py-1"
+            className="rounded-2xl border border-line px-2 py-1"
             type="button"
             onClick={() =>
               void post("/api/settlements/approve", {
@@ -142,7 +142,7 @@ export function OfferActions({
             Approve offer
           </button>
           <button
-            className="rounded-sm border border-line px-2 py-1"
+            className="rounded-2xl border border-line px-2 py-1"
             type="button"
             onClick={() =>
               void post("/api/settlements/approve", {
@@ -159,7 +159,7 @@ export function OfferActions({
       ) : null}
       {actions.complianceApprove ? (
         <button
-          className="rounded-sm border border-line px-2 py-1"
+          className="rounded-2xl border border-line px-2 py-1"
           type="button"
           onClick={() =>
             void post("/api/settlements/approve", { action: "compliance_approve", merchantId, offerId })
@@ -170,7 +170,7 @@ export function OfferActions({
       ) : null}
       {actions.accept ? (
         <button
-          className="rounded-sm border border-line px-2 py-1"
+          className="rounded-2xl border border-line px-2 py-1"
           type="button"
           onClick={() => void post("/api/settlements/approve", { action: "accept", merchantId, offerId })}
         >
@@ -196,9 +196,9 @@ export function LegalEventForm({ merchantId }: { merchantId: string }) {
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-sm border border-line bg-card p-4">
-      <h3 className="font-serif text-lg text-navy">Legal event</h3>
-      <select className="w-full rounded-sm border border-line px-3 py-2" name="eventType" defaultValue="lawsuit">
+    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+      <h3 className="font-semibold text-lg text-navy">Legal event</h3>
+      <select className="w-full rounded-2xl border border-line px-3 py-2" name="eventType" defaultValue="lawsuit">
         <option value="lawsuit">Lawsuit</option>
         <option value="judgment">Judgment</option>
         <option value="arbitration">Arbitration</option>
@@ -206,10 +206,10 @@ export function LegalEventForm({ merchantId }: { merchantId: string }) {
         <option value="garnishment">Garnishment</option>
         <option value="other">Other</option>
       </select>
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="filedOn" type="date" />
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="answerDeadline" type="date" />
-      <textarea className="w-full rounded-sm border border-line px-3 py-2" name="notes" placeholder="Notes. No legal advice." />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Log legal event</button>
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="filedOn" type="date" />
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="answerDeadline" type="date" />
+      <textarea className="w-full rounded-2xl border border-line px-3 py-2" name="notes" placeholder="Notes. No legal advice." />
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Log legal event</button>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </form>
   );
@@ -234,13 +234,13 @@ export function ComplaintForm({
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-sm border border-line bg-card p-4">
-      <h3 className="font-serif text-lg text-navy">Log a complaint</h3>
+    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+      <h3 className="font-semibold text-lg text-navy">Log a complaint</h3>
       <p className="text-xs text-muted">Acknowledge in 2 business days. Reliant written notice in 3.</p>
       {!merchantId && merchants ? (
         <label className="block text-sm">
           <span className="mb-1 block text-muted">Merchant file</span>
-          <select className="w-full rounded-sm border border-line px-3 py-2" name="merchantId" required defaultValue="">
+          <select className="w-full rounded-2xl border border-line px-3 py-2" name="merchantId" required defaultValue="">
             <option value="" disabled>
               Choose a merchant
             </option>
@@ -252,10 +252,10 @@ export function ComplaintForm({
           </select>
         </label>
       ) : null}
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="channel" placeholder="Channel" required />
-      <textarea className="w-full rounded-sm border border-line px-3 py-2" name="concern" placeholder="Concern" required />
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="requestedOutcome" placeholder="Requested outcome" />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Log complaint</button>
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="channel" placeholder="Channel" required />
+      <textarea className="w-full rounded-2xl border border-line px-3 py-2" name="concern" placeholder="Concern" required />
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="requestedOutcome" placeholder="Requested outcome" />
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Log complaint</button>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </form>
   );
@@ -272,13 +272,13 @@ export function CancellationForm({ merchantId }: { merchantId: string }) {
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-sm border border-line bg-card p-4">
-      <h3 className="font-serif text-lg text-navy">Cancellation request</h3>
+    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+      <h3 className="font-semibold text-lg text-navy">Cancellation request</h3>
       <p className="text-xs text-muted">
         Five-business-day refund window is calculated from signing. Refund approval stays pending for admin.
       </p>
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="reason" placeholder="Reason" required />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Request cancellation</button>
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="reason" placeholder="Reason" required />
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Request cancellation</button>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </form>
   );
@@ -303,12 +303,12 @@ export function RetentionForm({
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-sm border border-line bg-card p-4">
-      <h3 className="font-serif text-lg text-navy">Retention and legal hold</h3>
+    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+      <h3 className="font-semibold text-lg text-navy">Retention and legal hold</h3>
       {!merchantId && merchants ? (
         <label className="block text-sm">
           <span className="mb-1 block text-muted">Merchant file</span>
-          <select className="w-full rounded-sm border border-line px-3 py-2" name="merchantId" required defaultValue="">
+          <select className="w-full rounded-2xl border border-line px-3 py-2" name="merchantId" required defaultValue="">
             <option value="" disabled>
               Choose a merchant
             </option>
@@ -324,9 +324,9 @@ export function RetentionForm({
         <input type="checkbox" name="legalHold" />
         Legal hold
       </label>
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="holdReason" placeholder="Hold reason" />
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="retainUntil" type="date" />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Save retention flag</button>
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="holdReason" placeholder="Hold reason" />
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="retainUntil" type="date" />
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Save retention flag</button>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </form>
   );
@@ -344,14 +344,14 @@ export function ProgramPaymentForm({ merchantId }: { merchantId: string }) {
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-sm border border-line bg-card p-4">
-      <h3 className="font-serif text-lg text-navy">Program weekly payment</h3>
+    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+      <h3 className="font-semibold text-lg text-navy">Program weekly payment</h3>
       <p className="text-xs text-muted">
         Default floor is the configured per-$100K minimum. A below-floor payment needs a written admin exception.
       </p>
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="programWeeklyPayment" type="number" min="1" required />
-      <input className="w-full rounded-sm border border-line px-3 py-2" name="exceptionReason" placeholder="Admin exception reason, if needed" />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Save program payment</button>
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="programWeeklyPayment" type="number" min="1" required />
+      <input className="w-full rounded-2xl border border-line px-3 py-2" name="exceptionReason" placeholder="Admin exception reason, if needed" />
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Save program payment</button>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </form>
   );
@@ -368,7 +368,7 @@ export function DocumentUploadForm({ documentType }: { documentType: string }) {
   return (
     <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-center gap-2">
       <input name="file" type="file" required />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Upload</button>
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Upload</button>
       {message ? <p className="w-full text-sm text-navy">{message}</p> : null}
     </form>
   );
@@ -382,14 +382,14 @@ export function CreditorImportForm() {
     void post("/api/creditors/import", form);
   }
   return (
-    <form onSubmit={onSubmit} className="mt-6 space-y-2 rounded-sm border border-line bg-card p-4">
-      <h2 className="font-serif text-xl text-navy">Import creditor CSV</h2>
+    <form onSubmit={onSubmit} className="mt-6 space-y-2 rounded-2xl border border-line bg-card p-4">
+      <h2 className="font-semibold text-xl text-navy">Import creditor CSV</h2>
       <p className="text-xs text-muted">
         Header: legal_name, department, phone, email, address, portal_url, source_url.
         Departments: collections, recovery, legal, settlements, iso_broker.
       </p>
       <input name="file" type="file" accept=".csv,text/csv" required />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Import</button>
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Import</button>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </form>
   );

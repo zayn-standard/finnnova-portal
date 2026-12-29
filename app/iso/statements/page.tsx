@@ -4,6 +4,8 @@ import { getPhase2Store } from "@/lib/data/phase2-store";
 import { statementRows } from "@/lib/statements/export";
 import { buildMonthlyStatement } from "@/lib/commissions/accrual";
 import { formatPercent, formatUsd } from "@/lib/format";
+import { PortalShell } from "@/components/portal-shell";
+import { ISO_NAV } from "@/lib/portal-nav";
 
 export const metadata = { title: "ISO statement" };
 
@@ -27,10 +29,9 @@ export default async function IsoStatementPage() {
   });
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <p className="text-sm tracking-[0.18em] text-gold uppercase">December 2026</p>
-      <h1 className="mt-2 font-serif text-4xl text-navy">Monthly ISO commission statement</h1>
-      <table className="mt-8 w-full text-left text-sm">
+    <PortalShell eyebrow="December 2026" title="Monthly ISO commission statement" nav={ISO_NAV}>
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[32rem] text-left text-sm">
         <thead>
           <tr className="text-muted">
             <th className="py-2">Merchant</th>
@@ -50,6 +51,7 @@ export default async function IsoStatementPage() {
           ))}
         </tbody>
       </table>
+      </div>
       <dl className="mt-6 grid gap-3 md:grid-cols-2">
         <div>Adjustments {formatUsd(totals.adjustments)}</div>
         <div>Paid {formatUsd(totals.paidAmount)}</div>
@@ -63,6 +65,6 @@ export default async function IsoStatementPage() {
           Export PDF
         </a>
       </div>
-    </main>
+    </PortalShell>
   );
 }

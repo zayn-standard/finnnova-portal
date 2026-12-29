@@ -3,6 +3,9 @@ import { IsoTrainingQuiz } from "@/components/admin-program-forms";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { loadIsoProgress } from "@/lib/data/iso-progress";
+import { PortalShell } from "@/components/portal-shell";
+import { EmptyState } from "@/components/ui";
+import { ISO_NAV } from "@/lib/portal-nav";
 
 export const metadata = { title: "ISO resources" };
 
@@ -14,22 +17,27 @@ export default async function IsoResourcesPage() {
   const store = await getPhase2Store();
   const progress = await loadIsoProgress(session.isoId);
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="font-serif text-4xl text-navy">ISO resources</h1>
-      <p className="mt-3 text-muted">
-        Scripts, guides, and marketing materials. Admin uploads; ISOs download
-        through signed URLs.
-      </p>
-      <ul className="mt-8 space-y-3">
+    <PortalShell
+      eyebrow="ISO portal"
+      title="ISO resources"
+      description="Scripts, guides, and marketing materials. Admin uploads; ISOs download through signed URLs."
+      nav={ISO_NAV}
+    >
+      <ul className="space-y-3">
+        {store.resources.length === 0 ? (
+          <li>
+            <EmptyState title="No resources uploaded yet" body="Admin can add scripts, guides, and marketing materials here." />
+          </li>
+        ) : null}
         {store.resources.map((resource) => (
-          <li key={resource.id} className="rounded-sm border border-line bg-card p-4">
+          <li key={resource.id} className="rounded-2xl border border-line bg-card p-4">
             <p className="font-medium text-navy">{resource.title}</p>
             <p className="text-sm capitalize text-muted">{resource.resourceType}</p>
           </li>
         ))}
       </ul>
-      <section className="mt-8 rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Product training</h2>
+      <section className="mt-8 rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Product training</h2>
         <p className="mt-2 text-sm text-muted">
           Level-ups apply only after this training is complete, unless admin turns
           the gate off.
@@ -40,6 +48,6 @@ export default async function IsoResourcesPage() {
           <IsoTrainingQuiz />
         )}
       </section>
-    </main>
+    </PortalShell>
   );
 }

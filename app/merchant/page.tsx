@@ -5,6 +5,8 @@ import { getPortalSession } from "@/lib/auth/session";
 import { getMerchantFile, getPhase2Store } from "@/lib/data/phase2-store";
 import { loadWireStepPosition } from "@/lib/data/config";
 import { formatUsd } from "@/lib/format";
+import { PortalShell } from "@/components/portal-shell";
+import { EmptyState } from "@/components/ui";
 
 export const metadata = { title: "Merchant portal" };
 
@@ -21,12 +23,11 @@ export default async function MerchantPortalPage() {
   const wirePosition = await loadWireStepPosition();
 
   return (
-    <main className="mx-auto max-w-4xl space-y-8 px-6 py-12">
-      <div>
-        <p className="text-sm tracking-[0.18em] text-gold uppercase">Merchant</p>
-        <h1 className="mt-2 font-serif text-4xl text-navy">{merchant.legalName}</h1>
-        <p className="mt-2 capitalize text-muted">{merchant.enrollmentStatus}</p>
-      </div>
+    <PortalShell
+      eyebrow="Merchant portal"
+      title={merchant.legalName}
+      description={`Enrollment status: ${merchant.enrollmentStatus}. This file is the working record for documents, offers, complaints, and the weekly ledger.`}
+    >
       <EnrollmentTracker
         merchantId={merchant.id}
         completed={merchant.completedSteps}
@@ -34,15 +35,17 @@ export default async function MerchantPortalPage() {
         role={session.role}
         wirePosition={wirePosition}
       />
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Documents</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Documents</h2>
         <DocumentUploadForm documentType="client_document" />
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Offers presented to you</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Offers presented to you</h2>
         <ul className="mt-3 space-y-3 text-sm">
           {merchant.debts.every((debt) => debt.offers.every((offer) => offer.status === "draft")) ? (
-            <li>No offers have been presented yet.</li>
+            <li>
+              <EmptyState title="No offers yet" body="When a settlement offer is ready for your review, it will appear here." />
+            </li>
           ) : null}
           {merchant.debts.flatMap((debt) =>
             debt.offers
@@ -61,11 +64,13 @@ export default async function MerchantPortalPage() {
           )}
         </ul>
       </section>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Complaint log</h2>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Complaint log</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.complaints.filter((complaint) => complaint.merchantId === merchant.id).length === 0 ? (
-            <li>No complaints logged.</li>
+            <li>
+              <EmptyState title="No complaints logged" body="If you need to record a concern, use the form below." />
+            </li>
           ) : null}
           {store.complaints
             .filter((complaint) => complaint.merchantId === merchant.id)
@@ -79,8 +84,8 @@ export default async function MerchantPortalPage() {
       <ComplaintForm merchantId={merchant.id} />
       <CancellationForm merchantId={merchant.id} />
       {merchant.enrollmentStatus === "active" ? (
-        <section className="rounded-sm border border-line bg-card p-5">
-          <h2 className="font-serif text-2xl text-navy">Your ledger</h2>
+        <section className="rounded-2xl border border-line bg-card p-5">
+          <h2 className="font-semibold text-2xl text-navy">Your ledger</h2>
           <p className="mt-2 text-sm">
             Remaining fee {formatUsd(merchant.programFee - merchant.feeCollected)}
           </p>
@@ -95,6 +100,6 @@ export default async function MerchantPortalPage() {
           </ul>
         </section>
       ) : null}
-    </main>
+    </PortalShell>
   );
 }

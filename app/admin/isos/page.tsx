@@ -3,6 +3,8 @@ import { IsoRateForm } from "@/components/admin-program-forms";
 import { getPortalSession } from "@/lib/auth/session";
 import { listIsoAdminRows } from "@/lib/data/iso-progress";
 import { formatPercent } from "@/lib/format";
+import { PortalShell } from "@/components/portal-shell";
+import { ADMIN_NAV } from "@/lib/portal-nav";
 
 export const metadata = { title: "ISO rates" };
 
@@ -13,16 +15,15 @@ export default async function AdminIsosPage() {
   }
   const isos = await listIsoAdminRows();
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <h1 className="font-serif text-4xl text-navy">ISO starting rates</h1>
-      <p className="mt-3 text-muted">
-        Public advertising stays at 15%. Admin can set a negotiated starting rate
-        per ISO. The default offer is 20%. Who, when, and why are written to the
-        audit log. Founding ISO is a reporting flag only.
-      </p>
+    <PortalShell
+      eyebrow="Admin"
+      title="ISO starting rates"
+      description="Public advertising stays at 15%. Admin can set a negotiated starting rate per ISO. The default offer is 20%. Who, when, and why are written to the audit log. Founding ISO is a reporting flag only."
+      nav={ADMIN_NAV}
+    >
       <ul className="mt-8 space-y-4">
         {isos.map((iso) => (
-          <li key={iso.id} className="rounded-sm border border-line bg-card p-5">
+          <li key={iso.id} className="rounded-2xl border border-line bg-card p-5">
             <p className="font-medium text-navy">{iso.legalName}</p>
             <p className="text-sm text-muted">
               Level {iso.tierCode} · current {formatPercent(iso.commissionRate)} · starting{" "}
@@ -34,6 +35,6 @@ export default async function AdminIsosPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </PortalShell>
   );
 }

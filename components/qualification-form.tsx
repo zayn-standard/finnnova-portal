@@ -70,7 +70,7 @@ function Field({
 }
 
 const inputClass =
-  "w-full rounded-sm border border-line bg-white px-3 py-2 text-ink outline-none focus:border-navy";
+  "w-full rounded-[0.85rem] border border-line bg-card px-3 py-2.5 text-base text-ink outline-none focus:border-emerald";
 
 function AddressFields({
   value,
@@ -242,13 +242,13 @@ export function QualificationForm({
   return (
     <form onSubmit={onSubmit} className="space-y-8">
       {referralNote ? (
-        <p className="rounded-sm border border-line bg-card px-4 py-3 text-sm text-navy">
+        <p className="rounded-2xl border border-line bg-card px-4 py-3 text-sm text-navy">
           {referralNote}
         </p>
       ) : null}
 
-      <section className="rounded-sm border border-line bg-card p-6">
-        <h2 className="font-serif text-2xl text-navy">Business information</h2>
+      <section className="rounded-2xl border border-line bg-card p-6">
+        <h2 className="font-semibold text-2xl text-navy">Business information</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <Field label="Legal business name">
             <input className={inputClass} value={legalBusinessName} onChange={(e) => setLegalBusinessName(e.target.value)} required />
@@ -281,9 +281,9 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-sm border border-line bg-card p-6">
+      <section className="rounded-2xl border border-line bg-card p-6">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="font-serif text-2xl text-navy">Related business entities</h2>
+          <h2 className="font-semibold text-2xl text-navy">Related business entities</h2>
           <button
             type="button"
             className="text-sm text-navy underline"
@@ -298,7 +298,7 @@ export function QualificationForm({
         </p>
         <div className="mt-4 space-y-6">
           {entities.map((entity, index) => (
-            <div key={index} className="rounded-sm bg-cream p-4">
+            <div key={index} className="rounded-2xl bg-cream p-4">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-sm font-medium text-navy">Entity {index + 1}</p>
                 {entities.length > 1 ? (
@@ -407,8 +407,8 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-sm border border-line bg-card p-6">
-        <h2 className="font-serif text-2xl text-navy">Owner information</h2>
+      <section className="rounded-2xl border border-line bg-card p-6">
+        <h2 className="font-semibold text-2xl text-navy">Owner information</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <Field label="First name">
             <input className={inputClass} value={ownerFirstName} onChange={(e) => setOwnerFirstName(e.target.value)} required />
@@ -429,9 +429,9 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-sm border border-line bg-card p-6">
+      <section className="rounded-2xl border border-line bg-card p-6">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="font-serif text-2xl text-navy">Bank statement addresses</h2>
+          <h2 className="font-semibold text-2xl text-navy">Bank statement addresses</h2>
           <button
             type="button"
             className="text-sm text-navy underline"
@@ -450,7 +450,7 @@ export function QualificationForm({
         </p>
         <div className="mt-4 space-y-6">
           {banks.map((bank, index) => (
-            <div key={index} className="rounded-sm bg-cream p-4">
+            <div key={index} className="rounded-2xl bg-cream p-4">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-sm font-medium text-navy">Statement {index + 1}</p>
                 {banks.length > 1 ? (
@@ -511,9 +511,9 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-sm border border-line bg-card p-6">
+      <section className="rounded-2xl border border-line bg-card p-6">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="font-serif text-2xl text-navy">Unsecured business debts</h2>
+          <h2 className="font-semibold text-2xl text-navy">Unsecured business debts</h2>
           <button
             type="button"
             className="text-sm text-navy underline"
@@ -542,7 +542,7 @@ export function QualificationForm({
         </p>
         <div className="mt-4 space-y-4">
           {debts.map((debt, index) => (
-            <div key={index} className="grid gap-3 rounded-sm bg-cream p-4 md:grid-cols-2">
+            <div key={index} className="grid gap-3 rounded-2xl bg-cream p-4 md:grid-cols-2">
               <Field label="Type">
                 <select
                   className={inputClass}
@@ -645,8 +645,8 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-sm border border-line bg-card p-6">
-        <h2 className="font-serif text-2xl text-navy">Lawsuits, other programs, and affordability</h2>
+      <section className="rounded-2xl border border-line bg-card p-6">
+        <h2 className="font-semibold text-2xl text-navy">Lawsuits, other programs, and affordability</h2>
         <label className="mt-4 flex items-start gap-2 text-sm">
           <input type="checkbox" checked={pendingLawsuit} onChange={(e) => setPendingLawsuit(e.target.checked)} />
           <span>A lawsuit, judgment, or court deadline is pending.</span>
@@ -676,7 +676,7 @@ export function QualificationForm({
       </section>
 
       {error ? (
-        <p className="rounded-sm border border-danger/30 bg-white px-4 py-3 text-sm text-danger">
+        <p className="rounded-2xl border border-danger/30 bg-card px-4 py-3 text-sm text-danger">
           {error}
         </p>
       ) : null}
@@ -684,7 +684,7 @@ export function QualificationForm({
       <button
         type="submit"
         disabled={pending}
-        className="rounded-sm bg-navy px-5 py-3 text-sm font-semibold text-white hover:bg-navy-deep disabled:opacity-60"
+        className="rounded-full bg-emerald px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-bright disabled:opacity-60"
       >
         {pending ? "Submitting…" : "Submit qualification"}
       </button>

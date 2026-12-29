@@ -25,12 +25,12 @@ export function PayoutForm() {
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="mt-6 flex gap-2">
       <input
-        className="rounded-sm border border-line px-3 py-2 text-sm"
+        className="rounded-2xl border border-line px-3 py-2 text-sm"
         name="reference"
         placeholder="Payment reference"
         required
       />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">
         Mark payout paid
       </button>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
