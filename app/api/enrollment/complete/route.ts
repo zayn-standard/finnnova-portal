@@ -1,0 +1,67 @@
+import { NextResponse } from "next/server";
+import { getPortalSession } from "@/lib/auth/session";
+import { STAFF_ONLY_STEPS } from "@/lib/enrollment/disclosures";
+import { enrollmentCompleteSchema } from "@/lib/enrollment/validate-step";
+import { completeEnrollmentStep, getMerchantFile } from "@/lib/data/phase2-store";
+import { sendPortalEmail } from "@/lib/email/send";
+import { getRequestAuditMeta } from "@/lib/request-meta";
+
+export async function POST(request: Request) {
+  const session = await getPortalSession();
+  if (!session || !["admin", "staff", "merchant"].includes(session.role)) {
+    return NextResponse.json({ ok: false, error: "Not authorized." }, { status: 403 });
+  }
+  const parsed = enrollmentCompleteSchema.safeParse(await request.json());
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: "Invalid step." }, { status: 400 });
+  }
+  if (session.role === "merchant" && session.merchantId !== parsed.data.merchantId) {
+    return NextResponse.json({ ok: false, error: "Not authorized." }, { status: 403 });
+  }
+  if (
+    session.role === "merchant" &&
+    (STAFF_ONLY_STEPS as readonly string[]).includes(parsed.data.step)
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "Staff must complete this step." },
+      { status: 403 },
+    );
+  }
+
+  const meta = await getRequestAuditMeta();
+  const before = await getMerchantFile(parsed.data.merchantId);
+  const result = await completeEnrollmentStep({
+    ...parsed.data,
+    actorRole: session.role,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+  });
+  if (!result.ok) {
+    return NextResponse.json(result, { status: 400 });
+  }
+
+  if (parsed.data.step === "disclosures") {
+    await sendPortalEmail({
+      to: session.email,
+      template: "disclosure_copy",
+      body: "A copy of the current DRAFT disclosure was recorded with the enrollment file.",
+    });
+  }
+  if (parsed.data.step === "esign") {
+    await sendPortalEmail({
+      to: session.email,
+      template: "esign_ready",
+      body: "The enrollment packet covering FinNova, Reliant ACH, and Citadel if selected is ready.",
+    });
+  }
+  const after = await getMerchantFile(parsed.data.merchantId);
+  if (before?.enrollmentStatus !== "active" && after?.enrollmentStatus === "active") {
+    await sendPortalEmail({
+      to: session.email,
+      template: "enrollment_confirmed",
+      body: "Enrollment is confirmed. Weekly ACH servicing can begin.",
+    });
+  }
+
+  return NextResponse.json({ ok: true });
+}

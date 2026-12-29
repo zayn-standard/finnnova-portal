@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { getPortalSession } from "@/lib/auth/session";
+import { homeForRole } from "@/lib/auth/roles";
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const session = await getPortalSession();
   return (
     <header className="border-b border-line bg-navy text-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4">
@@ -22,12 +25,21 @@ export function SiteHeader() {
           <Link href="/iso" className="text-white/85 hover:text-white">
             ISO partners
           </Link>
-          <Link
-            href="/login"
-            className="rounded-sm border border-gold/70 px-3 py-1.5 text-gold-soft hover:bg-white/5"
-          >
-            Portal login
-          </Link>
+          {session ? (
+            <Link
+              href={homeForRole(session.role)}
+              className="rounded-sm border border-gold/70 px-3 py-1.5 text-gold-soft hover:bg-white/5"
+            >
+              {session.fullName}
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-sm border border-gold/70 px-3 py-1.5 text-gold-soft hover:bg-white/5"
+            >
+              Portal login
+            </Link>
+          )}
         </nav>
       </div>
     </header>
