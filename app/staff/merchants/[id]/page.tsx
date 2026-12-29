@@ -3,8 +3,17 @@ import { EnrollmentTracker } from "@/components/enrollment-tracker";
 import { CostSheetDisplay } from "@/components/cost-sheet-display";
 import { MerchantUpkeepForms } from "@/components/merchant-upkeep-forms";
 import { PaymentActions } from "@/components/payment-actions";
+import {
+  CancellationForm,
+  ComplaintForm,
+  DocumentUploadForm,
+  LegalEventForm,
+  ProgramPaymentForm,
+} from "@/components/phase3-forms";
+import { evaluateProgramPayment } from "@/lib/cost-sheet/program-payment";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
+import { loadWireStepPosition } from "@/lib/data/config";
 import { buildCostSheet } from "@/lib/cost-sheet/calculate";
 import { formatUsd } from "@/lib/format";
 
@@ -25,9 +34,15 @@ export default async function StaffMerchantPage({
   }
   const payments = store.payments.filter((item) => item.merchantId === merchant.id);
   const sheet = buildCostSheet(
-    [{ currentBalance: merchant.enrolledDebt, weeklyPayment: merchant.weeklyPayment }],
+    [{ currentBalance: merchant.enrolledDebt, weeklyPayment: merchant.programWeeklyPayment ?? merchant.weeklyPayment }],
     { selected: merchant.citadelSelected },
   );
+  const paymentCheck = evaluateProgramPayment({
+    enrolledDebt: merchant.enrolledDebt,
+    programWeeklyPayment: merchant.programWeeklyPayment ?? merchant.weeklyPayment,
+    exceptionReason: merchant.weeklyMinimumExceptionReason,
+  });
+  const wirePosition = await loadWireStepPosition();
 
   return (
     <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
@@ -41,6 +56,20 @@ export default async function StaffMerchantPage({
         ) : null}
       </div>
       <CostSheetDisplay sheet={sheet} />
+      <p className="text-sm text-muted">
+        Program payment {formatUsd(merchant.programWeeklyPayment ?? merchant.weeklyPayment)} · minimum{" "}
+        {formatUsd(paymentCheck.minimumWeeklyPayment)} · weeks to collect fee{" "}
+        {paymentCheck.weeksToCollect ?? "n/a"}
+        {paymentCheck.belowMinimum ? " · below minimum" : ""}
+      </p>
+      {merchant.otherProgramEnrolled ? (
+        <p className="text-sm text-danger">
+          Another program is flagged. Do not dual-enroll; written cancellation is required before signing.
+        </p>
+      ) : null}
+      {merchant.pendingLawsuit ? (
+        <p className="text-sm">Pending lawsuit flagged. Citadel tier choice is still an open decision.</p>
+      ) : null}
       <section>
         <h2 className="mb-4 font-serif text-2xl text-navy">Enrollment steps</h2>
         <EnrollmentTracker
@@ -48,6 +77,7 @@ export default async function StaffMerchantPage({
           completed={merchant.completedSteps}
           canAct
           role={session.role}
+          wirePosition={wirePosition}
         />
       </section>
       <section className="rounded-sm border border-line bg-card p-5">
@@ -148,7 +178,12 @@ export default async function StaffMerchantPage({
         <p className="mt-3 text-sm text-muted">
           Files stay in private buckets. Downloads use signed URLs and are audit-logged.
         </p>
+        <DocumentUploadForm documentType="client_document" />
       </section>
+      <ProgramPaymentForm merchantId={merchant.id} />
+      <ComplaintForm merchantId={merchant.id} />
+      <CancellationForm merchantId={merchant.id} />
+      <LegalEventForm merchantId={merchant.id} />
       <MerchantUpkeepForms merchantId={merchant.id} />
     </main>
   );

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPortalSession } from "@/lib/auth/session";
-import { DEMO_ISO_ID, markPayoutPaid } from "@/lib/data/phase2-store";
+import { DEMO_ISO_ID } from "@/lib/data/phase2-store";
+import { writePayout } from "@/lib/data/portal-writes";
 
 const schema = z.object({
   isoId: z.string().uuid().optional(),
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "A payment reference is required." }, { status: 400 });
   }
-  const result = await markPayoutPaid(
+  const result = await writePayout(
     parsed.data.isoId ?? DEMO_ISO_ID,
     parsed.data.reference,
     session.role,

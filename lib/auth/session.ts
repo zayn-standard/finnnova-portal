@@ -52,6 +52,24 @@ const DEMO_USERS: Record<AppRole, PortalSession> = {
     isoId: "11111111-1111-4111-8111-111111111111",
     demo: true,
   },
+  negotiator: {
+    userId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    email: "negotiator@example.com",
+    fullName: "Demo Negotiator",
+    role: "negotiator",
+    merchantId: null,
+    isoId: null,
+    demo: true,
+  },
+  compliance: {
+    userId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    email: "compliance@example.com",
+    fullName: "Demo Compliance",
+    role: "compliance",
+    merchantId: null,
+    isoId: null,
+    demo: true,
+  },
 };
 
 export function demoUserForRole(role: AppRole): PortalSession {

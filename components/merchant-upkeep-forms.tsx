@@ -85,7 +85,7 @@ export function MerchantUpkeepForms({ merchantId }: { merchantId: string }) {
       </form>
       <form onSubmit={onOutreach} className="space-y-2 rounded-sm border border-line bg-card p-4">
         <h3 className="font-serif text-lg text-navy">Creditor outreach</h3>
-        <p className="text-xs text-muted">Unlocks after signed enrollment.</p>
+        <p className="text-xs text-muted">Unlocks after the Zoom onboarding steps are complete.</p>
         <textarea className="w-full rounded-sm border border-line px-3 py-2" name="notes" required />
         <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Log outreach</button>
       </form>

@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { EnrollmentTracker } from "@/components/enrollment-tracker";
+import { CancellationForm, ComplaintForm, DocumentUploadForm, OfferActions } from "@/components/phase3-forms";
 import { getPortalSession } from "@/lib/auth/session";
 import { getMerchantFile, getPhase2Store } from "@/lib/data/phase2-store";
+import { loadWireStepPosition } from "@/lib/data/config";
 import { formatUsd } from "@/lib/format";
 
 export const metadata = { title: "Merchant portal" };
@@ -16,6 +18,7 @@ export default async function MerchantPortalPage() {
   if (!merchant) {
     redirect("/login");
   }
+  const wirePosition = await loadWireStepPosition();
 
   return (
     <main className="mx-auto max-w-4xl space-y-8 px-6 py-12">
@@ -29,7 +32,29 @@ export default async function MerchantPortalPage() {
         completed={merchant.completedSteps}
         canAct
         role={session.role}
+        wirePosition={wirePosition}
       />
+      <section className="rounded-sm border border-line bg-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Documents</h2>
+        <DocumentUploadForm documentType="client_document" />
+      </section>
+      <section className="rounded-sm border border-line bg-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Offers presented to you</h2>
+        <ul className="mt-3 space-y-3 text-sm">
+          {merchant.debts.flatMap((debt) =>
+            debt.offers
+              .filter((offer) => offer.status !== "draft")
+              .map((offer) => (
+                <li key={offer.id}>
+                  {debt.funder} · {formatUsd(offer.offeredAmount)} · {offer.status}
+                  <OfferActions merchantId={merchant.id} offerId={offer.id} role={session.role} />
+                </li>
+              )),
+          )}
+        </ul>
+      </section>
+      <ComplaintForm merchantId={merchant.id} />
+      <CancellationForm merchantId={merchant.id} />
       {merchant.enrollmentStatus === "active" ? (
         <section className="rounded-sm border border-line bg-card p-5">
           <h2 className="font-serif text-2xl text-navy">Your ledger</h2>

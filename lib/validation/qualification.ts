@@ -60,7 +60,7 @@ export const bankStatementAddressSchema = z.object({
 });
 
 export const debtSchema = z.object({
-  debtType: z.enum(["mca", "loan", "other"]),
+  debtType: z.enum(["mca", "working_capital", "loan", "loc", "vendor", "other", "secured", "consumer"]),
   funderName: z.string().trim().min(1, "Funder is required").max(200),
   currentBalance: money.refine((value) => value > 0, "Balance must be greater than 0"),
   weeklyPayment: money,
@@ -91,6 +91,10 @@ export const qualificationFormSchema = z.object({
     .min(1, "Add every bank statement address"),
   debts: z.array(debtSchema).min(1, "List at least one unsecured business debt"),
   referralCode: z.string().trim().max(32).optional().or(z.literal("")),
+  pendingLawsuit: z.boolean().optional(),
+  otherProgramEnrolled: z.boolean().optional(),
+  affordableWeeklyPayment: money.optional(),
+  affordabilityNotes: z.string().trim().max(2000).optional().or(z.literal("")),
 });
 
 export type QualificationFormInput = z.infer<typeof qualificationFormSchema>;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ENROLLMENT_STEPS, type EnrollmentStep } from "@/lib/enrollment/steps";
-import { DRAFT_DISCLOSURE_VERSION } from "@/lib/enrollment/disclosures";
+import { DRAFT_DISCLOSURE_VERSION, ZOOM_ONBOARDING_HOSTS } from "@/lib/enrollment/disclosures";
 
 export const enrollmentCompleteSchema = z.object({
   merchantId: z.string().uuid(),
@@ -24,6 +24,15 @@ export const enrollmentCompleteSchema = z.object({
   zoomAgenda: z.string().trim().min(1).optional(),
   zoomNotes: z.string().trim().optional(),
   zoomCompleted: z.boolean().optional(),
+  zoomHost: z.string().trim().min(1).optional(),
+  wireStatus: z.enum(["expected", "received"]).optional(),
+  wireAmount: z.number().positive().optional(),
+  wireDate: z.string().trim().min(1).optional(),
+  wireReference: z.string().trim().min(1).optional(),
+  wirePurpose: z.string().trim().min(1).optional(),
+  citadelSetupConfirmed: z.boolean().optional(),
+  outstandingDocumentsCleared: z.boolean().optional(),
+  weeklyDrawConfirmed: z.boolean().optional(),
 });
 
 export type EnrollmentCompleteInput = z.infer<typeof enrollmentCompleteSchema>;
@@ -32,8 +41,8 @@ export function validateEnrollmentStepPayload(
   input: EnrollmentCompleteInput,
 ): { ok: true } | { ok: false; error: string } {
   const step: EnrollmentStep = input.step;
-  if (step === "plan_review" && input.planReviewed !== true) {
-    return { ok: false, error: "Confirm the plan and cost sheet review." };
+  if (step === "sales_close" && input.planReviewed !== true) {
+    return { ok: false, error: "Confirm the sales close and plan review." };
   }
   if (step === "disclosures") {
     if (input.disclosureAccepted !== true) {
@@ -68,14 +77,34 @@ export function validateEnrollmentStepPayload(
   if (step === "esign" && input.esignConfirmed !== true) {
     return { ok: false, error: "Confirm the single enrollment packet." };
   }
-  if (step === "reliant_handoff") {
-    if (!input.achDay || input.weeklyAmount == null) {
-      return { ok: false, error: "ACH day and weekly amount are required." };
-    }
+  if (step === "reliant_handoff" && input.weeklyAmount == null && !input.achDay) {
+    // Reliant account setup can complete without the weekly draw; the draw is a later step.
   }
   if (step === "zoom_onboarding") {
     if (!input.zoomScheduledAt || !input.zoomAgenda || input.zoomCompleted !== true) {
       return { ok: false, error: "Schedule, agenda, and completion are required." };
+    }
+    if (!input.zoomHost || !(ZOOM_ONBOARDING_HOSTS as readonly string[]).includes(input.zoomHost)) {
+      return { ok: false, error: "The Zoom onboarding call must be run by Kiana or Zayn." };
+    }
+  }
+  if (step === "wire") {
+    if (!input.wireStatus || input.wireAmount == null || !input.wireDate) {
+      return { ok: false, error: "Wire status, amount, and date are required." };
+    }
+    if (!input.wireReference || !input.wirePurpose) {
+      return { ok: false, error: "Wire reference and purpose are required." };
+    }
+  }
+  if (step === "citadel_setup" && input.citadelSetupConfirmed !== true) {
+    return { ok: false, error: "Confirm Citadel setup." };
+  }
+  if (step === "outstanding_documents" && input.outstandingDocumentsCleared !== true) {
+    return { ok: false, error: "Confirm outstanding documents are cleared." };
+  }
+  if (step === "weekly_draw") {
+    if (!input.achDay || input.weeklyAmount == null || input.weeklyDrawConfirmed !== true) {
+      return { ok: false, error: "ACH day, weekly amount, and draw confirmation are required." };
     }
   }
   return { ok: true };

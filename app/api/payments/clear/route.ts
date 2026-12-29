@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPortalSession } from "@/lib/auth/session";
-import { clearWeeklyPayment, returnWeeklyPayment } from "@/lib/data/phase2-store";
+import { writeClearPayment, writeReturnPayment } from "@/lib/data/portal-writes";
 import { sendPortalEmail } from "@/lib/email/send";
 
 const schema = z.object({
@@ -20,8 +20,8 @@ export async function POST(request: Request) {
   }
   const result =
     parsed.data.action === "clear"
-      ? await clearWeeklyPayment(parsed.data.paymentId, session.role)
-      : await returnWeeklyPayment(parsed.data.paymentId, session.role);
+      ? await writeClearPayment(parsed.data.paymentId, session.role)
+      : await writeReturnPayment(parsed.data.paymentId, session.role);
   if (result.ok && parsed.data.action === "return") {
     await sendPortalEmail({
       to: "merchant@example.com",

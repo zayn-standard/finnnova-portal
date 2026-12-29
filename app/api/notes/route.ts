@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPortalSession } from "@/lib/auth/session";
-import { addMerchantNote } from "@/lib/data/phase2-store";
+import { writeNote } from "@/lib/data/portal-writes";
 
 const schema = z.object({
   merchantId: z.string().uuid(),
@@ -17,6 +17,6 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Invalid note." }, { status: 400 });
   }
-  await addMerchantNote({ ...parsed.data, actorRole: session.role });
+  await writeNote({ ...parsed.data, actorRole: session.role, actorId: session.userId });
   return NextResponse.json({ ok: true });
 }

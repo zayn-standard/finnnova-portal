@@ -17,20 +17,20 @@ export default function IsoPage() {
       </p>
       <div className="mt-8 grid gap-4 md:grid-cols-2">
         <article className="rounded-sm border border-line bg-card p-5">
-          <h2 className="font-serif text-xl text-navy">Tiers</h2>
+          <h2 className="font-serif text-xl text-navy">Commission</h2>
           <p className="mt-2 text-sm text-muted">
-            Founding ISOs (the first 20) are stored at 20%. Later ISOs are stored
-            at 15%. A future 25% level-up exists with a threshold still to be
-            decided; the rate and threshold live on the ISO tier records, not in
-            application code.
+            The public program advertises a 15% standard rate. A starting offer
+            can be negotiated with admin, defaulting to 20%. Level-ups to 25% at
+            10 active enrollments and 30% at 20 active enrollments apply going
+            forward only. Thresholds and rates are stored in the database.
           </p>
         </article>
         <article className="rounded-sm border border-line bg-card p-5">
           <h2 className="font-serif text-xl text-navy">ISO portal</h2>
           <p className="mt-2 text-sm text-muted">
             After login, ISOs can see referred merchant statuses, earned
-            commissions, monthly statements, resources, and their document
-            center.
+            commissions, monthly statements, resources, training, and their
+            document center.
           </p>
         </article>
       </div>

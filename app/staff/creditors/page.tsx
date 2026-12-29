@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
+import { CreditorImportForm } from "@/components/phase3-forms";
 
 export const metadata = { title: "Creditor desk" };
 
@@ -17,12 +18,23 @@ export default async function CreditorDeskPage() {
       <p className="mt-3 text-muted">
         The 45-funder directory is not seeded yet. Use the import path in
         `creditor_directory_imports` when that list is ready. Outreach unlocks
-        only after signed enrollment.
+        after Zoom onboarding completions: e-sign, Reliant, Citadel, and
+        outstanding documents.
       </p>
+      {session.role === "admin" ? <CreditorImportForm /> : null}
       <ul className="mt-8 space-y-3">
         {store.creditors.map((creditor) => (
           <li key={creditor.id} className="rounded-sm border border-line bg-card p-4">
-            {creditor.legalName}
+            <p>{creditor.legalName}</p>
+            <ul className="mt-2 space-y-1 text-sm text-muted">
+              {creditor.contacts.map((contact) => (
+                <li key={contact.id}>
+                  {contact.department}
+                  {contact.phone ? ` · ${contact.phone}` : ""}
+                  {contact.email ? ` · ${contact.email}` : ""}
+                </li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>

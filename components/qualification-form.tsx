@@ -29,7 +29,7 @@ type BankAddress = {
 };
 
 type Debt = {
-  debtType: "mca" | "loan" | "other";
+  debtType: "mca" | "working_capital" | "loan" | "other" | "secured" | "consumer";
   funderName: string;
   currentBalance: string;
   weeklyPayment: string;
@@ -158,9 +158,13 @@ export function QualificationForm({
   const [banks, setBanks] = useState<BankAddress[]>([
     { bankName: "", accountLast4: "", address: emptyAddress() },
   ]);
+  const [pendingLawsuit, setPendingLawsuit] = useState(false);
+  const [otherProgramEnrolled, setOtherProgramEnrolled] = useState(false);
+  const [affordableWeeklyPayment, setAffordableWeeklyPayment] = useState("");
+  const [affordabilityNotes, setAffordabilityNotes] = useState("");
   const [debts, setDebts] = useState<Debt[]>([
     {
-      debtType: "mca",
+      debtType: "working_capital",
       funderName: "",
       currentBalance: "",
       weeklyPayment: "",
@@ -204,6 +208,12 @@ export function QualificationForm({
         weeklyPayment: Number(debt.weeklyPayment),
       })),
       referralCode: referralActive ? referralCode : "",
+      pendingLawsuit,
+      otherProgramEnrolled,
+      affordableWeeklyPayment: affordableWeeklyPayment
+        ? Number(affordableWeeklyPayment)
+        : undefined,
+      affordabilityNotes,
     };
 
     try {
@@ -511,7 +521,7 @@ export function QualificationForm({
               setDebts((current) => [
                 ...current,
                 {
-                  debtType: "mca",
+                  debtType: "working_capital",
                   funderName: "",
                   currentBalance: "",
                   weeklyPayment: "",
@@ -524,7 +534,9 @@ export function QualificationForm({
           </button>
         </div>
         <p className="mt-2 text-sm text-muted">
-          List each MCA or loan: funder, current balance, and weekly payment.
+          List each unsecured business debt: funder, current balance, and weekly payment.
+          Secured, consumer, and personal debts are flagged. The owner has not decided
+          whether mixed ineligible debt fails the file or is stripped out.
           The listed balances are summed. Qualification uses the configured
           minimum enrolled-debt threshold as a hard gate.
         </p>
@@ -545,8 +557,10 @@ export function QualificationForm({
                     )
                   }
                 >
-                  <option value="mca">MCA</option>
-                  <option value="loan">Loan</option>
+                  <option value="working_capital">Short-term working capital</option>
+                  <option value="loan">Business loan</option>
+                  <option value="secured">Secured debt</option>
+                  <option value="consumer">Consumer or personal debt</option>
                   <option value="other">Other unsecured</option>
                 </select>
               </Field>
@@ -628,6 +642,36 @@ export function QualificationForm({
               ) : null}
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="rounded-sm border border-line bg-card p-6">
+        <h2 className="font-serif text-2xl text-navy">Lawsuits, other programs, and affordability</h2>
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={pendingLawsuit} onChange={(e) => setPendingLawsuit(e.target.checked)} />
+          <span>A lawsuit, judgment, or court deadline is pending.</span>
+        </label>
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={otherProgramEnrolled} onChange={(e) => setOtherProgramEnrolled(e.target.checked)} />
+          <span>The business is already in another debt program.</span>
+        </label>
+        <div className="mt-4">
+          <Field label="Affordable weekly program payment">
+            <input
+              className={inputClass}
+              value={affordableWeeklyPayment}
+              onChange={(e) => setAffordableWeeklyPayment(e.target.value)}
+            />
+          </Field>
+        </div>
+        <div className="mt-4">
+          <Field label="Affordability notes">
+            <textarea
+              className={inputClass}
+              value={affordabilityNotes}
+              onChange={(e) => setAffordabilityNotes(e.target.value)}
+            />
+          </Field>
         </div>
       </section>
 

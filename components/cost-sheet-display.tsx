@@ -1,7 +1,12 @@
 import { formatPercent, formatUsd } from "@/lib/format";
 import type { CostSheet } from "@/lib/cost-sheet/calculate";
+import { evaluateProgramPayment } from "@/lib/cost-sheet/program-payment";
 
 export function CostSheetDisplay({ sheet }: { sheet: CostSheet }) {
+  const paymentCheck = evaluateProgramPayment({
+    enrolledDebt: sheet.enrolledDebt,
+    programWeeklyPayment: sheet.weeklyPaymentTotal,
+  });
   return (
     <section className="rounded-sm border border-line bg-card p-6 shadow-sm">
       <h2 className="font-serif text-2xl text-navy">Plan and cost sheet</h2>
@@ -23,7 +28,7 @@ export function CostSheetDisplay({ sheet }: { sheet: CostSheet }) {
         </div>
         <div className="rounded-sm bg-cream p-4">
           <dt className="text-xs tracking-wide text-muted uppercase">
-            Combined weekly debt payments
+            Program weekly payment
           </dt>
           <dd className="mt-1 text-xl text-navy">{formatUsd(sheet.weeklyPaymentTotal)}</dd>
         </div>
@@ -40,6 +45,13 @@ export function CostSheetDisplay({ sheet }: { sheet: CostSheet }) {
           </dd>
         </div>
       </dl>
+      <p className="mt-4 text-sm text-muted">
+        Minimum weekly payment {formatUsd(paymentCheck.minimumWeeklyPayment)} ·
+        weeks to collect the fee {paymentCheck.weeksToCollect ?? "n/a"}.
+        {paymentCheck.belowMinimum
+          ? " This payment is below the configured floor and needs a written admin exception."
+          : ""}
+      </p>
       <div className="mt-6 border-t border-line pt-4">
         <h3 className="font-serif text-lg text-navy">Citadel Business Legal Plan</h3>
         {sheet.citadelSelected ? (

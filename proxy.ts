@@ -10,6 +10,8 @@ const PROTECTED = [
   "/iso/statements",
   "/iso/files",
   "/admin",
+  "/negotiator",
+  "/compliance",
 ];
 
 export function proxy(request: NextRequest) {
@@ -43,5 +45,7 @@ export const config = {
     "/iso/statements/:path*",
     "/iso/files/:path*",
     "/admin/:path*",
+    "/negotiator/:path*",
+    "/compliance/:path*",
   ],
 };
