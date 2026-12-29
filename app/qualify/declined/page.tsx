@@ -9,6 +9,18 @@ export const metadata = {
 };
 
 function declineCopy(reasons: string[]): { title: string; body: string } {
+  if (reasons.includes("other_program")) {
+    return {
+      title: "Another program is already on file",
+      body: "FinNova does not dual-enroll. Written cancellation of the other program is required before this file can proceed.",
+    };
+  }
+  if (reasons.includes("ineligible_debt")) {
+    return {
+      title: "This file lists debt the program cannot enroll",
+      body: "The current setting rejects a file that includes secured, consumer, or personal debt. Whether mixed files should instead strip those debts is still an open owner decision.",
+    };
+  }
   if (reasons.includes("prior_decline")) {
     return {
       title: "This file was already declined",

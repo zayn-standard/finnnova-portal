@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store, recordDocumentAccess } from "@/lib/data/phase2-store";
+import { createSignedDocumentUrl } from "@/lib/data/supabase-writes";
+import { isDemoMode } from "@/lib/supabase/env";
 
 export async function GET(
   _request: Request,
@@ -12,6 +14,13 @@ export async function GET(
     return NextResponse.json({ ok: false, error: "Not authorized." }, { status: 403 });
   }
   const { id } = await context.params;
+  if (!isDemoMode()) {
+    const signed = await createSignedDocumentUrl(id);
+    if (!signed) {
+      return NextResponse.json({ ok: false, error: "Document not found" }, { status: 404 });
+    }
+    return NextResponse.redirect(signed.url);
+  }
   const store = await getPhase2Store();
   const existing = store.documents.find((item) => item.id === id);
   if (!existing) {

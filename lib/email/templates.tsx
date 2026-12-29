@@ -17,7 +17,9 @@ export type EmailTemplateKey =
   | "enrollment_confirmed"
   | "missed_payment"
   | "iso_referral"
-  | "iso_statement_ready";
+  | "iso_statement_ready"
+  | "iso_level_up"
+  | "iso_badge_unlocked";
 
 const SUBJECTS: Record<EmailTemplateKey, string> = {
   magic_link: "Your FinNova portal login link",
@@ -29,6 +31,8 @@ const SUBJECTS: Record<EmailTemplateKey, string> = {
   missed_payment: "A FinNova weekly payment was missed",
   iso_referral: "A merchant started from your FinNova referral link",
   iso_statement_ready: "Your monthly FinNova ISO statement is ready",
+  iso_level_up: "Your FinNova ISO level changed",
+  iso_badge_unlocked: "You unlocked a FinNova ISO badge",
 };
 
 export function subjectForTemplate(template: EmailTemplateKey): string {

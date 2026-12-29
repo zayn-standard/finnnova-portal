@@ -40,7 +40,7 @@ export default function HomePage() {
             </p>
             <ul className="mt-4 space-y-3 text-sm text-white/85">
               <li>Public qualification with related entities, bank-statement addresses, and unsecured debts</li>
-              <li>Enrollment tracker from plan review through Zoom onboarding</li>
+              <li>Enrollment tracker from sales close through weekly draw</li>
               <li>Staff upkeep for weekly payments, debts, tasks, and files</li>
               <li>ISO commissions based on FinNova fees actually collected</li>
             </ul>
@@ -60,7 +60,7 @@ export default function HomePage() {
           },
           {
             title: "Staff",
-            body: "Staff complete enrollment on a merchant's behalf, keep the weekly ledger, and work the creditor desk after signed enrollment.",
+            body: "Staff complete enrollment on a merchant's behalf, keep the weekly ledger, and work the creditor desk after Zoom onboarding completions.",
           },
         ].map((card) => (
           <article key={card.title} className="rounded-sm border border-line bg-card p-6">
@@ -78,7 +78,7 @@ export default function HomePage() {
               "Qualification form",
               "Plan and cost sheet",
               "Disclosures, verbal yes, and signer check",
-              "E-sign packet and Zoom onboarding call",
+              "Zoom onboarding, e-sign, and weekly draw",
             ].map((step, index) => (
               <li key={step} className="rounded-sm bg-cream p-4">
                 <span className="text-xs tracking-wide text-gold uppercase">

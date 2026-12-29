@@ -5,6 +5,7 @@ export type IsoTierDefinition = {
   commissionRate: number;
   foundingSlotLimit: number | null;
   levelUpThreshold: number | null;
+  activeEnrollmentThreshold?: number | null;
   isActive: boolean;
 };
 
@@ -13,54 +14,129 @@ export type IsoTierAssignment = {
   commissionRate: number;
 };
 
-export function assignIsoTier(
-  existingIsoCount: number,
-  tiers: readonly IsoTierDefinition[] = [
-    {
-      code: DEFAULT_ISO_TIERS.founding.code,
-      commissionRate: DEFAULT_ISO_TIERS.founding.commissionRate,
-      foundingSlotLimit: DEFAULT_ISO_TIERS.founding.foundingSlotLimit,
-      levelUpThreshold: null,
-      isActive: true,
-    },
-    {
-      code: DEFAULT_ISO_TIERS.standard.code,
-      commissionRate: DEFAULT_ISO_TIERS.standard.commissionRate,
-      foundingSlotLimit: null,
-      levelUpThreshold: null,
-      isActive: true,
-    },
-    {
-      code: DEFAULT_ISO_TIERS.levelUp.code,
-      commissionRate: DEFAULT_ISO_TIERS.levelUp.commissionRate,
-      foundingSlotLimit: null,
-      levelUpThreshold: DEFAULT_ISO_TIERS.levelUp.levelUpThreshold,
-      isActive: true,
-    },
-  ],
-): IsoTierAssignment {
-  const founding = tiers.find((tier) => tier.code === "founding" && tier.isActive);
-  const standard = tiers.find((tier) => tier.code === "standard" && tier.isActive);
+export type IsoLevelUpRule = {
+  code: string;
+  commissionRate: number;
+  activeEnrollmentThreshold: number;
+  displayName?: string;
+};
 
-  if (
-    founding &&
-    founding.foundingSlotLimit != null &&
-    existingIsoCount < founding.foundingSlotLimit
-  ) {
+export const DEFAULT_LEVEL_UP_RULES: IsoLevelUpRule[] = [
+  { code: "level_up", commissionRate: 0.25, activeEnrollmentThreshold: 10, displayName: "Elite" },
+  { code: "level_up_max", commissionRate: 0.3, activeEnrollmentThreshold: 20, displayName: "Legend" },
+];
+
+export const DEFAULT_ISO_LEVEL_NAMES: Record<string, string> = {
+  standard: "Rookie",
+  starting_offer: "Partner",
+  founding: "Partner",
+  level_up: "Elite",
+  level_up_max: "Legend",
+};
+
+export function isoLevelName(tierCode: string, names: Record<string, string> = DEFAULT_ISO_LEVEL_NAMES): string {
+  return names[tierCode] ?? tierCode;
+}
+
+export function assignIsoTier(
+  _existingIsoCount?: number,
+  _tiers?: readonly IsoTierDefinition[],
+  negotiatedStartingRate: number = DEFAULT_ISO_TIERS.startingOffer.commissionRate,
+): IsoTierAssignment {
+  return {
+    tierCode: "starting_offer",
+    commissionRate: negotiatedStartingRate,
+  };
+}
+
+export function countActiveEnrollments(
+  merchants: Array<{ enrollmentStatus: string; paying: boolean }>,
+): number {
+  return merchants.filter(
+    (merchant) => merchant.enrollmentStatus === "active" && merchant.paying,
+  ).length;
+}
+
+export function evaluateIsoLevelUp(options: {
+  startingRate: number;
+  currentRate: number;
+  currentTier: string;
+  activeEnrollmentCount: number;
+  trainingCompleted: boolean;
+  trainingGateEnabled: boolean;
+  graceDays: number;
+  tierHeldUntil: string | null;
+  now?: Date;
+  rules?: readonly IsoLevelUpRule[];
+}): {
+  tierCode: string;
+  commissionRate: number;
+  nextThreshold: number | null;
+  progressLabel: string;
+  held: boolean;
+  startHold: boolean;
+  changed: boolean;
+} {
+  const rules = [...(options.rules ?? DEFAULT_LEVEL_UP_RULES)].sort(
+    (a, b) => a.activeEnrollmentThreshold - b.activeEnrollmentThreshold,
+  );
+  const trainingOk = !options.trainingGateEnabled || options.trainingCompleted;
+  let targetRate = options.startingRate;
+  let targetTier = "starting_offer";
+  if (trainingOk) {
+    for (const rule of rules) {
+      if (options.activeEnrollmentCount >= rule.activeEnrollmentThreshold) {
+        targetRate = Math.max(targetRate, rule.commissionRate);
+        targetTier = rule.code;
+      }
+    }
+  }
+
+  const nextRule = rules.find(
+    (rule) => options.activeEnrollmentCount < rule.activeEnrollmentThreshold,
+  );
+  const progressLabel = nextRule
+    ? `${options.activeEnrollmentCount} of ${nextRule.activeEnrollmentThreshold} active to ${nextRule.displayName ?? isoLevelName(nextRule.code)}`
+    : `${options.activeEnrollmentCount} active · current maximum tier`;
+
+  const now = options.now ?? new Date();
+  const droppedBelowCurrentTier = options.currentRate > targetRate;
+  const holdStillOpen =
+    options.tierHeldUntil != null &&
+    new Date(options.tierHeldUntil).getTime() > now.getTime();
+  const startHold =
+    droppedBelowCurrentTier &&
+    options.graceDays > 0 &&
+    (options.tierHeldUntil == null || holdStillOpen);
+
+  if (droppedBelowCurrentTier && (holdStillOpen || startHold)) {
     return {
-      tierCode: founding.code,
-      commissionRate: founding.commissionRate,
+      tierCode: options.currentTier,
+      commissionRate: options.currentRate,
+      nextThreshold: nextRule?.activeEnrollmentThreshold ?? null,
+      progressLabel,
+      held: true,
+      startHold: options.tierHeldUntil == null,
+      changed: false,
     };
   }
 
-  if (!standard) {
-    throw new Error("Standard ISO tier is not configured");
-  }
-
   return {
-    tierCode: standard.code,
-    commissionRate: standard.commissionRate,
+    tierCode: targetTier,
+    commissionRate: targetRate,
+    nextThreshold: nextRule?.activeEnrollmentThreshold ?? null,
+    progressLabel,
+    held: false,
+    startHold: false,
+    changed:
+      targetRate !== options.currentRate || targetTier !== options.currentTier,
   };
+}
+
+export function holdUntilIso(now: Date, graceDays: number): string {
+  const until = new Date(now.getTime());
+  until.setUTCDate(until.getUTCDate() + graceDays);
+  return until.toISOString();
 }
 
 export function isReferralLinkActive(iso: {

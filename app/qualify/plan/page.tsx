@@ -30,10 +30,12 @@ export default async function PlanPage() {
       <p className="text-sm tracking-[0.18em] text-gold uppercase">Qualified file</p>
       <h1 className="mt-2 font-serif text-4xl text-navy">Review the plan and cost sheet</h1>
       <p className="mt-3 text-muted">
-        After this review, enrollment continues in the merchant portal:
-        disclosures, recorded verbal yes, signer verification, the e-sign packet,
-        Reliant ACH, and the Zoom onboarding call. This sheet shows only the
-        program fee, the weekly split, and the optional Citadel price.
+        After this review, enrollment continues with sales close, disclosures,
+        recorded verbal yes, signer verification, Zoom onboarding, e-sign, then
+        the wire (after e-sign until compliance approves an earlier wire),
+        Reliant, Citadel, outstanding documents, creditor outreach, and the
+        weekly draw. This sheet shows only the program fee, the weekly split,
+        and the optional Citadel price.
       </p>
       {session.override ? (
         <p className="mt-4 rounded-sm border border-line bg-card px-4 py-3 text-sm text-navy">

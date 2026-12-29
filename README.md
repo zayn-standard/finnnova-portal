@@ -14,12 +14,12 @@ The owner approves every merge and deploy. Do not push to `main` from automation
 
 ### Phase 2
 - Email magic-link login for admin, staff, ISO, and merchant, with route guards per role
-- Staff can complete enrollment steps on a merchant's behalf
-- Gated enrollment tracker: plan review, disclosures, recorded verbal yes, signer verification, one e-sign packet, Reliant ACH handoff, Zoom onboarding
+- Staff can complete staff enrollment steps. Disclosures and e-sign are merchant-only.
+- Gated enrollment tracker: sales close, disclosures, recorded verbal yes, signer verification, Zoom onboarding, e-sign, wire, Reliant, Citadel, outstanding documents, weekly draw
 - Enrollment becomes `active` only after every step and Reliant confirmation
 - Weekly payment ledger with fee collection, remaining fee, and settlement availability
 - Per-debt tracking, tasks, notes, status history, missed-payment alerts, hold/cancel
-- Creditor desk with an import path for the later 45-funder directory; outreach unlocks after signed enrollment
+- Creditor desk with an import path for the later 45-funder directory; outreach unlocks after Zoom onboarding completions
 - ISO commission ledger, payout batches, monthly statements (CSV/PDF), and ISO resources
 - Document centers with private buckets, signed downloads, and access audit
 - Resend transactional email with `email_logs`; demo/no-key mode logs instead of sending
@@ -40,6 +40,8 @@ If the Supabase environment variables are empty, the app runs in local demo mode
 - staff (Kiana)
 - iso
 - merchant
+- negotiator
+- compliance
 
 Demo referral codes:
 
@@ -59,15 +61,38 @@ Demo referral codes:
 
 Never commit real values. `.env.example` is the only env file in git.
 
+### Phase 3
+- Role escalation guards, tightened RLS, fixed function `search_path`, and local RLS tests
+- Phase 2 reads and writes go to Supabase when env is configured; demo mode stays the fallback
+- Negotiator and compliance roles, assigned-file desk, creditor contacts, CSV import, outreach, offers, settlement gate, legal events
+- Intake flags for secured/consumer debt, lawsuits, other programs, and affordability
+- Program weekly payment with a configurable per-$100K minimum (default 2564) and admin exception
+- Complaint clocks, cancellation/refund/clawback requests, retention and legal hold
+- ISO tiers from admin-editable database settings: public 15%, negotiated starting offer default 20%, level-ups at 10 active / 25% and 20 active / 30%, training gate, 90-day grace hold
+- Per-state program rules; WA/NJ/PA remain hard-blocked until compliance confirms state rules
+- Wire recording with a configurable step that defaults after e-sign until compliance/attorney review of advance-fee rules
+- ISO portal levels Rookie, Partner, Elite, and Legend, with badges, streaks, leaderboards, challenges, and visual-only animations. Names, thresholds, and rewards are admin-editable. Commission math is unchanged.
+
 ## Apply migrations
 
-Phase 1 migrations are applied on the owner's FinNova Supabase project. Add only new Phase 2 files; do not edit applied migrations.
+The first 11 migrations are already applied on the owner's FinNova Supabase project. Add only new files; do not edit applied migrations. Do not apply Phase 3 until the owner says so.
 
 ```bash
 npx supabase login
 npx supabase link --project-ref sldayikxmvkpjcejqeir
 npx supabase db push
 ```
+
+Phase 3 migrations (apply only after owner OK; do not apply from automation):
+
+- `20261229140000_phase3_add_roles.sql`
+- `20261229140100_phase3_settings_and_modules.sql`
+- `20261229140200_phase3_security.sql`
+- `20261229140300_phase3_rls_followups.sql`
+- `20261229140400_phase3_owner_decisions.sql`
+- `20261229140500_phase3_iso_game.sql`
+
+Local RLS checks: `npm run test:rls` against local Postgres. Do not run that script against the hosted project.
 
 Phase 2 migrations:
 

@@ -18,13 +18,22 @@ export const DEFAULT_PROGRAM_SETTINGS = {
   programFeeRate: 0.22,
   weeklyFeeCollectionRate: 0.33,
   minimumEnrolledDebt: DEFAULT_MINIMUM_ENROLLED_DEBT,
+  minimumWeeklyPaymentPer100k: 2564,
 } as const;
 
 export const DEFAULT_ISO_TIERS = {
+  advertised: {
+    code: "standard",
+    commissionRate: 0.15,
+  },
+  startingOffer: {
+    code: "starting_offer",
+    commissionRate: 0.2,
+  },
   founding: {
     code: "founding",
     commissionRate: 0.2,
-    foundingSlotLimit: 20,
+    foundingSlotLimit: null,
   },
   standard: {
     code: "standard",
@@ -34,8 +43,12 @@ export const DEFAULT_ISO_TIERS = {
   levelUp: {
     code: "level_up",
     commissionRate: 0.25,
-    /** Threshold is TBD; keep nullable and configurable in the database. */
-    levelUpThreshold: null as number | null,
+    levelUpThreshold: 10,
+  },
+  levelUpMax: {
+    code: "level_up_max",
+    commissionRate: 0.3,
+    levelUpThreshold: 20,
   },
 } as const;
 

@@ -7,12 +7,16 @@ import {
   DRAFT_DISCLOSURE_VERSION,
   DRAFT_VERBAL_SCRIPT_BODY,
   STAFF_ONLY_STEPS,
+  ZOOM_ONBOARDING_HOSTS,
 } from "@/lib/enrollment/disclosures";
 import {
+  DEFAULT_WIRE_STEP_POSITION,
   ENROLLMENT_STEP_LABELS,
-  ENROLLMENT_STEPS,
   canCompleteStep,
+  enrollmentStepOrder,
+  normalizeCompletedSteps,
   type EnrollmentStep,
+  type WireStepPosition,
 } from "@/lib/enrollment/steps";
 
 export function EnrollmentTracker({
@@ -20,15 +24,18 @@ export function EnrollmentTracker({
   completed,
   canAct,
   role,
+  wirePosition = DEFAULT_WIRE_STEP_POSITION,
 }: {
   merchantId: string;
   completed: string[];
   canAct: boolean;
   role: string;
+  wirePosition?: WireStepPosition;
 }) {
-  const [steps, setSteps] = useState(completed);
+  const [steps, setSteps] = useState(normalizeCompletedSteps(completed));
   const [error, setError] = useState<string | null>(null);
   const staff = role === "admin" || role === "staff";
+  const order = enrollmentStepOrder(wirePosition);
 
   async function complete(step: EnrollmentStep, extra: Record<string, unknown>) {
     setError(null);
@@ -47,11 +54,29 @@ export function EnrollmentTracker({
 
   return (
     <ol className="space-y-3">
-      {ENROLLMENT_STEPS.map((step, index) => {
+      {wirePosition === "after_esign" ? (
+        <li className="rounded-sm border border-line bg-cream p-3 text-sm text-muted">
+          Wire collection currently defaults to after e-sign. Collecting a wire on the
+          closing call, before signed agreements, needs compliance and attorney review
+          under advance-fee rules.
+        </li>
+      ) : (
+        <li className="rounded-sm border border-line bg-cream p-3 text-sm text-danger">
+          Wire is configured on the closing call, before signed agreements. This needs
+          compliance and attorney review under advance-fee rules.
+        </li>
+      )}
+      {order.map((step, index) => {
         const done = steps.includes(step);
-        const unlocked = canCompleteStep(step, steps);
+        const unlocked = canCompleteStep(step, steps, wirePosition);
         const staffOnly = (STAFF_ONLY_STEPS as readonly string[]).includes(step);
-        const allowed = canAct && unlocked && !done && (!staffOnly || staff);
+        const merchantOnly = step === "disclosures" || step === "esign";
+        const allowed =
+          canAct &&
+          unlocked &&
+          !done &&
+          (!staffOnly || staff) &&
+          (!merchantOnly || role === "merchant");
         return (
           <li key={step} className="rounded-sm border border-line bg-card p-4">
             <p className="text-xs tracking-wide text-gold uppercase">Step {index + 1}</p>
@@ -62,7 +87,9 @@ export function EnrollmentTracker({
                 : unlocked
                   ? staffOnly && !staff
                     ? "Waiting for staff"
-                    : "Unlocked"
+                    : merchantOnly && role !== "merchant"
+                      ? "Waiting for the merchant"
+                      : "Unlocked"
                   : "Locked until the previous step is complete"}
             </p>
             {allowed ? (
@@ -86,7 +113,7 @@ function StepForm({
   function handle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    if (step === "plan_review") {
+    if (step === "sales_close") {
       onSubmit({ planReviewed: form.get("planReviewed") === "on" });
     } else if (step === "disclosures") {
       onSubmit({
@@ -111,26 +138,44 @@ function StepForm({
     } else if (step === "esign") {
       onSubmit({ esignConfirmed: form.get("esignConfirmed") === "on" });
     } else if (step === "reliant_handoff") {
-      onSubmit({
-        achDay: String(form.get("achDay") || ""),
-        weeklyAmount: Number(form.get("weeklyAmount") || 0),
-      });
-    } else {
+      onSubmit({ reliantAccountConfirmed: true });
+    } else if (step === "zoom_onboarding") {
       onSubmit({
         zoomScheduledAt: String(form.get("zoomScheduledAt") || ""),
         zoomAgenda: String(form.get("zoomAgenda") || ""),
         zoomNotes: String(form.get("zoomNotes") || ""),
+        zoomHost: String(form.get("zoomHost") || ""),
         zoomCompleted: form.get("zoomCompleted") === "on",
+      });
+    } else if (step === "wire") {
+      onSubmit({
+        wireStatus: String(form.get("wireStatus") || "expected"),
+        wireAmount: Number(form.get("wireAmount") || 0),
+        wireDate: String(form.get("wireDate") || ""),
+        wireReference: String(form.get("wireReference") || ""),
+        wirePurpose: String(form.get("wirePurpose") || ""),
+      });
+    } else if (step === "citadel_setup") {
+      onSubmit({ citadelSetupConfirmed: form.get("citadelSetupConfirmed") === "on" });
+    } else if (step === "outstanding_documents") {
+      onSubmit({
+        outstandingDocumentsCleared: form.get("outstandingDocumentsCleared") === "on",
+      });
+    } else {
+      onSubmit({
+        achDay: String(form.get("achDay") || ""),
+        weeklyAmount: Number(form.get("weeklyAmount") || 0),
+        weeklyDrawConfirmed: form.get("weeklyDrawConfirmed") === "on",
       });
     }
   }
 
   return (
     <form onSubmit={handle} className="mt-4 space-y-3 text-sm">
-      {step === "plan_review" ? (
+      {step === "sales_close" ? (
         <label className="flex items-start gap-2">
           <input type="checkbox" name="planReviewed" required />
-          <span>I reviewed the plan and cost sheet. The sheet shows the program fee and weekly split only.</span>
+          <span>Sales close is complete. The plan and cost sheet were reviewed.</span>
         </label>
       ) : null}
       {step === "disclosures" ? (
@@ -147,6 +192,7 @@ function StepForm({
         <div className="grid gap-3">
           <p className="text-xs text-muted">{DRAFT_VERBAL_SCRIPT_BODY}</p>
           <input className="rounded-sm border border-line px-3 py-2" name="zoomLink" placeholder="Zoom link" required />
+          <p className="text-xs text-muted">Upload a recording file name or store a provider recording ID.</p>
           <input className="rounded-sm border border-line px-3 py-2" name="recordingFileName" placeholder="Recording file name" />
           <input className="rounded-sm border border-line px-3 py-2" name="providerRecordingId" placeholder="Provider recording ID" />
           <label className="flex items-start gap-2">
@@ -171,20 +217,62 @@ function StepForm({
         </label>
       ) : null}
       {step === "reliant_handoff" ? (
-        <div className="grid gap-3">
-          <p className="text-xs text-muted">RAM Payment LLC dba Reliant. Demo mode uses the mock Reliant client.</p>
-          <input className="rounded-sm border border-line px-3 py-2" name="achDay" placeholder="ACH day" defaultValue="Monday" required />
-          <input className="rounded-sm border border-line px-3 py-2" name="weeklyAmount" type="number" min="1" placeholder="Weekly amount" required />
-        </div>
+        <p className="text-xs text-muted">
+          Open the Reliant (RAM) account. Weekly draw setup happens after outreach unlocks.
+        </p>
       ) : null}
       {step === "zoom_onboarding" ? (
         <div className="grid gap-3">
+          <select className="rounded-sm border border-line px-3 py-2" name="zoomHost" required defaultValue="">
+            <option value="" disabled>
+              Call host
+            </option>
+            {ZOOM_ONBOARDING_HOSTS.map((host) => (
+              <option key={host} value={host}>
+                {host}
+              </option>
+            ))}
+          </select>
           <input className="rounded-sm border border-line px-3 py-2" name="zoomScheduledAt" type="datetime-local" required />
-          <textarea className="rounded-sm border border-line px-3 py-2" name="zoomAgenda" placeholder="Agenda and checklist" required />
+          <textarea className="rounded-sm border border-line px-3 py-2" name="zoomAgenda" placeholder="Agenda: agreements, Reliant, Citadel, outstanding documents" required />
           <textarea className="rounded-sm border border-line px-3 py-2" name="zoomNotes" placeholder="Call notes" />
           <label className="flex items-start gap-2">
             <input type="checkbox" name="zoomCompleted" required />
             <span>Mark the onboarding call complete.</span>
+          </label>
+        </div>
+      ) : null}
+      {step === "wire" ? (
+        <div className="grid gap-3">
+          <select className="rounded-sm border border-line px-3 py-2" name="wireStatus" defaultValue="expected">
+            <option value="expected">Expected</option>
+            <option value="received">Received</option>
+          </select>
+          <input className="rounded-sm border border-line px-3 py-2" name="wireAmount" type="number" min="1" step="0.01" placeholder="Amount" required />
+          <input className="rounded-sm border border-line px-3 py-2" name="wireDate" type="date" required />
+          <input className="rounded-sm border border-line px-3 py-2" name="wireReference" placeholder="Reference" required />
+          <input className="rounded-sm border border-line px-3 py-2" name="wirePurpose" placeholder="Purpose" required />
+        </div>
+      ) : null}
+      {step === "citadel_setup" ? (
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="citadelSetupConfirmed" required />
+          <span>Citadel setup is complete, or Citadel was not selected.</span>
+        </label>
+      ) : null}
+      {step === "outstanding_documents" ? (
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="outstandingDocumentsCleared" required />
+          <span>Outstanding documents are cleared. Creditor outreach unlocks after this step.</span>
+        </label>
+      ) : null}
+      {step === "weekly_draw" ? (
+        <div className="grid gap-3">
+          <input className="rounded-sm border border-line px-3 py-2" name="achDay" placeholder="ACH day" defaultValue="Monday" required />
+          <input className="rounded-sm border border-line px-3 py-2" name="weeklyAmount" type="number" min="1" placeholder="Weekly amount" required />
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="weeklyDrawConfirmed" required />
+            <span>Weekly draw is set up.</span>
           </label>
         </div>
       ) : null}

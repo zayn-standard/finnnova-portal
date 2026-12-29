@@ -53,7 +53,7 @@ describe("commission accrual and reversal", () => {
     expect(reverseCommission(79.2)).toBe(-79.2);
   });
 
-  it("keeps the 25% level-up inactive until a threshold is configured", () => {
+  it("does not raise a stored commission from collected-fee totals alone", () => {
     expect(
       resolveCommissionRate({
         currentRate: 0.2,
@@ -62,48 +62,45 @@ describe("commission accrual and reversal", () => {
         collectedFeesToDate: 100000,
       }),
     ).toBe(0.2);
-    expect(
-      resolveCommissionRate({
-        currentRate: 0.15,
-        levelUpRate: 0.25,
-        levelUpThreshold: 50000,
-        collectedFeesToDate: 50000,
-      }),
-    ).toBe(0.25);
   });
 });
 
 describe("tier logic and step gating", () => {
-  it("assigns founding then standard tiers", () => {
+  it("assigns the default starting offer rate", () => {
     expect(assignIsoTier(0).commissionRate).toBe(0.2);
-    expect(assignIsoTier(20).commissionRate).toBe(0.15);
+    expect(assignIsoTier(20).commissionRate).toBe(0.2);
   });
 
   it("unlocks a step only after the previous one", () => {
-    expect(canCompleteStep("plan_review", [])).toBe(true);
+    expect(canCompleteStep("sales_close", [])).toBe(true);
     expect(canCompleteStep("disclosures", [])).toBe(false);
-    expect(canCompleteStep("disclosures", ["plan_review"])).toBe(true);
-    expect(canCompleteStep("verbal_yes", ["plan_review"])).toBe(false);
+    expect(canCompleteStep("disclosures", ["sales_close"])).toBe(true);
+    expect(canCompleteStep("verbal_yes", ["sales_close"])).toBe(false);
+    expect(canCompleteStep("wire", ["sales_close", "disclosures", "verbal_yes", "signer_verification", "zoom_onboarding", "esign"])).toBe(true);
   });
 
   it("marks enrollment active only after every step and Reliant confirmation", () => {
     expect(
       enrollmentIsActive({
         completed: [
-          "plan_review",
+          "sales_close",
           "disclosures",
           "verbal_yes",
           "signer_verification",
-          "esign",
-          "reliant_handoff",
           "zoom_onboarding",
+          "esign",
+          "wire",
+          "reliant_handoff",
+          "citadel_setup",
+          "outstanding_documents",
+          "weekly_draw",
         ],
         reliantConfirmed: true,
       }),
     ).toBe(true);
     expect(
       enrollmentIsActive({
-        completed: ["plan_review", "disclosures"],
+        completed: ["sales_close", "disclosures"],
         reliantConfirmed: true,
       }),
     ).toBe(false);
@@ -191,6 +188,16 @@ describe("ISO statement export", () => {
             zoomAgenda: null,
             zoomNotes: null,
             zoomCompletedAt: null,
+            zoomHost: null,
+            wireStatus: null,
+            wireAmount: null,
+            wireDate: null,
+            wireReference: null,
+            wirePurpose: null,
+            wireConfirmedBy: null,
+            citadelSetupAt: null,
+            outstandingDocumentsClearedAt: null,
+            weeklyDrawSetAt: null,
           },
           debts: [],
         },

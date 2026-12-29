@@ -35,6 +35,18 @@ export default async function StaffDashboardPage() {
             <Link href="/admin/overrides" className="text-navy underline">
               Qualification overrides
             </Link>
+            {" · "}
+            <Link href="/admin/isos" className="text-navy underline">
+              ISO rates
+            </Link>
+            {" · "}
+            <Link href="/admin/iso-game" className="text-navy underline">
+              ISO game
+            </Link>
+            {" · "}
+            <Link href="/admin/program" className="text-navy underline">
+              Program settings
+            </Link>
           </>
         ) : null}
       </p>

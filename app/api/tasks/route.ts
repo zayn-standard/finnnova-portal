@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPortalSession } from "@/lib/auth/session";
-import { addMerchantTask } from "@/lib/data/phase2-store";
+import { writeTask } from "@/lib/data/portal-writes";
 
 const schema = z.object({
   merchantId: z.string().uuid(),
@@ -19,6 +19,6 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Invalid task." }, { status: 400 });
   }
-  await addMerchantTask({ ...parsed.data, actorRole: session.role });
+  await writeTask({ ...parsed.data, actorRole: session.role, actorId: session.userId });
   return NextResponse.json({ ok: true });
 }

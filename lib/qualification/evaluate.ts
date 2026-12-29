@@ -38,7 +38,12 @@ export type QualificationRules = {
   minimumEnrolledDebt: number;
 };
 
-export type DeclineReason = "restricted_state" | "minimum_debt" | "prior_decline";
+export type DeclineReason =
+  | "restricted_state"
+  | "minimum_debt"
+  | "prior_decline"
+  | "ineligible_debt"
+  | "other_program";
 
 export type QualificationDecision = {
   qualified: boolean;

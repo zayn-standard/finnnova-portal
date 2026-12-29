@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
+import { IsoTrainingQuiz } from "@/components/admin-program-forms";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
+import { loadIsoProgress } from "@/lib/data/iso-progress";
 
 export const metadata = { title: "ISO resources" };
 
@@ -10,6 +12,7 @@ export default async function IsoResourcesPage() {
     redirect("/login");
   }
   const store = await getPhase2Store();
+  const progress = await loadIsoProgress(session.isoId);
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="font-serif text-4xl text-navy">ISO resources</h1>
@@ -25,6 +28,18 @@ export default async function IsoResourcesPage() {
           </li>
         ))}
       </ul>
+      <section className="mt-8 rounded-sm border border-line bg-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Product training</h2>
+        <p className="mt-2 text-sm text-muted">
+          Level-ups apply only after this training is complete, unless admin turns
+          the gate off.
+        </p>
+        {progress?.trainingCompleted ? (
+          <p className="mt-3 text-sm text-navy">Training is complete.</p>
+        ) : (
+          <IsoTrainingQuiz />
+        )}
+      </section>
     </main>
   );
 }

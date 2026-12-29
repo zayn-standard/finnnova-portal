@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPortalSession } from "@/lib/auth/session";
-import { setMerchantHoldOrCancel } from "@/lib/data/phase2-store";
+import { writeMerchantStatus } from "@/lib/data/portal-writes";
 
 const schema = z.object({
   merchantId: z.string().uuid(),
@@ -18,9 +18,10 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "A reason is required." }, { status: 400 });
   }
-  const result = await setMerchantHoldOrCancel({
+  const result = await writeMerchantStatus({
     ...parsed.data,
     actorRole: session.role,
+    actorId: session.userId,
   });
   return NextResponse.json(result, { status: result.ok ? 200 : 400 });
 }

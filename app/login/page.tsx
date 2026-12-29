@@ -11,8 +11,9 @@ export default function LoginPage() {
       <div className="rounded-sm border border-line bg-card p-8">
         <h1 className="font-serif text-3xl text-navy">Portal login</h1>
         <p className="mt-4 text-muted">
-          Admin, staff, ISO, and merchant users sign in with an email magic link.
-          Staff can complete enrollment steps on a merchant&apos;s behalf.
+          Admin, staff, ISO, merchant, negotiator, and compliance users sign in
+          with an email magic link. Staff can complete enrollment steps on a
+          merchant&apos;s behalf.
         </p>
         <div className="mt-6">
           <LoginForm demoMode={isDemoMode()} />

@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { getPortalSession } from "@/lib/auth/session";
 import { STAFF_ONLY_STEPS } from "@/lib/enrollment/disclosures";
-import { enrollmentCompleteSchema } from "@/lib/enrollment/validate-step";
-import { completeEnrollmentStep, getMerchantFile } from "@/lib/data/phase2-store";
+import {
+  enrollmentCompleteSchema,
+  validateEnrollmentStepPayload,
+} from "@/lib/enrollment/validate-step";
+import { getMerchantFile } from "@/lib/data/phase2-store";
+import { writeEnrollmentStep } from "@/lib/data/portal-writes";
 import { sendPortalEmail } from "@/lib/email/send";
 import { getRequestAuditMeta } from "@/lib/request-meta";
 
@@ -14,6 +18,10 @@ export async function POST(request: Request) {
   const parsed = enrollmentCompleteSchema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Invalid step." }, { status: 400 });
+  }
+  const validated = validateEnrollmentStepPayload(parsed.data);
+  if (!validated.ok) {
+    return NextResponse.json(validated, { status: 400 });
   }
   if (session.role === "merchant" && session.merchantId !== parsed.data.merchantId) {
     return NextResponse.json({ ok: false, error: "Not authorized." }, { status: 403 });
@@ -27,11 +35,21 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
+  if (
+    (parsed.data.step === "disclosures" || parsed.data.step === "esign") &&
+    session.role !== "merchant"
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "Only the merchant can complete disclosures or e-sign." },
+      { status: 403 },
+    );
+  }
 
   const meta = await getRequestAuditMeta();
   const before = await getMerchantFile(parsed.data.merchantId);
-  const result = await completeEnrollmentStep({
+  const result = await writeEnrollmentStep({
     ...parsed.data,
+    actorId: session.userId,
     actorRole: session.role,
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,

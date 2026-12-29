@@ -14,6 +14,8 @@ import {
   loadCitadelTiers,
   loadProgramSettings,
   loadQualificationRules,
+  loadStateProgramRules,
+  resolveProgramFeeRate,
 } from "@/lib/data/config";
 import {
   demoFindExistingMerchant,
@@ -93,6 +95,19 @@ export async function submitQualification(options: {
   }
 
   const decision = evaluateQualification(toDecisionInput(options.form), rules);
+  const ineligible = options.form.debts.some(
+    (debt) => debt.debtType === "secured" || debt.debtType === "consumer",
+  );
+  if (ineligible) {
+    decision.qualified = false;
+    decision.declineReasons = [...decision.declineReasons, "ineligible_debt"];
+    decision.declineReason = decision.declineReason ?? "ineligible_debt";
+  }
+  if (options.form.otherProgramEnrolled) {
+    decision.qualified = false;
+    decision.declineReasons = [...decision.declineReasons, "other_program"];
+    decision.declineReason = decision.declineReason ?? "other_program";
+  }
 
   let isoId: string | null = null;
   let referralCodeUsed: string | null = null;
@@ -105,6 +120,12 @@ export async function submitQualification(options: {
   }
 
   const settings = await loadProgramSettings();
+  const stateRules = await loadStateProgramRules();
+  const feeRate = resolveProgramFeeRate(
+    options.form.businessAddress.state,
+    settings.programFeeRate,
+    stateRules,
+  );
   const costSheet = decision.qualified
     ? buildCostSheet(
         options.form.debts.map((debt) => ({
@@ -112,7 +133,7 @@ export async function submitQualification(options: {
           weeklyPayment: debt.weeklyPayment,
         })),
         { selected: false },
-        settings,
+        { ...settings, programFeeRate: feeRate },
       )
     : null;
 
@@ -200,6 +221,23 @@ async function findPriorDecline(
   }
 }
 
+async function restrictedStateOverrideAllowed(): Promise<boolean> {
+  if (isDemoMode()) {
+    return false;
+  }
+  try {
+    const supabase = createAdminClient();
+    const { data } = await supabase
+      .from("program_settings")
+      .select("value")
+      .eq("key", "restricted_state_override_allowed")
+      .maybeSingle();
+    return data?.value === true;
+  } catch {
+    return false;
+  }
+}
+
 async function findExistingMerchant(
   identity: QualificationSession["identity"],
 ): Promise<QualificationSession | null> {
@@ -248,6 +286,10 @@ async function persistQualificationToSupabase(
     owner_state: form.ownerAddress.state,
     owner_zip: form.ownerAddress.zip,
     status: session.qualified ? "qualified" : "declined",
+    pending_lawsuit: Boolean(form.pendingLawsuit),
+    other_program_enrolled: Boolean(form.otherProgramEnrolled),
+    affordability_notes: form.affordabilityNotes || null,
+    program_weekly_payment: form.affordableWeeklyPayment ?? null,
   });
   if (merchantError) {
     logError("merchant_insert_failed", { sessionId: session.id });
@@ -302,6 +344,8 @@ async function persistQualificationToSupabase(
       current_balance: debt.currentBalance,
       weekly_payment: debt.weeklyPayment,
       related_entity_name: debt.relatedEntityName || null,
+      secured: debt.debtType === "secured",
+      consumer_or_personal: debt.debtType === "consumer",
     })),
   );
   if (debtError) {
@@ -593,6 +637,12 @@ export async function updateSessionCostSheet(options: {
   }
 
   const settings = await loadProgramSettings();
+  const stateRules = await loadStateProgramRules();
+  const feeRate = resolveProgramFeeRate(
+    session.form.businessAddress.state,
+    settings.programFeeRate,
+    stateRules,
+  );
   const tiers = await loadCitadelTiers();
   const costSheet = buildCostSheet(
     session.form.debts.map((debt) => ({
@@ -603,7 +653,7 @@ export async function updateSessionCostSheet(options: {
       selected: options.citadelSelected,
       tierCode: options.citadelTierCode,
     },
-    settings,
+    { ...settings, programFeeRate: feeRate },
     tiers,
   );
 
@@ -635,7 +685,7 @@ export async function updateSessionCostSheet(options: {
     }
     await supabase.from("step_completions").insert({
       merchant_id: session.merchantId,
-      step_key: "plan_review",
+      step_key: "sales_close",
       completed_at: new Date().toISOString(),
     });
     return updated;
@@ -694,6 +744,16 @@ export async function applyAdminOverride(options: {
   if (session.override) {
     return { ok: false, error: "An override is already on file." };
   }
+  if (session.decision.declineReasons.includes("restricted_state")) {
+    const allowed = await restrictedStateOverrideAllowed();
+    if (!allowed) {
+      return {
+        ok: false,
+        error:
+          "WA, NJ, and PA stay hard-blocked until compliance confirms state rules. There is no override.",
+      };
+    }
+  }
 
   const override: QualificationOverride = {
     id: randomUUID(),
@@ -735,6 +795,12 @@ export async function applyAdminOverride(options: {
       .eq("id", session.merchantId);
 
     const settings = await loadProgramSettings();
+    const stateRules = await loadStateProgramRules();
+    const feeRate = resolveProgramFeeRate(
+      session.form.businessAddress.state,
+      settings.programFeeRate,
+      stateRules,
+    );
     const debts = session.form.debts;
     const costSheet = buildCostSheet(
       debts.map((debt) => ({
@@ -742,7 +808,7 @@ export async function applyAdminOverride(options: {
         weeklyPayment: debt.weeklyPayment,
       })),
       { selected: false },
-      settings,
+      { ...settings, programFeeRate: feeRate },
     );
     await supabase.from("plan_cost_sheets").insert({
       merchant_id: session.merchantId,
