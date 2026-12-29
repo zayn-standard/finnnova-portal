@@ -1,0 +1,10 @@
+# Local Supabase CLI config. A hosted project is not created by this repo.
+# After the owner provisions a project, link it with `supabase link`.
+
+project_id = "finnnova-portal"
+
+[api]
+enabled = true
+
+[db]
+major_version = 15

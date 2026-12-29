@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+:root {
+  --navy: #0c2340;
+  --navy-deep: #071628;
+  --gold: #b8956a;
+  --gold-soft: #d4bc9a;
+  --cream: #f6f3ee;
+  --ink: #1a2332;
+  --muted: #5c6778;
+  --line: #e4ddd2;
+  --card: #ffffff;
+  --danger: #8f2d2d;
+  --ok: #1f6f6a;
+  --background: var(--cream);
+  --foreground: var(--ink);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-cream: var(--cream);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-source-sans);
+  --font-serif: var(--font-source-serif);
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-source-sans), "Source Sans 3", sans-serif;
+}
+
+h1,
+h2,
+h3,
+.font-serif {
+  font-family: var(--font-source-serif), "Source Serif 4", serif;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+}
