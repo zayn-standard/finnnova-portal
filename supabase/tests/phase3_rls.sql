@@ -93,9 +93,55 @@ insert into public.disclosure_versions (disclosure_key, version, title, body)
 values ('enrollment', 'rls-test', 'DRAFT', 'body')
 on conflict (disclosure_key, version) do nothing;
 
-grant usage on schema public to authenticated;
+-- Hardening grants from the latest migration, checked before the test harness
+-- re-grants table writes for the rest of the role-boundary cases.
+select pg_temp.assert_true(
+  not has_table_privilege('anon', 'public.iso_merchant_summaries', 'SELECT')
+  and not has_table_privilege('anon', 'public.iso_merchant_summaries', 'INSERT')
+  and not has_table_privilege('anon', 'public.iso_merchant_summaries', 'UPDATE')
+  and not has_table_privilege('anon', 'public.iso_merchant_summaries', 'DELETE'),
+  'anon must have no privileges on iso_merchant_summaries'
+);
+select pg_temp.assert_true(
+  has_table_privilege('authenticated', 'public.iso_merchant_summaries', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.iso_merchant_summaries', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.iso_merchant_summaries', 'UPDATE')
+  and not has_table_privilege('authenticated', 'public.iso_merchant_summaries', 'DELETE'),
+  'authenticated must have select-only access to iso_merchant_summaries'
+);
+select pg_temp.assert_true(
+  not has_function_privilege('anon', 'public.current_app_role()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.current_iso_id()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.current_merchant_id()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.is_compliance_or_admin()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.is_negotiator()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.is_staff_or_admin()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.negotiator_assigned_to(uuid)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.iso_public_leaderboard(text)', 'EXECUTE'),
+  'anon must not execute role helper or leaderboard functions'
+);
+select pg_temp.assert_true(
+  has_function_privilege('authenticated', 'public.current_app_role()', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.current_iso_id()', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.current_merchant_id()', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.is_staff_or_admin()', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.iso_public_leaderboard(text)', 'EXECUTE'),
+  'authenticated must keep execute on role helpers and the leaderboard'
+);
+select pg_temp.assert_true(
+  (
+    select qual from pg_policies
+    where schemaname = 'public' and policyname = 'profiles_select_own_or_staff'
+  ) like '%SELECT auth.uid()%',
+  'profiles_select_own_or_staff must wrap auth.uid() in a subselect'
+);
+
+grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
+revoke insert, update, delete, truncate, references, trigger
+  on public.iso_merchant_summaries from authenticated;
+grant select on public.iso_merchant_summaries to authenticated;
 
 -- Merchant cannot escalate own role.
 set role authenticated;
