@@ -694,11 +694,17 @@ export async function persistOffer(options: {
 
 export async function persistPresentOffer(offerId: string) {
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("settlement_offers")
     .update({ presented_to_merchant: true, status: "presented" })
-    .eq("id", offerId);
-  return error ? { ok: false, error: "Offer could not be presented." } : { ok: true };
+    .eq("id", offerId)
+    .eq("status", "draft")
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    return { ok: false, error: "Only a draft offer can be presented." };
+  }
+  return { ok: true };
 }
 
 export async function persistMerchantOfferDecision(options: {

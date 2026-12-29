@@ -28,7 +28,7 @@ async function loadLevelUpRules(): Promise<IsoLevelUpRule[]> {
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("iso_tier_definitions")
-    .select("code, commission_rate, active_enrollment_threshold")
+    .select("code, commission_rate, active_enrollment_threshold, display_name")
     .not("active_enrollment_threshold", "is", null)
     .gt("active_enrollment_threshold", 0)
     .eq("is_active", true);
@@ -42,6 +42,7 @@ async function loadLevelUpRules(): Promise<IsoLevelUpRule[]> {
     code: String(row.code),
     commissionRate: Number(row.commission_rate),
     activeEnrollmentThreshold: Number(row.active_enrollment_threshold),
+    displayName: row.display_name ? String(row.display_name) : undefined,
   }));
 }
 
@@ -189,6 +190,25 @@ export async function reevaluateIsoTier(isoId: string, actorId: string | null) {
         changed_by: actorId,
         applies_going_forward: true,
       });
+      await supabase.from("audit_logs").insert({
+        actor_id: actorId,
+        action: "iso.tier_changed",
+        table_name: "isos",
+        record_id: isoId,
+        metadata: {
+          from: iso.tier_code,
+          to: evaluation.tierCode,
+          goingForward: true,
+        },
+      });
+      const { notifyIsoLevelUp } = await import("@/lib/data/iso-game");
+      const { data: named } = await supabase
+        .from("iso_tier_definitions")
+        .select("display_name")
+        .eq("code", evaluation.tierCode)
+        .maybeSingle();
+      const { data: isoRow } = await supabase.from("isos").select("email").eq("id", isoId).maybeSingle();
+      await notifyIsoLevelUp(isoId, named?.display_name ?? evaluation.tierCode, isoRow?.email ?? null);
     }
   } catch {
     logError("iso_tier_reevaluate_failed");

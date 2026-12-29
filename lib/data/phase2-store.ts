@@ -701,7 +701,10 @@ function normalizeStore(raw: Phase2Store): Phase2Store {
       enrollment: { ...emptyEnrollment(), ...(merchant.enrollment ?? {}) },
       debts: merchant.debts.map((debt) => ({
         ...debt,
-        offers: debt.offers ?? [],
+        offers: (debt.offers ?? []).map((offer) => ({
+          ...offer,
+          status: offer.status === "received" ? "presented" : offer.status,
+        })),
         creditorSchedule: debt.creditorSchedule ?? [],
       })),
     })),
@@ -1249,6 +1252,9 @@ export async function updateDemoOffer(options: {
   if (!offer) {
     return { ok: false as const, error: "Offer not found" };
   }
+  if (options.status === "presented" && offer.status !== "draft") {
+    return { ok: false as const, error: "Only a draft offer can be presented." };
+  }
   offer.status = options.status;
   if (options.acceptedTerms !== undefined) {
     offer.acceptedTerms = options.acceptedTerms;
@@ -1519,6 +1525,11 @@ function reevaluateDemoIsoTier(store: Phase2Store, isoId: string, actorRole: str
     iso.tierHeldUntil = null;
     appendAudit(store, "iso.tier_changed", isoId, actorRole);
   }
+}
+
+export async function notifyDemoIsoLevelUp(isoId: string, levelName: string) {
+  const { notifyIsoLevelUp } = await import("@/lib/data/iso-game");
+  await notifyIsoLevelUp(isoId, levelName, "iso-founding@example.com");
 }
 
 export async function getDemoIsoProfile(isoId: string | null) {

@@ -19,8 +19,15 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "A concern and channel are required." }, { status: 400 });
   }
+  const merchantId = parsed.data.merchantId ?? session.merchantId;
+  if (!merchantId) {
+    return NextResponse.json({ ok: false, error: "Choose the merchant file for this complaint." }, { status: 400 });
+  }
+  if (session.role === "merchant" && session.merchantId !== merchantId) {
+    return NextResponse.json({ ok: false, error: "Not authorized." }, { status: 403 });
+  }
   const result = await writeComplaint({
-    merchantId: parsed.data.merchantId ?? session.merchantId,
+    merchantId,
     isoId: session.isoId,
     channel: parsed.data.channel,
     concern: parsed.data.concern,

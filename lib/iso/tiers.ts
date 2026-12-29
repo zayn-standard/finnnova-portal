@@ -18,12 +18,25 @@ export type IsoLevelUpRule = {
   code: string;
   commissionRate: number;
   activeEnrollmentThreshold: number;
+  displayName?: string;
 };
 
 export const DEFAULT_LEVEL_UP_RULES: IsoLevelUpRule[] = [
-  { code: "level_up", commissionRate: 0.25, activeEnrollmentThreshold: 10 },
-  { code: "level_up_max", commissionRate: 0.3, activeEnrollmentThreshold: 20 },
+  { code: "level_up", commissionRate: 0.25, activeEnrollmentThreshold: 10, displayName: "Elite" },
+  { code: "level_up_max", commissionRate: 0.3, activeEnrollmentThreshold: 20, displayName: "Legend" },
 ];
+
+export const DEFAULT_ISO_LEVEL_NAMES: Record<string, string> = {
+  standard: "Rookie",
+  starting_offer: "Partner",
+  founding: "Partner",
+  level_up: "Elite",
+  level_up_max: "Legend",
+};
+
+export function isoLevelName(tierCode: string, names: Record<string, string> = DEFAULT_ISO_LEVEL_NAMES): string {
+  return names[tierCode] ?? tierCode;
+}
 
 export function assignIsoTier(
   _existingIsoCount?: number,
@@ -83,7 +96,7 @@ export function evaluateIsoLevelUp(options: {
     (rule) => options.activeEnrollmentCount < rule.activeEnrollmentThreshold,
   );
   const progressLabel = nextRule
-    ? `${options.activeEnrollmentCount} of ${nextRule.activeEnrollmentThreshold} active to reach ${Math.round(nextRule.commissionRate * 100)}%`
+    ? `${options.activeEnrollmentCount} of ${nextRule.activeEnrollmentThreshold} active to ${nextRule.displayName ?? isoLevelName(nextRule.code)}`
     : `${options.activeEnrollmentCount} active · current maximum tier`;
 
   const now = options.now ?? new Date();

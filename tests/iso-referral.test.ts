@@ -36,7 +36,7 @@ describe("ISO tiers and referral activation", () => {
       graceDays: 90,
       tierHeldUntil: null,
     });
-    expect(seven.progressLabel).toBe("7 of 10 active to reach 25%");
+    expect(seven.progressLabel).toBe("7 of 10 active to Elite");
     expect(seven.changed).toBe(false);
 
     const ten = evaluateIsoLevelUp({

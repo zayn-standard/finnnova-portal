@@ -25,7 +25,7 @@ export default async function AdminIsosPage() {
           <li key={iso.id} className="rounded-sm border border-line bg-card p-5">
             <p className="font-medium text-navy">{iso.legalName}</p>
             <p className="text-sm text-muted">
-              Current {formatPercent(iso.commissionRate)} · starting{" "}
+              Level {iso.tierCode} · current {formatPercent(iso.commissionRate)} · starting{" "}
               {formatPercent(iso.negotiatedStartingRate)} · {iso.activeEnrollmentCount} active
               {iso.foundingIso ? " · founding ISO (reporting)" : ""}
               {iso.trainingCompleted ? " · training complete" : " · training pending"}

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LegalEventForm, OfferActions, OfferForm, OutreachForm } from "@/components/phase3-forms";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
+import { outreachUnlockedAfterEnrollment } from "@/lib/enrollment/steps";
 import { formatUsd } from "@/lib/format";
 
 export default async function NegotiatorFilePage({
@@ -40,7 +41,12 @@ export default async function NegotiatorFilePage({
                   <p className="text-muted">
                     Offer {formatUsd(offer.offeredAmount)} · {offer.status}
                   </p>
-                  <OfferActions merchantId={merchant.id} offerId={offer.id} role={session.role} />
+                  <OfferActions
+                    merchantId={merchant.id}
+                    offerId={offer.id}
+                    role={session.role}
+                    status={offer.status}
+                  />
                 </div>
               ))}
               <OfferForm merchantId={merchant.id} debtId={debt.id} />
@@ -63,6 +69,9 @@ export default async function NegotiatorFilePage({
       <section className="rounded-sm border border-line bg-card p-5">
         <h2 className="font-serif text-2xl text-navy">Outreach log</h2>
         <ul className="mt-3 space-y-2 text-sm">
+          {store.outreach.filter((item) => item.merchantId === merchant.id).length === 0 ? (
+            <li>No outreach logged yet.</li>
+          ) : null}
           {store.outreach
             .filter((item) => item.merchantId === merchant.id)
             .map((item) => (
@@ -76,6 +85,9 @@ export default async function NegotiatorFilePage({
       <section className="rounded-sm border border-line bg-card p-5">
         <h2 className="font-serif text-2xl text-navy">Legal events</h2>
         <ul className="mt-3 space-y-2 text-sm">
+          {store.legalEvents.filter((item) => item.merchantId === merchant.id).length === 0 ? (
+            <li>No legal events logged.</li>
+          ) : null}
           {store.legalEvents
             .filter((item) => item.merchantId === merchant.id)
             .map((item) => (
@@ -86,7 +98,10 @@ export default async function NegotiatorFilePage({
             ))}
         </ul>
       </section>
-      <OutreachForm merchantId={merchant.id} />
+      <OutreachForm
+        merchantId={merchant.id}
+        unlocked={outreachUnlockedAfterEnrollment(merchant.completedSteps)}
+      />
       <LegalEventForm merchantId={merchant.id} />
       <p className="text-sm text-muted">
         Settlement acceptance stays blocked until the merchant approves in writing,

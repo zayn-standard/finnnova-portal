@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { offerActionsFor } from "@/lib/settlements/approval";
 
 function usePoster() {
   const router = useRouter();
@@ -29,10 +30,19 @@ function usePoster() {
   return { message, post };
 }
 
-export function OutreachForm({ merchantId }: { merchantId: string }) {
+export function OutreachForm({
+  merchantId,
+  unlocked,
+}: {
+  merchantId: string;
+  unlocked: boolean;
+}) {
   const { message, post } = usePoster();
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!unlocked) {
+      return;
+    }
     const form = new FormData(event.currentTarget);
     void post("/api/creditors/outreach", {
       merchantId,
@@ -45,7 +55,11 @@ export function OutreachForm({ merchantId }: { merchantId: string }) {
   return (
     <form onSubmit={onSubmit} className="space-y-2 rounded-sm border border-line bg-card p-4">
       <h3 className="font-serif text-lg text-navy">Log outreach</h3>
-      <p className="text-xs text-muted">Unlocks after Zoom onboarding, e-sign, Reliant, Citadel, and outstanding documents are complete.</p>
+      <p className="text-xs text-muted">
+        {unlocked
+          ? "Outreach is open for this file."
+          : "Locked until Zoom onboarding, e-sign, Reliant, Citadel, and outstanding documents are complete."}
+      </p>
       <select className="w-full rounded-sm border border-line px-3 py-2" name="channel" defaultValue="call">
         <option value="call">Call</option>
         <option value="email">Email</option>
@@ -54,7 +68,7 @@ export function OutreachForm({ merchantId }: { merchantId: string }) {
       <input className="w-full rounded-sm border border-line px-3 py-2" name="outcome" placeholder="Outcome" />
       <input className="w-full rounded-sm border border-line px-3 py-2" name="nextFollowUp" type="date" />
       <textarea className="w-full rounded-sm border border-line px-3 py-2" name="notes" required />
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Save outreach</button>
+      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white disabled:opacity-50" type="submit" disabled={!unlocked}>Save outreach</button>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </form>
   );
@@ -87,15 +101,21 @@ export function OfferActions({
   merchantId,
   offerId,
   role,
+  status,
 }: {
   merchantId: string;
   offerId: string;
   role: string;
+  status: string;
 }) {
   const { message, post } = usePoster();
+  const actions = offerActionsFor(role, status);
+  if (!actions.present && !actions.merchantDecide && !actions.complianceApprove && !actions.accept) {
+    return message ? <p className="mt-2 text-sm text-navy">{message}</p> : null;
+  }
   return (
     <div className="mt-2 flex flex-wrap gap-2 text-sm">
-      {["admin", "staff", "negotiator"].includes(role) ? (
+      {actions.present ? (
         <button
           className="rounded-sm border border-line px-2 py-1"
           type="button"
@@ -104,7 +124,7 @@ export function OfferActions({
           Present to merchant
         </button>
       ) : null}
-      {role === "merchant" ? (
+      {actions.merchantDecide ? (
         <>
           <button
             className="rounded-sm border border-line px-2 py-1"
@@ -137,25 +157,25 @@ export function OfferActions({
           </button>
         </>
       ) : null}
-      {["admin", "compliance"].includes(role) ? (
-        <>
-          <button
-            className="rounded-sm border border-line px-2 py-1"
-            type="button"
-            onClick={() =>
-              void post("/api/settlements/approve", { action: "compliance_approve", merchantId, offerId })
-            }
-          >
-            Admin/compliance approve
-          </button>
-          <button
-            className="rounded-sm border border-line px-2 py-1"
-            type="button"
-            onClick={() => void post("/api/settlements/approve", { action: "accept", merchantId, offerId })}
-          >
-            Accept if gate passes
-          </button>
-        </>
+      {actions.complianceApprove ? (
+        <button
+          className="rounded-sm border border-line px-2 py-1"
+          type="button"
+          onClick={() =>
+            void post("/api/settlements/approve", { action: "compliance_approve", merchantId, offerId })
+          }
+        >
+          Admin/compliance approve
+        </button>
+      ) : null}
+      {actions.accept ? (
+        <button
+          className="rounded-sm border border-line px-2 py-1"
+          type="button"
+          onClick={() => void post("/api/settlements/approve", { action: "accept", merchantId, offerId })}
+        >
+          Accept if gate passes
+        </button>
       ) : null}
       {message ? <p className="w-full text-navy">{message}</p> : null}
     </div>
@@ -195,13 +215,19 @@ export function LegalEventForm({ merchantId }: { merchantId: string }) {
   );
 }
 
-export function ComplaintForm({ merchantId }: { merchantId?: string | null }) {
+export function ComplaintForm({
+  merchantId,
+  merchants,
+}: {
+  merchantId?: string | null;
+  merchants?: Array<{ id: string; legalName: string }>;
+}) {
   const { message, post } = usePoster();
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     void post("/api/complaints", {
-      merchantId: merchantId || undefined,
+      merchantId: merchantId || String(form.get("merchantId") || "") || undefined,
       channel: String(form.get("channel") || ""),
       concern: String(form.get("concern") || ""),
       requestedOutcome: String(form.get("requestedOutcome") || ""),
@@ -211,6 +237,21 @@ export function ComplaintForm({ merchantId }: { merchantId?: string | null }) {
     <form onSubmit={onSubmit} className="space-y-2 rounded-sm border border-line bg-card p-4">
       <h3 className="font-serif text-lg text-navy">Complaint log</h3>
       <p className="text-xs text-muted">Acknowledge in 2 business days. Reliant written notice in 3.</p>
+      {!merchantId && merchants ? (
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">Merchant file</span>
+          <select className="w-full rounded-sm border border-line px-3 py-2" name="merchantId" required defaultValue="">
+            <option value="" disabled>
+              Choose a merchant
+            </option>
+            {merchants.map((merchant) => (
+              <option key={merchant.id} value={merchant.id}>
+                {merchant.legalName}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <input className="w-full rounded-sm border border-line px-3 py-2" name="channel" placeholder="Channel" required />
       <textarea className="w-full rounded-sm border border-line px-3 py-2" name="concern" placeholder="Concern" required />
       <input className="w-full rounded-sm border border-line px-3 py-2" name="requestedOutcome" placeholder="Requested outcome" />
@@ -243,13 +284,19 @@ export function CancellationForm({ merchantId }: { merchantId: string }) {
   );
 }
 
-export function RetentionForm({ merchantId }: { merchantId: string }) {
+export function RetentionForm({
+  merchantId,
+  merchants,
+}: {
+  merchantId?: string;
+  merchants?: Array<{ id: string; legalName: string }>;
+}) {
   const { message, post } = usePoster();
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     void post("/api/retention", {
-      merchantId,
+      merchantId: merchantId || String(form.get("merchantId") || ""),
       legalHold: form.get("legalHold") === "on",
       holdReason: String(form.get("holdReason") || ""),
       retainUntil: String(form.get("retainUntil") || ""),
@@ -258,6 +305,21 @@ export function RetentionForm({ merchantId }: { merchantId: string }) {
   return (
     <form onSubmit={onSubmit} className="space-y-2 rounded-sm border border-line bg-card p-4">
       <h3 className="font-serif text-lg text-navy">Retention and legal hold</h3>
+      {!merchantId && merchants ? (
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">Merchant file</span>
+          <select className="w-full rounded-sm border border-line px-3 py-2" name="merchantId" required defaultValue="">
+            <option value="" disabled>
+              Choose a merchant
+            </option>
+            {merchants.map((merchant) => (
+              <option key={merchant.id} value={merchant.id}>
+                {merchant.legalName}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="legalHold" />
         Legal hold

@@ -71,6 +71,7 @@ Never commit real values. `.env.example` is the only env file in git.
 - ISO tiers from admin-editable database settings: public 15%, negotiated starting offer default 20%, level-ups at 10 active / 25% and 20 active / 30%, training gate, 90-day grace hold
 - Per-state program rules; WA/NJ/PA remain hard-blocked until compliance confirms state rules
 - Wire recording with a configurable step that defaults after e-sign until compliance/attorney review of advance-fee rules
+- ISO portal levels Rookie, Partner, Elite, and Legend, with badges, streaks, leaderboards, challenges, and visual-only animations. Names, thresholds, and rewards are admin-editable. Commission math is unchanged.
 
 ## Apply migrations
 
@@ -89,6 +90,7 @@ Phase 3 migrations (apply only after owner OK; do not apply from automation):
 - `20261229140200_phase3_security.sql`
 - `20261229140300_phase3_rls_followups.sql`
 - `20261229140400_phase3_owner_decisions.sql`
+- `20261229140500_phase3_iso_game.sql`
 
 Local RLS checks: `npm run test:rls` against local Postgres. Do not run that script against the hosted project.
 

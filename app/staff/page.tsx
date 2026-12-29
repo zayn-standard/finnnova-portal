@@ -40,6 +40,10 @@ export default async function StaffDashboardPage() {
               ISO rates
             </Link>
             {" · "}
+            <Link href="/admin/iso-game" className="text-navy underline">
+              ISO game
+            </Link>
+            {" · "}
             <Link href="/admin/program" className="text-navy underline">
               Program settings
             </Link>

@@ -14,6 +14,7 @@ export default async function CompliancePage() {
   const store = await getPhase2Store();
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+      <p className="text-sm tracking-[0.18em] text-gold uppercase">Compliance</p>
       <h1 className="font-serif text-4xl text-navy">Compliance review</h1>
       <p className="text-muted">
         Read-only across files, with complaint clocks and retention flags. Consent
@@ -22,6 +23,7 @@ export default async function CompliancePage() {
       <section className="rounded-sm border border-line bg-card p-5">
         <h2 className="font-serif text-2xl text-navy">Merchant files</h2>
         <ul className="mt-3 space-y-2 text-sm">
+          {store.merchants.length === 0 ? <li>No merchant files yet.</li> : null}
           {store.merchants.map((merchant) => (
             <li key={merchant.id}>
               {merchant.legalName} · {merchant.enrollmentStatus}
@@ -35,23 +37,35 @@ export default async function CompliancePage() {
       <section className="rounded-sm border border-line bg-card p-5">
         <h2 className="font-serif text-2xl text-navy">Complaints</h2>
         <ul className="mt-3 space-y-2 text-sm">
-          {store.complaints.map((complaint) => (
-            <li key={complaint.id}>
-              {complaint.channel} · {complaint.concern} · Reliant notice due{" "}
-              {complaint.reliantNoticeDueAt?.slice(0, 10) ?? "unset"}
-            </li>
-          ))}
+          {store.complaints.length === 0 ? <li>No complaints logged.</li> : null}
+          {store.complaints.map((complaint) => {
+            const merchant = store.merchants.find((item) => item.id === complaint.merchantId);
+            return (
+              <li key={complaint.id}>
+                {merchant?.legalName ?? "Unassigned file"} · {complaint.channel} · {complaint.concern} · Reliant notice due{" "}
+                {complaint.reliantNoticeDueAt?.slice(0, 10) ?? "unset"}
+              </li>
+            );
+          })}
         </ul>
       </section>
       <section className="rounded-sm border border-line bg-card p-5">
         <h2 className="font-serif text-2xl text-navy">Presented offers</h2>
         <ul className="mt-3 space-y-3 text-sm">
+          {store.merchants.every((merchant) => merchant.debts.every((debt) => debt.offers.length === 0)) ? (
+            <li>No settlement offers yet.</li>
+          ) : null}
           {store.merchants.flatMap((merchant) =>
             merchant.debts.flatMap((debt) =>
               debt.offers.map((offer) => (
                 <li key={offer.id}>
                   {merchant.legalName} · {debt.funder} · {formatUsd(offer.offeredAmount)} · {offer.status}
-                  <OfferActions merchantId={merchant.id} offerId={offer.id} role={session.role} />
+                  <OfferActions
+                    merchantId={merchant.id}
+                    offerId={offer.id}
+                    role={session.role}
+                    status={offer.status}
+                  />
                 </li>
               )),
             ),
@@ -61,13 +75,14 @@ export default async function CompliancePage() {
       <section className="rounded-sm border border-line bg-card p-5">
         <h2 className="font-serif text-2xl text-navy">Open alerts</h2>
         <ul className="mt-3 space-y-2 text-sm">
+          {store.alerts.length === 0 ? <li>No open alerts.</li> : null}
           {store.alerts.map((alert) => (
             <li key={alert.id}>{alert.message}</li>
           ))}
         </ul>
       </section>
-      <ComplaintForm />
-      {store.merchants[0] ? <RetentionForm merchantId={store.merchants[0].id} /> : null}
+      <ComplaintForm merchants={store.merchants.map((merchant) => ({ id: merchant.id, legalName: merchant.legalName }))} />
+      <RetentionForm merchants={store.merchants.map((merchant) => ({ id: merchant.id, legalName: merchant.legalName }))} />
     </main>
   );
 }

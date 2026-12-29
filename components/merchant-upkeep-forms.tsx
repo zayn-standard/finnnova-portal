@@ -3,7 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-export function MerchantUpkeepForms({ merchantId }: { merchantId: string }) {
+export function MerchantUpkeepForms({
+  merchantId,
+  outreachUnlocked,
+}: {
+  merchantId: string;
+  outreachUnlocked: boolean;
+}) {
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
 
@@ -52,6 +58,9 @@ export function MerchantUpkeepForms({ merchantId }: { merchantId: string }) {
 
   function onOutreach(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!outreachUnlocked) {
+      return;
+    }
     const form = new FormData(event.currentTarget);
     void post("/api/creditors/outreach", {
       merchantId,
@@ -85,9 +94,13 @@ export function MerchantUpkeepForms({ merchantId }: { merchantId: string }) {
       </form>
       <form onSubmit={onOutreach} className="space-y-2 rounded-sm border border-line bg-card p-4">
         <h3 className="font-serif text-lg text-navy">Creditor outreach</h3>
-        <p className="text-xs text-muted">Unlocks after the Zoom onboarding steps are complete.</p>
-        <textarea className="w-full rounded-sm border border-line px-3 py-2" name="notes" required />
-        <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Log outreach</button>
+        <p className="text-xs text-muted">
+          {outreachUnlocked
+            ? "Outreach is open for this file."
+            : "Locked until Zoom onboarding, e-sign, Reliant, Citadel, and outstanding documents are complete."}
+        </p>
+        <textarea className="w-full rounded-sm border border-line px-3 py-2" name="notes" required disabled={!outreachUnlocked} />
+        <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white disabled:opacity-50" type="submit" disabled={!outreachUnlocked}>Log outreach</button>
       </form>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </div>

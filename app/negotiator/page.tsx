@@ -32,6 +32,9 @@ export default async function NegotiatorDeskPage() {
         Only assigned debts in negotiation. No ISO commissions, IDs, or full bank numbers.
       </p>
       <ul className="mt-8 space-y-3">
+        {files.length === 0 ? (
+          <li className="text-sm text-muted">No assigned files are in negotiation.</li>
+        ) : null}
         {files.map((merchant) => (
           <li key={merchant.id} className="rounded-sm border border-line bg-card p-4">
             <Link href={`/negotiator/files/${merchant.id}`} className="font-medium text-navy underline">

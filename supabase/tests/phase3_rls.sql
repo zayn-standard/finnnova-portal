@@ -262,5 +262,45 @@ select pg_temp.assert_true(
   'WA must stay blocked'
 );
 
+-- ISO sees own badge awards and the public leaderboard, not another ISO's awards.
+reset role;
+insert into public.isos (id, legal_name, display_name, email, referral_code, tier_code, commission_rate, status)
+values (
+  '22222222-2222-4222-8222-222222222222',
+  'Other ISO',
+  'Other ISO',
+  'other-iso@example.com',
+  'OTHERISO',
+  'starting_offer',
+  0.2000,
+  'active'
+)
+on conflict (id) do nothing;
+
+insert into public.iso_badge_awards (iso_id, badge_code, reason, source)
+values
+  ('11111111-1111-4111-8111-111111111111', 'first_referral', 'RLS own award', 'manual'),
+  ('22222222-2222-4222-8222-222222222222', 'first_referral', 'RLS other award', 'manual')
+on conflict (iso_id, badge_code) do nothing;
+
+select set_config('request.jwt.claim.sub', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', false);
+set role authenticated;
+select pg_temp.assert_true(
+  (select count(*) from public.iso_badge_awards) = 1,
+  'ISO sees only its own badge awards'
+);
+select pg_temp.assert_true(
+  (select count(*) from public.iso_public_leaderboard('all_time')) >= 1,
+  'ISO can read the public leaderboard'
+);
+select pg_temp.assert_true(
+  not exists (
+    select 1
+    from public.iso_public_leaderboard('all_time')
+    where display_name ilike '%Harbor%' or display_name ilike '%merchant%'
+  ),
+  'leaderboard shows ISO display names only'
+);
+
 reset role;
 select 'phase3 rls checks passed' as result;

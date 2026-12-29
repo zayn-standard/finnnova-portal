@@ -5,7 +5,7 @@ import {
   minimumWeeklyPayment,
   weeksToCollectFee,
 } from "@/lib/cost-sheet/program-payment";
-import { canAcceptSettlement, outreachUnlocked } from "@/lib/settlements/approval";
+import { canAcceptSettlement, offerActionsFor, outreachUnlocked } from "@/lib/settlements/approval";
 import { enrollmentStepOrder } from "@/lib/enrollment/steps";
 import { resolveProgramFeeRate, DEFAULT_STATE_PROGRAM_RULES } from "@/lib/data/config";
 
@@ -78,6 +78,13 @@ describe("settlement gate and outreach", () => {
         ],
       }),
     ).toBe(true);
+  });
+
+  it("hides present after an offer is already with the merchant", () => {
+    expect(offerActionsFor("negotiator", "draft").present).toBe(true);
+    expect(offerActionsFor("negotiator", "presented").present).toBe(false);
+    expect(offerActionsFor("negotiator", "received").present).toBe(false);
+    expect(offerActionsFor("merchant", "presented").merchantDecide).toBe(true);
   });
 });
 

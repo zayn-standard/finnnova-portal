@@ -14,6 +14,7 @@ import { evaluateProgramPayment } from "@/lib/cost-sheet/program-payment";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { loadWireStepPosition } from "@/lib/data/config";
+import { outreachUnlockedAfterEnrollment } from "@/lib/enrollment/steps";
 import { buildCostSheet } from "@/lib/cost-sheet/calculate";
 import { formatUsd } from "@/lib/format";
 
@@ -184,7 +185,10 @@ export default async function StaffMerchantPage({
       <ComplaintForm merchantId={merchant.id} />
       <CancellationForm merchantId={merchant.id} />
       <LegalEventForm merchantId={merchant.id} />
-      <MerchantUpkeepForms merchantId={merchant.id} />
+      <MerchantUpkeepForms
+        merchantId={merchant.id}
+        outreachUnlocked={outreachUnlockedAfterEnrollment(merchant.completedSteps)}
+      />
     </main>
   );
 }

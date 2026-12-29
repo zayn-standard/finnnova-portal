@@ -4,8 +4,10 @@ import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { loadIsoMerchantSummaries } from "@/lib/data/supabase-portal";
 import { loadIsoProgress } from "@/lib/data/iso-progress";
+import { loadIsoGame } from "@/lib/data/iso-game";
+import { IsoGamePanel } from "@/components/iso-game-panel";
 import { isDemoMode } from "@/lib/supabase/env";
-import { formatPercent, formatUsd } from "@/lib/format";
+import { formatUsd } from "@/lib/format";
 
 export const metadata = { title: "ISO dashboard" };
 
@@ -26,21 +28,21 @@ export default async function IsoDashboardPage() {
         }))
     : await loadIsoMerchantSummaries();
   const progress = await loadIsoProgress(session.isoId);
+  const game = await loadIsoGame(session.isoId);
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-12">
       <p className="text-sm tracking-[0.18em] text-gold uppercase">ISO portal</p>
       <h1 className="mt-2 font-serif text-4xl text-navy">Referred merchants</h1>
       <p className="mt-3 text-muted">
-        Status only. This view does not show extra merchant PII.
+        This view shows business name, stage, enrolled debt, and program fee. Bank
+        details, debt schedules, recordings, and identity documents stay hidden.
       </p>
-      {progress ? (
+      {game ? <IsoGamePanel game={game} /> : null}
+      {progress && (progress.held || !progress.trainingCompleted) ? (
         <section className="mt-6 rounded-sm border border-line bg-card p-5">
-          <p className="text-sm text-muted">Current commission rate</p>
-          <p className="mt-1 text-2xl text-navy">{formatPercent(progress.commissionRate)}</p>
-          <p className="mt-2 text-sm text-navy">{progress.progressLabel}</p>
           {progress.held ? (
-            <p className="mt-1 text-sm text-muted">
+            <p className="text-sm text-muted">
               Tier is holding after a drop in active enrollments
               {progress.tierHeldUntil ? ` until ${progress.tierHeldUntil.slice(0, 10)}` : ""}.
             </p>
@@ -76,6 +78,9 @@ export default async function IsoDashboardPage() {
         </Link>
         <Link href="/iso/files" className="text-navy underline">
           Files
+        </Link>
+        <Link href="/iso/leaderboard" className="text-navy underline">
+          Leaderboard
         </Link>
       </div>
     </main>

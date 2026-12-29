@@ -41,16 +41,39 @@ export default async function MerchantPortalPage() {
       <section className="rounded-sm border border-line bg-card p-5">
         <h2 className="font-serif text-2xl text-navy">Offers presented to you</h2>
         <ul className="mt-3 space-y-3 text-sm">
+          {merchant.debts.every((debt) => debt.offers.every((offer) => offer.status === "draft")) ? (
+            <li>No offers have been presented yet.</li>
+          ) : null}
           {merchant.debts.flatMap((debt) =>
             debt.offers
               .filter((offer) => offer.status !== "draft")
               .map((offer) => (
                 <li key={offer.id}>
                   {debt.funder} · {formatUsd(offer.offeredAmount)} · {offer.status}
-                  <OfferActions merchantId={merchant.id} offerId={offer.id} role={session.role} />
+                  <OfferActions
+                    merchantId={merchant.id}
+                    offerId={offer.id}
+                    role={session.role}
+                    status={offer.status}
+                  />
                 </li>
               )),
           )}
+        </ul>
+      </section>
+      <section className="rounded-sm border border-line bg-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Complaint log</h2>
+        <ul className="mt-3 space-y-2 text-sm">
+          {store.complaints.filter((complaint) => complaint.merchantId === merchant.id).length === 0 ? (
+            <li>No complaints logged.</li>
+          ) : null}
+          {store.complaints
+            .filter((complaint) => complaint.merchantId === merchant.id)
+            .map((complaint) => (
+              <li key={complaint.id}>
+                {complaint.channel} · {complaint.concern} · {complaint.status}
+              </li>
+            ))}
         </ul>
       </section>
       <ComplaintForm merchantId={merchant.id} />
