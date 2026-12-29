@@ -61,10 +61,16 @@ export async function loginWithMagicLink(page: Page, email: string) {
       .filter((message) => (message.To ?? []).some((recipient) => recipient.Address === email))
       .map((message) => message.ID),
   );
-  const response = await page.request.post("/api/auth/magic-link", {
+  let response = await page.request.post("/api/auth/magic-link", {
     data: { email },
   });
-  expect(response.ok()).toBeTruthy();
+  for (let attempt = 0; attempt < 6 && !response.ok(); attempt += 1) {
+    await page.waitForTimeout(1000);
+    response = await page.request.post("/api/auth/magic-link", {
+      data: { email },
+    });
+  }
+  expect(response.ok(), await response.text()).toBeTruthy();
   let link: string | null = null;
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const match = (await mailpitMessages(mailpit)).find(

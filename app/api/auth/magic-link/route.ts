@@ -61,6 +61,7 @@ export async function POST(request: Request) {
       },
     });
     if (error) {
+      logError("magic_link_failed", { message: error.message });
       throw error;
     }
     await sendPortalEmail({

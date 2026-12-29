@@ -22,3 +22,10 @@ additional_redirect_urls = [
 [auth.email]
 enable_signup = true
 enable_confirmations = false
+# Local Auth otherwise rejects a second magic link to the same address within a second.
+max_frequency = "1s"
+
+[auth.rate_limit]
+# The e2e suite signs in every role many times from one machine.
+sign_in_sign_ups = 300
+token_verifications = 300
