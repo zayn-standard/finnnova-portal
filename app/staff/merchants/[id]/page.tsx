@@ -1,0 +1,155 @@
+import { redirect } from "next/navigation";
+import { EnrollmentTracker } from "@/components/enrollment-tracker";
+import { CostSheetDisplay } from "@/components/cost-sheet-display";
+import { MerchantUpkeepForms } from "@/components/merchant-upkeep-forms";
+import { PaymentActions } from "@/components/payment-actions";
+import { getPortalSession } from "@/lib/auth/session";
+import { getPhase2Store } from "@/lib/data/phase2-store";
+import { buildCostSheet } from "@/lib/cost-sheet/calculate";
+import { formatUsd } from "@/lib/format";
+
+export default async function StaffMerchantPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const session = await getPortalSession();
+  if (!session || !["admin", "staff"].includes(session.role)) {
+    redirect("/login");
+  }
+  const { id } = await params;
+  const store = await getPhase2Store();
+  const merchant = store.merchants.find((item) => item.id === id);
+  if (!merchant) {
+    redirect("/staff");
+  }
+  const payments = store.payments.filter((item) => item.merchantId === merchant.id);
+  const sheet = buildCostSheet(
+    [{ currentBalance: merchant.enrolledDebt, weeklyPayment: merchant.weeklyPayment }],
+    { selected: merchant.citadelSelected },
+  );
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
+      <div>
+        <p className="text-sm tracking-[0.18em] text-gold uppercase">Enrollment tracker</p>
+        <h1 className="mt-2 font-serif text-4xl text-navy">{merchant.legalName}</h1>
+        <p className="mt-2 text-muted capitalize">Status: {merchant.enrollmentStatus}</p>
+        {merchant.holdReason ? <p className="text-sm">Hold: {merchant.holdReason}</p> : null}
+        {merchant.cancellationReason ? (
+          <p className="text-sm">Cancelled: {merchant.cancellationReason}</p>
+        ) : null}
+      </div>
+      <CostSheetDisplay sheet={sheet} />
+      <section>
+        <h2 className="mb-4 font-serif text-2xl text-navy">Enrollment steps</h2>
+        <EnrollmentTracker
+          merchantId={merchant.id}
+          completed={merchant.completedSteps}
+          canAct
+          role={session.role}
+        />
+      </section>
+      <section className="rounded-sm border border-line bg-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Weekly payment ledger</h2>
+        <table className="mt-4 w-full text-left text-sm">
+          <thead>
+            <tr className="text-muted">
+              <th className="py-2">Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Fee collected</th>
+              <th>Settlement credit</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {payments.map((payment) => (
+              <tr key={payment.id} className="border-t border-line">
+                <td className="py-2">{payment.scheduledFor}</td>
+                <td>{formatUsd(payment.amount)}</td>
+                <td className="capitalize">{payment.status}</td>
+                <td>{formatUsd(payment.feeCollected)}</td>
+                <td>{formatUsd(payment.settlementCredit)}</td>
+                <td>
+                  <PaymentActions paymentId={payment.id} status={payment.status} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-4 text-sm">
+          Remaining fee {formatUsd(merchant.programFee - merchant.feeCollected)} ·
+          available for settlements {formatUsd(merchant.settlementAvailable)}
+        </p>
+      </section>
+      <section className="rounded-sm border border-line bg-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Debts</h2>
+        <ul className="mt-3 space-y-3 text-sm">
+          {merchant.debts.map((debt) => (
+            <li key={debt.id}>
+              <p>
+                {debt.funder} · {formatUsd(debt.originalBalance)} · {debt.status}
+              </p>
+              {debt.offers.map((offer) => (
+                <p key={offer.id} className="text-muted">
+                  Offer {formatUsd(offer.offeredAmount)} · {offer.status}
+                  {offer.acceptedTerms ? ` · ${offer.acceptedTerms}` : ""}
+                </p>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="rounded-sm border border-line bg-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Tasks and notes</h2>
+        <ul className="mt-3 space-y-2 text-sm">
+          {store.tasks
+            .filter((task) => task.merchantId === merchant.id)
+            .map((task) => (
+              <li key={task.id}>
+                {task.title} · {task.owner} · due {task.dueAt}
+              </li>
+            ))}
+          {store.notes
+            .filter((note) => note.merchantId === merchant.id)
+            .map((note) => (
+              <li key={note.id}>{note.body}</li>
+            ))}
+        </ul>
+      </section>
+      <section className="rounded-sm border border-line bg-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Status history</h2>
+        <ul className="mt-3 space-y-2 text-sm">
+          {store.statusHistory
+            .filter((item) => item.merchantId === merchant.id)
+            .map((item) => (
+              <li key={item.id}>
+                {item.fromStatus ?? "none"} → {item.toStatus}
+                {item.reason ? ` · ${item.reason}` : ""}
+              </li>
+            ))}
+        </ul>
+      </section>
+      <section className="rounded-sm border border-line bg-card p-5">
+        <h2 className="font-serif text-2xl text-navy">Document center</h2>
+        <ul className="mt-3 space-y-2 text-sm">
+          {store.documents
+            .filter((doc) => doc.merchantId === merchant.id)
+            .map((doc) => (
+              <li key={doc.id}>
+                {doc.documentType} · {doc.fileName} · uploaded by {doc.uploadedBy}{" "}
+                <a className="text-navy underline" href={`/api/documents/${doc.id}/download`}>
+                  Download
+                </a>
+              </li>
+            ))}
+        </ul>
+        <p className="mt-3 text-sm text-muted">
+          Files stay in private buckets. Downloads use signed URLs and are audit-logged.
+        </p>
+      </section>
+      <MerchantUpkeepForms merchantId={merchant.id} />
+    </main>
+  );
+}

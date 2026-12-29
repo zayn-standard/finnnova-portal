@@ -1,0 +1,92 @@
+import { render } from "react-email";
+import { Resend } from "resend";
+import { logError, logInfo } from "@/lib/logging";
+import { isDemoMode } from "@/lib/supabase/env";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  PortalEmail,
+  subjectForTemplate,
+  type EmailTemplateKey,
+} from "@/lib/email/templates";
+import { appendEmailLog } from "@/lib/data/phase2-store";
+
+export async function sendPortalEmail(options: {
+  to: string;
+  template: EmailTemplateKey;
+  body: string;
+}): Promise<{ status: string; providerMessageId: string | null }> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  const subject = subjectForTemplate(options.template);
+  const html = await render(
+    PortalEmail({
+      preview: subject,
+      heading: subject,
+      body: options.body,
+    }),
+  );
+
+  if (!apiKey || !from || isDemoMode()) {
+    await persistEmailLog({
+      recipient: options.to,
+      template: options.template,
+      status: "logged_demo",
+      providerMessageId: null,
+    });
+    logInfo("email_logged_demo", { template: options.template });
+    return { status: "logged_demo", providerMessageId: null };
+  }
+
+  try {
+    const resend = new Resend(apiKey);
+    const result = await resend.emails.send({
+      from,
+      to: options.to,
+      subject,
+      html,
+    });
+    const providerMessageId = result.data?.id ?? null;
+    await persistEmailLog({
+      recipient: options.to,
+      template: options.template,
+      status: result.error ? "failed" : "sent",
+      providerMessageId,
+    });
+    return {
+      status: result.error ? "failed" : "sent",
+      providerMessageId,
+    };
+  } catch {
+    logError("email_send_failed", { template: options.template });
+    await persistEmailLog({
+      recipient: options.to,
+      template: options.template,
+      status: "failed",
+      providerMessageId: null,
+    });
+    return { status: "failed", providerMessageId: null };
+  }
+}
+
+async function persistEmailLog(options: {
+  recipient: string;
+  template: string;
+  status: string;
+  providerMessageId: string | null;
+}) {
+  await appendEmailLog(options);
+  if (isDemoMode()) {
+    return;
+  }
+  try {
+    const supabase = createAdminClient();
+    await supabase.from("email_logs").insert({
+      recipient: options.recipient,
+      template_key: options.template,
+      status: options.status,
+      provider_message_id: options.providerMessageId,
+    });
+  } catch {
+    logError("email_log_persist_failed", { template: options.template });
+  }
+}

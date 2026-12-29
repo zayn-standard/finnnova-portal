@@ -5,6 +5,7 @@ import { getRequestAuditMeta } from "@/lib/request-meta";
 import { DEMO_ADMIN_COOKIE } from "@/lib/session-cookie";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { getPortalSession } from "@/lib/auth/session";
 import { z } from "zod";
 
 const overrideSchema = z.object({
@@ -18,6 +19,10 @@ async function resolveAdminActor(): Promise<{
   profileId: string | null;
 }> {
   if (isDemoMode()) {
+    const session = await getPortalSession();
+    if (session?.role === "admin") {
+      return { role: "admin", actor: session.email, profileId: session.userId };
+    }
     const cookieStore = await cookies();
     if (cookieStore.get(DEMO_ADMIN_COOKIE)?.value === "1") {
       return { role: "admin", actor: "demo-admin", profileId: null };

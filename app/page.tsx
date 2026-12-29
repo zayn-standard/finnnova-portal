@@ -36,13 +36,13 @@ export default function HomePage() {
           </div>
           <aside className="rounded-sm border border-white/10 bg-white/5 p-6">
             <p className="text-sm tracking-wide text-gold-soft uppercase">
-              Phase 1 portal
+              Portal
             </p>
             <ul className="mt-4 space-y-3 text-sm text-white/85">
               <li>Public qualification with related entities, bank-statement addresses, and unsecured debts</li>
-              <li>Automatic decline when a restricted state is present</li>
-              <li>Plan and cost sheet: fee, weekly split, optional Citadel price</li>
-              <li>ISO referral links that stay inactive until onboarding documents are on file</li>
+              <li>Enrollment tracker from plan review through Zoom onboarding</li>
+              <li>Staff upkeep for weekly payments, debts, tasks, and files</li>
+              <li>ISO commissions based on FinNova fees actually collected</li>
             </ul>
           </aside>
         </div>
@@ -60,7 +60,7 @@ export default function HomePage() {
           },
           {
             title: "Staff",
-            body: "The schema is ready for dashboards, the creditor desk, commission reports, and an append-only audit log. Role-based access keeps each party on its own records.",
+            body: "Staff complete enrollment on a merchant's behalf, keep the weekly ledger, and work the creditor desk after signed enrollment.",
           },
         ].map((card) => (
           <article key={card.title} className="rounded-sm border border-line bg-card p-6">
@@ -89,9 +89,9 @@ export default function HomePage() {
             ))}
           </ol>
           <p className="mt-6 text-sm text-muted">
-            Steps 3 and 4 are reserved for a later phase. The database already
-            includes disclosure, verbal-yes, signer, e-sign, and Reliant account
-            tables.
+            Each enrollment step unlocks only after the previous one. Staff can
+            complete steps on a merchant&apos;s behalf. Enrollment becomes active
+            only after every step and Reliant confirmation.
           </p>
         </div>
       </section>

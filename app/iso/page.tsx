@@ -26,11 +26,11 @@ export default function IsoPage() {
           </p>
         </article>
         <article className="rounded-sm border border-line bg-card p-5">
-          <h2 className="font-serif text-xl text-navy">Later phase</h2>
+          <h2 className="font-serif text-xl text-navy">ISO portal</h2>
           <p className="mt-2 text-sm text-muted">
-            The ISO dashboard, scripts, guides, marketing materials, and monthly
-            commission reports are reserved for a later phase. Commission report
-            tables are already in the schema.
+            After login, ISOs can see referred merchant statuses, earned
+            commissions, monthly statements, resources, and their document
+            center.
           </p>
         </article>
       </div>
