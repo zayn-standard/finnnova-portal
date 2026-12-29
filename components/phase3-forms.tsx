@@ -235,7 +235,7 @@ export function ComplaintForm({
   }
   return (
     <form onSubmit={onSubmit} className="space-y-2 rounded-sm border border-line bg-card p-4">
-      <h3 className="font-serif text-lg text-navy">Complaint log</h3>
+      <h3 className="font-serif text-lg text-navy">Log a complaint</h3>
       <p className="text-xs text-muted">Acknowledge in 2 business days. Reliant written notice in 3.</p>
       {!merchantId && merchants ? (
         <label className="block text-sm">

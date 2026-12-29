@@ -99,8 +99,12 @@ export function MerchantUpkeepForms({
             ? "Outreach is open for this file."
             : "Locked until Zoom onboarding, e-sign, Reliant, Citadel, and outstanding documents are complete."}
         </p>
-        <textarea className="w-full rounded-sm border border-line px-3 py-2" name="notes" required disabled={!outreachUnlocked} />
-        <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white disabled:opacity-50" type="submit" disabled={!outreachUnlocked}>Log outreach</button>
+        {outreachUnlocked ? (
+          <>
+            <textarea className="w-full rounded-sm border border-line px-3 py-2" name="notes" required />
+            <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">Log outreach</button>
+          </>
+        ) : null}
       </form>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </div>
