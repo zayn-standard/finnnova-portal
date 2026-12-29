@@ -1,0 +1,783 @@
+import { randomUUID } from "node:crypto";
+import { buildCostSheet } from "@/lib/cost-sheet/calculate";
+import {
+  evaluateQualification,
+  priorDeclineDecision,
+} from "@/lib/qualification/evaluate";
+import { buildMerchantIdentity } from "@/lib/qualification/identity";
+import {
+  canAdminOverride,
+  effectiveQualified,
+  validateOverrideReason,
+} from "@/lib/qualification/override";
+import {
+  loadCitadelTiers,
+  loadProgramSettings,
+  loadQualificationRules,
+} from "@/lib/data/config";
+import {
+  demoFindExistingMerchant,
+  demoFindPriorDecline,
+  demoGetSession,
+  demoListDeclinedSessions,
+  demoSaveOverride,
+  demoSaveSession,
+} from "@/lib/data/demo-store";
+import { findIsoByReferralCode, isoReferralIsActive } from "@/lib/data/isos";
+import type {
+  QualificationOverride,
+  QualificationSession,
+} from "@/lib/data/types";
+import { logError, logInfo } from "@/lib/logging";
+import { isDemoMode } from "@/lib/supabase/env";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { QualificationFormInput } from "@/lib/validation/qualification";
+
+function toDecisionInput(form: QualificationFormInput) {
+  return {
+    businessAddress: form.businessAddress,
+    ownerAddress: form.ownerAddress,
+    entities: form.entities.map((entity) => ({
+      legalName: entity.legalName,
+      stateOfFormation: entity.stateOfFormation,
+      address: entity.address,
+    })),
+    bankStatementAddresses: form.bankStatementAddresses.map((item) => item.address),
+    debts: form.debts.map((debt) => ({ currentBalance: debt.currentBalance })),
+  };
+}
+
+function identityFromForm(form: QualificationFormInput) {
+  return buildMerchantIdentity({
+    ein: form.ein,
+    businessEmail: form.businessEmail,
+    ownerEmail: form.ownerEmail,
+    ownerFirstName: form.ownerFirstName,
+    ownerLastName: form.ownerLastName,
+    ownerPhone: form.ownerPhone,
+  });
+}
+
+export async function submitQualification(options: {
+  form: QualificationFormInput;
+  referralCode: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+}): Promise<QualificationSession> {
+  const rules = await loadQualificationRules();
+  const identity = identityFromForm(options.form);
+
+  const priorDecline = await findPriorDecline(identity);
+  if (priorDecline) {
+    const locked: QualificationSession = {
+      ...priorDecline,
+      decision: priorDeclineDecision(rules.minimumEnrolledDebt),
+      qualified: false,
+    };
+    await recordAudit({
+      action: "qualification.resubmit_blocked",
+      recordId: priorDecline.id,
+      merchantId: priorDecline.merchantId,
+      ipAddress: options.ipAddress,
+      userAgent: options.userAgent,
+      metadata: { decline_reason: "prior_decline" },
+    });
+    logInfo("qualification_resubmit_blocked", { sessionId: priorDecline.id });
+    return locked;
+  }
+
+  const existing = await findExistingMerchant(identity);
+  if (existing?.qualified) {
+    logInfo("qualification_existing_file", { sessionId: existing.id });
+    return existing;
+  }
+
+  const decision = evaluateQualification(toDecisionInput(options.form), rules);
+
+  let isoId: string | null = null;
+  let referralCodeUsed: string | null = null;
+  if (options.referralCode) {
+    const iso = await findIsoByReferralCode(options.referralCode);
+    if (iso && isoReferralIsActive(iso)) {
+      isoId = iso.id;
+      referralCodeUsed = iso.referralCode;
+    }
+  }
+
+  const settings = await loadProgramSettings();
+  const costSheet = decision.qualified
+    ? buildCostSheet(
+        options.form.debts.map((debt) => ({
+          currentBalance: debt.currentBalance,
+          weeklyPayment: debt.weeklyPayment,
+        })),
+        { selected: false },
+        settings,
+      )
+    : null;
+
+  const session: QualificationSession = {
+    id: randomUUID(),
+    merchantId: randomUUID(),
+    isoId,
+    referralCodeUsed,
+    qualified: decision.qualified,
+    originallyQualified: decision.qualified,
+    form: options.form,
+    decision,
+    identity,
+    override: null,
+    costSheet,
+    createdAt: new Date().toISOString(),
+  };
+
+  if (isDemoMode()) {
+    await demoSaveSession(session);
+    logInfo("qualification_submitted", {
+      sessionId: session.id,
+      qualified: session.qualified,
+      demo: true,
+    });
+    return session;
+  }
+
+  await persistQualificationToSupabase(session, options.ipAddress, options.userAgent);
+  logInfo("qualification_submitted", {
+    sessionId: session.id,
+    qualified: session.qualified,
+    demo: false,
+  });
+  return session;
+}
+
+async function findPriorDecline(
+  identity: QualificationSession["identity"],
+): Promise<QualificationSession | null> {
+  if (isDemoMode()) {
+    return demoFindPriorDecline(identity);
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { data: merchants } = await supabase
+      .from("merchants")
+      .select("id, status")
+      .or(
+        [
+          `ein_normalized.eq.${identity.einNormalized}`,
+          `business_email_normalized.eq.${identity.businessEmailNormalized}`,
+          `owner_email_normalized.eq.${identity.ownerEmailNormalized}`,
+          `owner_key.eq.${identity.ownerKey}`,
+        ].join(","),
+      );
+    const declined = (merchants ?? []).find((row) => row.status === "declined");
+    if (!declined) {
+      return null;
+    }
+    const { data: override } = await supabase
+      .from("qualification_overrides")
+      .select("id")
+      .eq("merchant_id", declined.id)
+      .limit(1)
+      .maybeSingle();
+    if (override) {
+      return null;
+    }
+    const { data: result } = await supabase
+      .from("qualification_results")
+      .select("id")
+      .eq("merchant_id", declined.id)
+      .order("evaluated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!result) {
+      return null;
+    }
+    return getQualificationSession(result.id);
+  } catch {
+    logError("prior_decline_lookup_failed");
+    return null;
+  }
+}
+
+async function findExistingMerchant(
+  identity: QualificationSession["identity"],
+): Promise<QualificationSession | null> {
+  if (isDemoMode()) {
+    return demoFindExistingMerchant(identity);
+  }
+  return null;
+}
+
+async function persistQualificationToSupabase(
+  session: QualificationSession,
+  ipAddress: string | null,
+  userAgent: string | null,
+) {
+  const supabase = createAdminClient();
+  const form = session.form;
+
+  const { error: merchantError } = await supabase.from("merchants").insert({
+    id: session.merchantId,
+    iso_id: session.isoId,
+    referral_code_used: session.referralCodeUsed,
+    legal_business_name: form.legalBusinessName,
+    dba_name: form.dbaName || null,
+    ein: form.ein,
+    ein_normalized: session.identity.einNormalized,
+    business_phone: form.businessPhone,
+    business_email: form.businessEmail,
+    business_email_normalized: session.identity.businessEmailNormalized,
+    industry: form.industry,
+    years_in_business: form.yearsInBusiness,
+    monthly_revenue: form.monthlyRevenue,
+    business_address_line1: form.businessAddress.line1,
+    business_address_line2: form.businessAddress.line2 || null,
+    business_city: form.businessAddress.city,
+    business_state: form.businessAddress.state,
+    business_zip: form.businessAddress.zip,
+    owner_first_name: form.ownerFirstName,
+    owner_last_name: form.ownerLastName,
+    owner_email: form.ownerEmail,
+    owner_email_normalized: session.identity.ownerEmailNormalized,
+    owner_phone: form.ownerPhone,
+    owner_key: session.identity.ownerKey,
+    owner_address_line1: form.ownerAddress.line1,
+    owner_address_line2: form.ownerAddress.line2 || null,
+    owner_city: form.ownerAddress.city,
+    owner_state: form.ownerAddress.state,
+    owner_zip: form.ownerAddress.zip,
+    status: session.qualified ? "qualified" : "declined",
+  });
+  if (merchantError) {
+    logError("merchant_insert_failed", { sessionId: session.id });
+    throw new Error("Unable to save qualification");
+  }
+
+  const { error: entityError } = await supabase.from("merchant_entities").insert(
+    form.entities.map((entity, index) => ({
+      merchant_id: session.merchantId,
+      legal_name: entity.legalName,
+      dba_name: entity.dbaName || null,
+      ein: entity.ein || null,
+      entity_type: entity.entityType,
+      state_of_formation: entity.stateOfFormation,
+      address_line1: entity.address.line1,
+      address_line2: entity.address.line2 || null,
+      city: entity.address.city,
+      state: entity.address.state,
+      zip: entity.address.zip,
+      is_primary: entity.isPrimary ?? index === 0,
+    })),
+  );
+  if (entityError) {
+    logError("entity_insert_failed", { sessionId: session.id });
+    throw new Error("Unable to save qualification");
+  }
+
+  const { error: bankError } = await supabase
+    .from("merchant_bank_statement_addresses")
+    .insert(
+      form.bankStatementAddresses.map((item) => ({
+        merchant_id: session.merchantId,
+        bank_name: item.bankName,
+        account_last4: item.accountLast4 || null,
+        address_line1: item.address.line1,
+        address_line2: item.address.line2 || null,
+        city: item.address.city,
+        state: item.address.state,
+        zip: item.address.zip,
+      })),
+    );
+  if (bankError) {
+    logError("bank_address_insert_failed", { sessionId: session.id });
+    throw new Error("Unable to save qualification");
+  }
+
+  const { error: debtError } = await supabase.from("merchant_debts").insert(
+    form.debts.map((debt) => ({
+      merchant_id: session.merchantId,
+      debt_type: debt.debtType,
+      funder_name: debt.funderName,
+      current_balance: debt.currentBalance,
+      weekly_payment: debt.weeklyPayment,
+      related_entity_name: debt.relatedEntityName || null,
+    })),
+  );
+  if (debtError) {
+    logError("debt_insert_failed", { sessionId: session.id });
+    throw new Error("Unable to save qualification");
+  }
+
+  const { error: resultError } = await supabase.from("qualification_results").insert({
+    id: session.id,
+    merchant_id: session.merchantId,
+    qualified: session.qualified,
+    decline_reason: session.decision.declineReason,
+    decline_reasons: session.decision.declineReasons,
+    restricted_states_hit: session.decision.restrictedStatesHit,
+    enrolled_debt_total: session.decision.enrolledDebtTotal,
+    minimum_enrolled_debt: session.decision.minimumEnrolledDebt,
+    evaluated_at: session.createdAt,
+  });
+  if (resultError) {
+    logError("qualification_result_insert_failed", { sessionId: session.id });
+    throw new Error("Unable to save qualification");
+  }
+
+  if (session.costSheet) {
+    const { error: sheetError } = await supabase.from("plan_cost_sheets").insert({
+      merchant_id: session.merchantId,
+      qualification_result_id: session.id,
+      enrolled_debt: session.costSheet.enrolledDebt,
+      program_fee_rate: session.costSheet.programFeeRate,
+      program_fee_amount: session.costSheet.programFeeAmount,
+      weekly_collection_rate: session.costSheet.weeklyFeeCollectionRate,
+      weekly_payment_total: session.costSheet.weeklyPaymentTotal,
+      weekly_fee_collection: session.costSheet.weeklyFeeCollection,
+      citadel_selected: false,
+    });
+    if (sheetError) {
+      logError("cost_sheet_insert_failed", { sessionId: session.id });
+      throw new Error("Unable to save qualification");
+    }
+  }
+
+  await supabase.from("step_completions").insert({
+    merchant_id: session.merchantId,
+    step_key: "qualification",
+    completed_at: session.createdAt,
+  });
+
+  await recordAudit({
+    action: session.qualified ? "qualification.accepted" : "qualification.declined",
+    recordId: session.id,
+    merchantId: session.merchantId,
+    ipAddress,
+    userAgent,
+    metadata: {
+      iso_id: session.isoId,
+      decline_reason: session.decision.declineReason,
+      decline_reasons: session.decision.declineReasons,
+      restricted_states_hit: session.decision.restrictedStatesHit,
+      enrolled_debt_total: session.decision.enrolledDebtTotal,
+      minimum_enrolled_debt: session.decision.minimumEnrolledDebt,
+    },
+  });
+}
+
+async function recordAudit(options: {
+  action: string;
+  recordId: string;
+  merchantId: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  actorId?: string | null;
+  actorRole?: string | null;
+  metadata?: Record<string, unknown>;
+}) {
+  if (isDemoMode()) {
+    return;
+  }
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase.from("audit_logs").insert({
+      actor_id: options.actorId ?? null,
+      actor_role: options.actorRole ?? null,
+      action: options.action,
+      table_name: "qualification_results",
+      record_id: options.recordId,
+      ip_address: options.ipAddress,
+      user_agent: options.userAgent,
+      metadata: {
+        merchant_id: options.merchantId,
+        ...(options.metadata ?? {}),
+      },
+    });
+    if (error) {
+      logError("audit_insert_failed", { sessionId: options.recordId });
+    }
+  } catch {
+    logError("audit_insert_failed", { sessionId: options.recordId });
+  }
+}
+
+export async function getQualificationSession(
+  sessionId: string,
+): Promise<QualificationSession | null> {
+  if (isDemoMode()) {
+    return demoGetSession(sessionId);
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { data: result, error } = await supabase
+      .from("qualification_results")
+      .select(
+        "id, merchant_id, qualified, decline_reason, decline_reasons, restricted_states_hit, enrolled_debt_total, minimum_enrolled_debt, evaluated_at",
+      )
+      .eq("id", sessionId)
+      .maybeSingle();
+    if (error || !result) {
+      return null;
+    }
+
+    const { data: merchant } = await supabase
+      .from("merchants")
+      .select("*")
+      .eq("id", result.merchant_id)
+      .maybeSingle();
+    if (!merchant) {
+      return null;
+    }
+
+    const { data: overrideRow } = await supabase
+      .from("qualification_overrides")
+      .select("*")
+      .eq("qualification_result_id", sessionId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const override: QualificationOverride | null = overrideRow
+      ? {
+          id: overrideRow.id,
+          merchantId: overrideRow.merchant_id,
+          qualificationResultId: overrideRow.qualification_result_id,
+          adminActor: overrideRow.admin_actor,
+          adminProfileId: overrideRow.admin_profile_id,
+          reason: overrideRow.reason,
+          createdAt: overrideRow.created_at,
+        }
+      : null;
+
+    const { data: sheet } = await supabase
+      .from("plan_cost_sheets")
+      .select("*")
+      .eq("qualification_result_id", sessionId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const settings = await loadProgramSettings();
+    const debts = (
+      await supabase
+        .from("merchant_debts")
+        .select("current_balance, weekly_payment, debt_type, funder_name, related_entity_name")
+        .eq("merchant_id", result.merchant_id)
+    ).data;
+
+    const form = reconstructForm(merchant, debts ?? []);
+    const originallyQualified = Boolean(result.qualified);
+    const qualified = effectiveQualified({
+      originallyQualified,
+      hasAdminOverride: Boolean(override),
+    });
+    const costSheet = qualified
+      ? sheet
+        ? {
+            enrolledDebt: Number(sheet.enrolled_debt),
+            weeklyPaymentTotal: Number(sheet.weekly_payment_total),
+            programFeeRate: Number(sheet.program_fee_rate),
+            programFeeAmount: Number(sheet.program_fee_amount),
+            weeklyFeeCollectionRate: Number(sheet.weekly_collection_rate),
+            weeklyFeeCollection: Number(sheet.weekly_fee_collection),
+            weeklyRemainder:
+              Number(sheet.weekly_payment_total) - Number(sheet.weekly_fee_collection),
+            citadelSelected: Boolean(sheet.citadel_selected),
+            citadelTierCode: sheet.citadel_tier,
+            citadelEnrollmentFee: sheet.citadel_enrollment_fee
+              ? Number(sheet.citadel_enrollment_fee)
+              : null,
+            citadelMonthlyFee: sheet.citadel_monthly_fee
+              ? Number(sheet.citadel_monthly_fee)
+              : null,
+          }
+        : buildCostSheet(
+            (debts ?? []).map((debt) => ({
+              currentBalance: Number(debt.current_balance),
+              weeklyPayment: Number(debt.weekly_payment),
+            })),
+            { selected: false },
+            settings,
+          )
+      : null;
+
+    return {
+      id: result.id,
+      merchantId: result.merchant_id,
+      isoId: merchant.iso_id,
+      referralCodeUsed: merchant.referral_code_used,
+      qualified,
+      originallyQualified,
+      form,
+      decision: {
+        qualified: originallyQualified,
+        declineReason: result.decline_reason,
+        declineReasons: result.decline_reasons ?? [],
+        restrictedStatesHit: result.restricted_states_hit ?? [],
+        hits: [],
+        enrolledDebtTotal: Number(result.enrolled_debt_total ?? 0),
+        minimumEnrolledDebt: Number(
+          result.minimum_enrolled_debt ?? settings.minimumEnrolledDebt,
+        ),
+      },
+      identity: {
+        einNormalized: String(merchant.ein_normalized ?? ""),
+        businessEmailNormalized: String(merchant.business_email_normalized ?? ""),
+        ownerEmailNormalized: String(merchant.owner_email_normalized ?? ""),
+        ownerKey: String(merchant.owner_key ?? ""),
+      },
+      override,
+      costSheet,
+      createdAt: result.evaluated_at,
+    };
+  } catch {
+    logError("qualification_session_load_failed", { sessionId });
+    return null;
+  }
+}
+
+function reconstructForm(
+  merchant: Record<string, unknown>,
+  debts: Array<Record<string, unknown>>,
+): QualificationFormInput {
+  return {
+    legalBusinessName: String(merchant.legal_business_name ?? ""),
+    dbaName: String(merchant.dba_name ?? ""),
+    ein: String(merchant.ein ?? ""),
+    businessPhone: String(merchant.business_phone ?? ""),
+    businessEmail: String(merchant.business_email ?? ""),
+    industry: String(merchant.industry ?? ""),
+    yearsInBusiness: Number(merchant.years_in_business ?? 0),
+    monthlyRevenue: Number(merchant.monthly_revenue ?? 0),
+    businessAddress: {
+      line1: String(merchant.business_address_line1 ?? ""),
+      line2: String(merchant.business_address_line2 ?? ""),
+      city: String(merchant.business_city ?? ""),
+      state: String(merchant.business_state ?? ""),
+      zip: String(merchant.business_zip ?? ""),
+    },
+    entities: [],
+    ownerFirstName: String(merchant.owner_first_name ?? ""),
+    ownerLastName: String(merchant.owner_last_name ?? ""),
+    ownerEmail: String(merchant.owner_email ?? ""),
+    ownerPhone: String(merchant.owner_phone ?? ""),
+    ownerAddress: {
+      line1: String(merchant.owner_address_line1 ?? ""),
+      line2: String(merchant.owner_address_line2 ?? ""),
+      city: String(merchant.owner_city ?? ""),
+      state: String(merchant.owner_state ?? ""),
+      zip: String(merchant.owner_zip ?? ""),
+    },
+    bankStatementAddresses: [],
+    debts: debts.map((debt) => ({
+      debtType: (debt.debt_type as "mca" | "loan" | "other") ?? "mca",
+      funderName: String(debt.funder_name ?? ""),
+      currentBalance: Number(debt.current_balance ?? 0),
+      weeklyPayment: Number(debt.weekly_payment ?? 0),
+      relatedEntityName: String(debt.related_entity_name ?? ""),
+    })),
+    referralCode: String(merchant.referral_code_used ?? ""),
+  };
+}
+
+export async function updateSessionCostSheet(options: {
+  sessionId: string;
+  citadelSelected: boolean;
+  citadelTierCode?: string | null;
+}): Promise<QualificationSession | null> {
+  const session = await getQualificationSession(options.sessionId);
+  if (!session || !session.qualified) {
+    return null;
+  }
+
+  const settings = await loadProgramSettings();
+  const tiers = await loadCitadelTiers();
+  const costSheet = buildCostSheet(
+    session.form.debts.map((debt) => ({
+      currentBalance: debt.currentBalance,
+      weeklyPayment: debt.weeklyPayment,
+    })),
+    {
+      selected: options.citadelSelected,
+      tierCode: options.citadelTierCode,
+    },
+    settings,
+    tiers,
+  );
+
+  const updated: QualificationSession = { ...session, costSheet };
+
+  if (isDemoMode()) {
+    await demoSaveSession(updated);
+    return updated;
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase.from("plan_cost_sheets").insert({
+      merchant_id: session.merchantId,
+      qualification_result_id: session.id,
+      enrolled_debt: costSheet.enrolledDebt,
+      program_fee_rate: costSheet.programFeeRate,
+      program_fee_amount: costSheet.programFeeAmount,
+      weekly_collection_rate: costSheet.weeklyFeeCollectionRate,
+      weekly_payment_total: costSheet.weeklyPaymentTotal,
+      weekly_fee_collection: costSheet.weeklyFeeCollection,
+      citadel_selected: costSheet.citadelSelected,
+      citadel_tier: costSheet.citadelTierCode,
+      citadel_enrollment_fee: costSheet.citadelEnrollmentFee,
+      citadel_monthly_fee: costSheet.citadelMonthlyFee,
+    });
+    if (error) {
+      throw error;
+    }
+    await supabase.from("step_completions").insert({
+      merchant_id: session.merchantId,
+      step_key: "plan_review",
+      completed_at: new Date().toISOString(),
+    });
+    return updated;
+  } catch {
+    logError("cost_sheet_update_failed", { sessionId: options.sessionId });
+    return null;
+  }
+}
+
+export async function listDeclinedSessions(): Promise<QualificationSession[]> {
+  if (isDemoMode()) {
+    return demoListDeclinedSessions();
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { data } = await supabase
+      .from("qualification_results")
+      .select("id")
+      .eq("qualified", false)
+      .order("evaluated_at", { ascending: false });
+    const sessions = await Promise.all(
+      (data ?? []).map((row) => getQualificationSession(row.id)),
+    );
+    return sessions.filter((session): session is QualificationSession => Boolean(session));
+  } catch {
+    logError("declined_sessions_load_failed");
+    return [];
+  }
+}
+
+export async function applyAdminOverride(options: {
+  sessionId: string;
+  role: string | null;
+  adminActor: string;
+  adminProfileId: string | null;
+  reason: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+}): Promise<{ ok: true; session: QualificationSession } | { ok: false; error: string }> {
+  if (!canAdminOverride(options.role)) {
+    return { ok: false, error: "Only an admin can override a declined qualification." };
+  }
+  const reasonCheck = validateOverrideReason(options.reason);
+  if (!reasonCheck.ok) {
+    return { ok: false, error: reasonCheck.error ?? "A written reason is required." };
+  }
+
+  const session = await getQualificationSession(options.sessionId);
+  if (!session) {
+    return { ok: false, error: "Qualification file not found." };
+  }
+  if (session.originallyQualified) {
+    return { ok: false, error: "This file already qualified." };
+  }
+  if (session.override) {
+    return { ok: false, error: "An override is already on file." };
+  }
+
+  const override: QualificationOverride = {
+    id: randomUUID(),
+    merchantId: session.merchantId,
+    qualificationResultId: session.id,
+    adminActor: options.adminActor,
+    adminProfileId: options.adminProfileId,
+    reason: options.reason.trim(),
+    createdAt: new Date().toISOString(),
+  };
+
+  if (isDemoMode()) {
+    const updated = await demoSaveOverride(override);
+    if (!updated) {
+      return { ok: false, error: "Unable to record the override." };
+    }
+    logInfo("qualification_override_recorded", { sessionId: session.id });
+    return { ok: true, session: { ...updated, qualified: true, override } };
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase.from("qualification_overrides").insert({
+      id: override.id,
+      merchant_id: override.merchantId,
+      qualification_result_id: override.qualificationResultId,
+      admin_profile_id: override.adminProfileId,
+      admin_actor: override.adminActor,
+      reason: override.reason,
+      created_at: override.createdAt,
+    });
+    if (error) {
+      throw error;
+    }
+
+    await supabase
+      .from("merchants")
+      .update({ status: "qualified_override" })
+      .eq("id", session.merchantId);
+
+    const settings = await loadProgramSettings();
+    const debts = session.form.debts;
+    const costSheet = buildCostSheet(
+      debts.map((debt) => ({
+        currentBalance: debt.currentBalance,
+        weeklyPayment: debt.weeklyPayment,
+      })),
+      { selected: false },
+      settings,
+    );
+    await supabase.from("plan_cost_sheets").insert({
+      merchant_id: session.merchantId,
+      qualification_result_id: session.id,
+      enrolled_debt: costSheet.enrolledDebt,
+      program_fee_rate: costSheet.programFeeRate,
+      program_fee_amount: costSheet.programFeeAmount,
+      weekly_collection_rate: costSheet.weeklyFeeCollectionRate,
+      weekly_payment_total: costSheet.weeklyPaymentTotal,
+      weekly_fee_collection: costSheet.weeklyFeeCollection,
+      citadel_selected: false,
+    });
+
+    await recordAudit({
+      action: "qualification.admin_override",
+      recordId: session.id,
+      merchantId: session.merchantId,
+      ipAddress: options.ipAddress,
+      userAgent: options.userAgent,
+      actorId: options.adminProfileId,
+      actorRole: "admin",
+      metadata: {
+        admin_actor: options.adminActor,
+        reason: override.reason,
+        overridden_at: override.createdAt,
+      },
+    });
+
+    const refreshed = await getQualificationSession(session.id);
+    if (!refreshed) {
+      return { ok: false, error: "Override saved but the file could not be reloaded." };
+    }
+    return { ok: true, session: refreshed };
+  } catch {
+    logError("qualification_override_failed", { sessionId: options.sessionId });
+    return { ok: false, error: "Unable to record the override." };
+  }
+}
