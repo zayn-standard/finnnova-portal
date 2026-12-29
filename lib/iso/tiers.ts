@@ -81,7 +81,8 @@ export function evaluateIsoLevelUp(options: {
     (a, b) => a.activeEnrollmentThreshold - b.activeEnrollmentThreshold,
   );
   const trainingOk = !options.trainingGateEnabled || options.trainingCompleted;
-  let targetRate = options.startingRate;
+  const startingRate = Math.min(options.startingRate, 0.3);
+  let targetRate = startingRate;
   let targetTier = "starting_offer";
   if (trainingOk) {
     for (const rule of rules) {
@@ -112,7 +113,7 @@ export function evaluateIsoLevelUp(options: {
   if (droppedBelowCurrentTier && (holdStillOpen || startHold)) {
     return {
       tierCode: options.currentTier,
-      commissionRate: options.currentRate,
+      commissionRate: Math.min(options.currentRate, 0.3),
       nextThreshold: nextRule?.activeEnrollmentThreshold ?? null,
       progressLabel,
       held: true,
@@ -123,7 +124,7 @@ export function evaluateIsoLevelUp(options: {
 
   return {
     tierCode: targetTier,
-    commissionRate: targetRate,
+    commissionRate: Math.min(targetRate, 0.3),
     nextThreshold: nextRule?.activeEnrollmentThreshold ?? null,
     progressLabel,
     held: false,

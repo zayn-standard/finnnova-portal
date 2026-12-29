@@ -53,9 +53,18 @@ export default async function IsoStatementPage() {
       </table>
       </div>
       <dl className="mt-6 grid gap-3 md:grid-cols-2">
-        <div>Adjustments {formatUsd(totals.adjustments)}</div>
-        <div>Paid {formatUsd(totals.paidAmount)}</div>
-        <div>Net due {formatUsd(totals.netDue)}</div>
+        <div>
+          <dt>Adjustments</dt>
+          <dd>{formatUsd(totals.adjustments)}</dd>
+        </div>
+        <div>
+          <dt>Paid</dt>
+          <dd>{formatUsd(totals.paidAmount)}</dd>
+        </div>
+        <div>
+          <dt>Net due</dt>
+          <dd>{formatUsd(totals.netDue)}</dd>
+        </div>
       </dl>
       <div className="mt-6 flex gap-4 text-sm">
         <a href="/api/iso/statement?format=csv" className="text-navy underline">

@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { AdminOverrideDesk } from "@/components/admin-override-desk";
+import { getPortalSession } from "@/lib/auth/session";
 import { listDeclinedSessions } from "@/lib/data/qualification";
 import { isDemoMode } from "@/lib/supabase/env";
 import { PortalShell } from "@/components/portal-shell";
@@ -9,6 +11,10 @@ export const metadata = {
 };
 
 export default async function AdminOverridesPage() {
+  const session = await getPortalSession();
+  if (!session || session.role !== "admin") {
+    redirect("/login");
+  }
   const files = await listDeclinedSessions();
   const demoMode = isDemoMode();
 

@@ -225,10 +225,16 @@ export function QualificationForm({
       const data = (await response.json()) as {
         ok: boolean;
         qualified?: boolean;
+        existingFile?: boolean;
         error?: string;
       };
       if (!response.ok || !data.ok) {
         setError(data.error || "Please review the form and try again.");
+        setPending(false);
+        return;
+      }
+      if (data.existingFile) {
+        setError("A file already exists for this business. Sign in to continue that enrollment.");
         setPending(false);
         return;
       }

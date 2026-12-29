@@ -1,6 +1,3 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 
 export function FadeIn({
@@ -12,15 +9,12 @@ export function FadeIn({
   delay?: number;
   className?: string;
 }) {
-  const reduced = useReducedMotion() ?? false;
   return (
-    <motion.div
-      className={className}
-      initial={reduced ? false : { opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0 : 0.45, delay: reduced ? 0 : delay, ease: "easeOut" }}
+    <div
+      className={`fade-in ${className}`.trim()}
+      style={delay ? { animationDelay: `${delay}s` } : undefined}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

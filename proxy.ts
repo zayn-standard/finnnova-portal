@@ -1,3 +1,4 @@
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { canAccessPath, isAppRole } from "@/lib/auth/roles";
 
@@ -13,27 +14,61 @@ const PROTECTED = [
   "/admin",
   "/negotiator",
   "/compliance",
+  "/portal",
 ];
 
-export function proxy(request: NextRequest) {
+function redirectToLogin(request: NextRequest, pathname: string) {
+  const login = new URL("/login", request.url);
+  login.searchParams.set("next", pathname);
+  return NextResponse.redirect(login);
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const needsAuth = PROTECTED.some((prefix) => pathname.startsWith(prefix));
+  const needsAuth = PROTECTED.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
   if (!needsAuth) {
     return NextResponse.next();
   }
 
-  const demoRole = request.cookies.get("finnova_demo_session")?.value;
-  if (isAppRole(demoRole) && canAccessPath(demoRole, pathname)) {
-    return NextResponse.next();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const supabaseAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+
+  if (!supabaseUrl || !supabaseAnon) {
+    const demoRole = request.cookies.get("finnova_demo_session")?.value;
+    if (isAppRole(demoRole) && canAccessPath(demoRole, pathname)) {
+      return NextResponse.next();
+    }
+    return redirectToLogin(request, pathname);
   }
 
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
-    const login = new URL("/login", request.url);
-    login.searchParams.set("next", pathname);
-    return NextResponse.redirect(login);
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient(supabaseUrl, supabaseAnon, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => {
+          request.cookies.set(name, value);
+        });
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => {
+          response.cookies.set(name, value, options);
+        });
+      },
+    },
+  });
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return redirectToLogin(request, pathname);
   }
 
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {
@@ -49,5 +84,6 @@ export const config = {
     "/admin/:path*",
     "/negotiator/:path*",
     "/compliance/:path*",
+    "/portal",
   ],
 };

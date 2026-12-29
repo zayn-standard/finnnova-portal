@@ -11,6 +11,7 @@ import { getEsignProvider } from "@/lib/esign/provider";
 import { getReliantClient } from "@/lib/reliant/client";
 import { outreachUnlocked } from "@/lib/settlements/approval";
 import { canAcceptSettlement } from "@/lib/settlements/approval";
+import { withinRefundWindow } from "@/lib/compliance/clocks";
 
 async function completedSteps(merchantId: string) {
   const supabase = await createClient();
@@ -96,17 +97,24 @@ export async function persistEnrollmentStep(
       includesCitadel: false,
     });
     const completed = await provider.markCompleted(packet.envelopeId);
+    const signed = completed.status === "completed";
     const { error } = await supabase.from("esign_packets").insert({
       merchant_id: input.merchantId,
-      provider: "mock",
+      provider: signed ? "mock" : "pending",
       provider_envelope_id: completed.envelopeId,
-      status: "completed",
-      completed_at: new Date().toISOString(),
+      status: signed ? "completed" : "pending",
+      completed_at: signed ? new Date().toISOString() : null,
       includes_citadel: false,
     });
     if (error) {
       logError("esign_write_failed");
       return { ok: false, error: "E-sign packet could not be saved." };
+    }
+    if (!signed) {
+      return {
+        ok: false,
+        error: "E-sign is pending. A signing provider is not configured for production.",
+      };
     }
     const admin = createAdminClient();
     await admin
@@ -123,18 +131,25 @@ export async function persistEnrollmentStep(
       achDay: input.achDay ?? "Monday",
     });
     const confirmed = await client.confirmAccount(created.accountId);
+    const confirmedNow = confirmed.status === "confirmed";
     const { error } = await supabase.from("reliant_accounts").upsert({
       merchant_id: input.merchantId,
       reliant_account_id: confirmed.accountId,
-      ach_authorized: true,
+      ach_authorized: confirmedNow,
       status: confirmed.status,
-      confirmed_at: new Date().toISOString(),
+      confirmed_at: confirmedNow ? new Date().toISOString() : null,
       last_handoff_at: new Date().toISOString(),
       last_handoff_status: confirmed.status,
     });
     if (error) {
       logError("reliant_write_failed");
       return { ok: false, error: "Reliant handoff could not be saved." };
+    }
+    if (!confirmedNow) {
+      return {
+        ok: false,
+        error: "Reliant handoff is pending. Reliant credentials are not configured for production.",
+      };
     }
   }
 
@@ -269,8 +284,8 @@ export async function persistEnrollmentStep(
 }
 
 export async function createSignedDocumentUrl(documentId: string) {
-  const supabase = await createClient();
-  const { data: document, error } = await supabase
+  const admin = createAdminClient();
+  const { data: document, error } = await admin
     .from("documents")
     .select("id, bucket_id, storage_path, file_name, merchant_id, iso_id, document_type")
     .eq("id", documentId)
@@ -278,7 +293,6 @@ export async function createSignedDocumentUrl(documentId: string) {
   if (error || !document) {
     return null;
   }
-  const admin = createAdminClient();
   const signed = await admin.storage
     .from(document.bucket_id)
     .createSignedUrl(document.storage_path, 60);
@@ -286,7 +300,7 @@ export async function createSignedDocumentUrl(documentId: string) {
     logError("signed_url_failed");
     return null;
   }
-  await supabase.from("document_access_logs").insert({
+  await admin.from("document_access_logs").insert({
     document_id: document.id,
     action: "download",
   });
@@ -302,7 +316,8 @@ export async function uploadPrivateDocument(options: {
 }) {
   const bucket = options.isoId && !options.merchantId ? "iso-documents" : "merchant-documents";
   const owner = options.merchantId || options.isoId;
-  const path = `${owner}/${Date.now()}-${options.file.name}`;
+  const safeName = options.file.name.replace(/[/\\?%*:|"<>]/g, "-").slice(0, 180) || "upload";
+  const path = `${owner}/${Date.now()}-${safeName}`;
   const admin = createAdminClient();
   const bytes = new Uint8Array(await options.file.arrayBuffer());
   const uploaded = await admin.storage.from(bucket).upload(path, bytes, {
@@ -516,12 +531,28 @@ export async function persistMerchantStatus(options: {
   if (!merchant) {
     return { ok: false, error: "Merchant not found" };
   }
-  const next =
+  let next =
     options.action === "hold"
       ? "hold"
       : options.action === "cancel"
         ? "cancelled"
-        : "active";
+        : "enrolling";
+  if (options.action === "resume") {
+    if (merchant.enrollment_status !== "hold") {
+      return { ok: false, error: "Only a file on hold can be resumed." };
+    }
+    const { data: history } = await supabase
+      .from("merchant_status_history")
+      .select("from_status")
+      .eq("merchant_id", options.merchantId)
+      .eq("to_status", "hold")
+      .order("changed_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const previous = history?.from_status;
+    next =
+      previous && previous !== "hold" && previous !== "cancelled" ? previous : "enrolling";
+  }
   const { error } = await supabase
     .from("merchants")
     .update({
@@ -564,11 +595,17 @@ export async function persistOutreach(options: {
     .select("value")
     .eq("key", "outreach_start_rule")
     .maybeSingle();
+  const { data: merchant } = await supabase
+    .from("merchants")
+    .select("enrolled_at")
+    .eq("id", options.merchantId)
+    .maybeSingle();
+  const signedAt = merchant?.enrolled_at ? new Date(merchant.enrolled_at) : null;
   const rule = typeof setting?.value === "string" ? setting.value : "after_zoom_onboarding";
   const unlocked = outreachUnlocked({
     enrollmentSigned: done.includes("esign"),
     firstDraftCleared: (payments ?? []).some((payment) => payment.status === "cleared"),
-    refundWindowClosed: false,
+    refundWindowClosed: signedAt ? !withinRefundWindow(signedAt, new Date()) : false,
     rule,
     completedSteps: done,
   });
@@ -665,12 +702,15 @@ export async function persistLegalEvent(options: {
   if (error) {
     return { ok: false, error: "Legal event could not be saved." };
   }
-  await supabase.from("merchant_alerts").insert({
+  const { error: alertError } = await supabase.from("merchant_alerts").insert({
     merchant_id: options.merchantId,
     alert_type: "legal_event",
     message: `Legal event logged: ${options.eventType}`,
     status: "open",
   });
+  if (alertError) {
+    return { ok: false, error: "Legal event was saved, but the alert could not be recorded." };
+  }
   return { ok: true };
 }
 
@@ -820,13 +860,17 @@ export async function persistRetention(options: {
   if (error) {
     return { ok: false, error: "Retention flag could not be saved." };
   }
-  await supabase
+  const admin = createAdminClient();
+  const { error: merchantError } = await admin
     .from("merchants")
     .update({
       legal_hold: options.legalHold,
       retention_until: options.retainUntil,
     })
     .eq("id", options.merchantId);
+  if (merchantError) {
+    return { ok: false, error: "Legal hold could not be saved on the merchant file." };
+  }
   return { ok: true };
 }
 
@@ -854,6 +898,16 @@ export async function persistCreditorImport(
       .select("id")
       .maybeSingle();
     if (creditor && row.department) {
+      const { data: existingContact } = await supabase
+        .from("creditor_contacts")
+        .select("id")
+        .eq("creditor_id", creditor.id)
+        .eq("department", row.department)
+        .maybeSingle();
+      if (existingContact) {
+        imported += 1;
+        continue;
+      }
       await supabase.from("creditor_contacts").insert({
         creditor_id: creditor.id,
         department: row.department,

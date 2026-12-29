@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { isAppRole, type AppRole } from "@/lib/auth/roles";
+import { syncPortalAccount } from "@/lib/auth/account-link";
 
 export const DEMO_SESSION_COOKIE = "finnova_demo_session";
 
@@ -93,6 +94,11 @@ export async function getPortalSession(): Promise<PortalSession | null> {
     } = await supabase.auth.getUser();
     if (!user) {
       return null;
+    }
+    try {
+      await syncPortalAccount(user);
+    } catch {
+      // Linking is best-effort; a failed sync must not drop an otherwise valid session.
     }
     const { data: profile } = await supabase
       .from("profiles")

@@ -37,6 +37,15 @@ yarn-error.log*
 # local demo persistence (used only when Supabase is not configured)
 .data/
 
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+
+# supabase local CLI state
+/supabase/.temp/
+/supabase/.branches/
+
 # vercel
 .vercel
 

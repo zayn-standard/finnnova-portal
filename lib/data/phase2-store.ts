@@ -96,6 +96,7 @@ export type Phase2Merchant = {
   settlementAvailable: number;
   citadelSelected: boolean;
   completedSteps: string[];
+  wirePosition?: "after_esign" | "on_closing_call";
   reliantConfirmed: boolean;
   holdReason: string | null;
   cancellationReason: string | null;
@@ -792,7 +793,7 @@ export async function completeEnrollmentStep(
   if (!merchant) {
     return { ok: false, error: "Merchant not found" };
   }
-  if (!canCompleteStep(options.step, merchant.completedSteps)) {
+  if (!canCompleteStep(options.step, merchant.completedSteps, merchant.wirePosition)) {
     return { ok: false, error: "Previous enrollment step is not complete" };
   }
 
@@ -859,6 +860,12 @@ export async function completeEnrollmentStep(
       includesCitadel: merchant.citadelSelected,
     });
     const completed = await provider.markCompleted(packet.envelopeId);
+    if (completed.status !== "completed") {
+      merchant.enrollment.esignEnvelopeId = completed.envelopeId;
+      merchant.enrollment.esignStatus = "pending";
+      await writeStore(store);
+      return { ok: false, error: "E-sign is pending. A signing provider is not configured for production." };
+    }
     merchant.enrollment.esignEnvelopeId = completed.envelopeId;
     merchant.enrollment.esignStatus = completed.status;
     merchant.enrollment.esignSignedAt = stamped;
@@ -881,9 +888,17 @@ export async function completeEnrollmentStep(
       achDay: merchant.enrollment.reliantAchDay ?? "Monday",
     });
     const confirmed = await client.confirmAccount(created.accountId);
-    merchant.reliantConfirmed = confirmed.status === "confirmed";
     merchant.enrollment.reliantAccountId = confirmed.accountId;
     merchant.enrollment.reliantStatus = confirmed.status;
+    if (confirmed.status !== "confirmed") {
+      merchant.reliantConfirmed = false;
+      await writeStore(store);
+      return {
+        ok: false,
+        error: "Reliant handoff is pending. Reliant credentials are not configured for production.",
+      };
+    }
+    merchant.reliantConfirmed = true;
   }
 
   if (options.step === "zoom_onboarding") {
@@ -1101,7 +1116,18 @@ export async function setMerchantHoldOrCancel(options: {
     merchant.enrollmentStatus = "cancelled";
     merchant.cancellationReason = options.reason;
   } else {
-    merchant.enrollmentStatus = merchant.reliantConfirmed ? "active" : "enrolling";
+    if (merchant.enrollmentStatus !== "hold") {
+      return { ok: false, error: "Only a file on hold can be resumed." };
+    }
+    const prior = [...store.statusHistory]
+      .reverse()
+      .find((row) => row.merchantId === merchant.id && row.toStatus === "hold");
+    merchant.enrollmentStatus =
+      prior?.fromStatus && prior.fromStatus !== "hold" && prior.fromStatus !== "cancelled"
+        ? prior.fromStatus
+        : merchant.reliantConfirmed
+          ? "active"
+          : "enrolling";
     merchant.holdReason = null;
   }
   store.statusHistory.push({

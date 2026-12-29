@@ -8,3 +8,17 @@ enabled = true
 
 [db]
 major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:3010"
+additional_redirect_urls = [
+  "http://127.0.0.1:3000/**",
+  "http://localhost:3000/**",
+  "http://127.0.0.1:3010/**",
+  "http://localhost:3010/**",
+]
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false

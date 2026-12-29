@@ -310,6 +310,10 @@ select pg_temp.assert_true(
 
 -- ISO sees own badge awards and the public leaderboard, not another ISO's awards.
 reset role;
+update public.isos
+set display_name = coalesce(display_name, legal_name),
+    leaderboard_opt_in = true
+where id = '11111111-1111-4111-8111-111111111111';
 insert into public.isos (id, legal_name, display_name, email, referral_code, tier_code, commission_rate, status)
 values (
   '22222222-2222-4222-8222-222222222222',
@@ -346,6 +350,37 @@ select pg_temp.assert_true(
     where display_name ilike '%Harbor%' or display_name ilike '%merchant%'
   ),
   'leaderboard shows ISO display names only'
+);
+select pg_temp.assert_true(
+  not exists (
+    select 1
+    from public.iso_public_leaderboard('all_time')
+    where display_name = 'Other ISO'
+  ),
+  'leaderboard hides ISOs that have not opted in'
+);
+
+-- Negotiator can read assigned enrollment steps and write a legal-event alert.
+reset role;
+insert into public.step_completions (merchant_id, step_key)
+values ('33333333-3333-4333-8333-333333333333', 'sales_close')
+on conflict (merchant_id, step_key) do nothing;
+select set_config('request.jwt.claim.sub', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', false);
+set role authenticated;
+select pg_temp.assert_true(
+  (select count(*) from public.step_completions where merchant_id = '33333333-3333-4333-8333-333333333333') >= 1,
+  'negotiator can read enrollment steps for an assigned file'
+);
+insert into public.merchant_alerts (merchant_id, alert_type, message, status)
+values (
+  '33333333-3333-4333-8333-333333333333',
+  'legal_event',
+  'RLS negotiator alert',
+  'open'
+);
+select pg_temp.assert_true(
+  (select count(*) from public.merchant_alerts where message = 'RLS negotiator alert') = 1,
+  'negotiator legal-event alert is stored'
 );
 
 reset role;

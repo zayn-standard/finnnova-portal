@@ -73,8 +73,10 @@ export function WeeklyExplainer() {
       <dl className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl bg-cream p-4">
           <dt className="text-xs tracking-wide text-muted uppercase">Program fee</dt>
-          <dd className="mt-1 text-2xl font-semibold text-ink">{formatUsd(sheet.fee)}</dd>
-          <p className="mt-1 text-xs text-muted">22% of enrolled debt</p>
+          <dd className="mt-1 text-2xl font-semibold text-ink">
+            {formatUsd(sheet.fee)}
+            <span className="mt-1 block text-xs font-normal text-muted">22% of enrolled debt</span>
+          </dd>
         </div>
         <div className="rounded-2xl bg-cream p-4">
           <dt className="text-xs tracking-wide text-muted uppercase">Weekly minimum</dt>
@@ -82,8 +84,10 @@ export function WeeklyExplainer() {
         </div>
         <div className="rounded-2xl bg-cream p-4">
           <dt className="text-xs tracking-wide text-muted uppercase">Fee share of each cleared payment</dt>
-          <dd className="mt-1 text-2xl font-semibold text-ink">{formatUsd(sheet.feeShare)}</dd>
-          <p className="mt-1 text-xs text-muted">33% of the weekly payment</p>
+          <dd className="mt-1 text-2xl font-semibold text-ink">
+            {formatUsd(sheet.feeShare)}
+            <span className="mt-1 block text-xs font-normal text-muted">33% of the weekly payment</span>
+          </dd>
         </div>
         <div className="rounded-2xl bg-cream p-4">
           <dt className="text-xs tracking-wide text-muted uppercase">Remainder after the fee share</dt>
@@ -91,17 +95,19 @@ export function WeeklyExplainer() {
         </div>
         <div className="rounded-2xl bg-cream p-4 sm:col-span-2">
           <dt className="text-xs tracking-wide text-muted uppercase">Illustrative weeks to collect the program fee</dt>
-          <dd className="mt-1 text-2xl font-semibold text-ink">{sheet.weeks ?? "n/a"}</dd>
-          {sheet.belowMinimum ? (
-            <p className="mt-2 text-sm text-danger">
-              This weekly amount is below the configured minimum.
-            </p>
-          ) : null}
-        </div>
-        <div className="sm:col-span-2">
-          <Disclaimer />
+          <dd className="mt-1 text-2xl font-semibold text-ink">
+            {sheet.weeks ?? "n/a"}
+            {sheet.belowMinimum ? (
+              <span className="mt-2 block text-sm font-normal text-danger">
+                This weekly amount is below the configured minimum.
+              </span>
+            ) : null}
+          </dd>
         </div>
       </dl>
+      <div className="mt-4">
+        <Disclaimer />
+      </div>
     </div>
   );
 }
