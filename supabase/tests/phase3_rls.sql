@@ -301,11 +301,117 @@ begin
 end
 $$;
 
--- WA stays blocked in state program rules.
+-- WA stays blocked in state program rules. Unlisted states start in review.
 reset role;
 select pg_temp.assert_true(
-  (select allowed from public.state_program_rules where state_code = 'WA') = false,
+  (select allowed from public.state_program_rules where state_code = 'WA') = false
+  and (select status from public.state_program_rules where state_code = 'WA') = 'blocked',
   'WA must stay blocked'
+);
+select pg_temp.assert_true(
+  (select count(*) from public.state_program_rules) = 51,
+  'all 50 states and DC have a program rule'
+);
+select pg_temp.assert_true(
+  (select status from public.state_program_rules where state_code = 'FL') = 'needs_review',
+  'FL starts in needs_review'
+);
+select pg_temp.assert_true(
+  (select fee_collection_enabled from public.state_program_rules where state_code = 'FL') = false,
+  'fee collection starts off'
+);
+
+select set_config('request.jwt.claim.sub', '', false);
+update public.merchants
+set business_state = 'FL', owner_state = 'FL'
+where id in (
+  '33333333-3333-4333-8333-333333333333',
+  '44444444-4444-4444-8444-444444444444'
+);
+
+do $$
+begin
+  begin
+    insert into public.step_completions (merchant_id, step_key)
+    values ('33333333-3333-4333-8333-333333333333', 'disclosures');
+    raise exception 'needs_review state advanced past the cost sheet';
+  exception
+    when others then
+      if sqlerrm = 'needs_review state advanced past the cost sheet' then
+        raise;
+      end if;
+  end;
+end
+$$;
+
+do $$
+begin
+  begin
+    update public.state_program_rules set status = 'approved' where state_code = 'WA';
+    raise exception 'WA override was allowed';
+  exception
+    when others then
+      if sqlerrm = 'WA override was allowed' then
+        raise;
+      end if;
+  end;
+end
+$$;
+
+do $$
+begin
+  begin
+    update public.state_program_rules
+    set fee_collection_enabled = true, status = 'approved'
+    where state_code = 'FL';
+    raise exception 'fee gate opened without attorney approval';
+  exception
+    when others then
+      if sqlerrm = 'fee gate opened without attorney approval' then
+        raise;
+      end if;
+  end;
+end
+$$;
+
+update public.state_program_rules
+set status = 'approved', effective_date = current_date
+where state_code = 'FL';
+
+-- Staff at aal1 cannot read merchant files.
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', false);
+select set_config('request.jwt.claim.aal', 'aal1', false);
+set role authenticated;
+select pg_temp.assert_true(
+  (select count(*) from public.merchants) = 0,
+  'staff without MFA cannot read merchant files'
+);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.jwt.claim.aal', 'aal2', false);
+
+-- Non-admin cannot change a state gate.
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', false);
+set role authenticated;
+do $$
+begin
+  begin
+    update public.state_program_rules set status = 'approved' where state_code = 'GA';
+    if found then
+      raise exception 'staff changed a state gate';
+    end if;
+  exception
+    when others then
+      if sqlerrm = 'staff changed a state gate' then
+        raise;
+      end if;
+  end;
+end
+$$;
+reset role;
+select pg_temp.assert_true(
+  (select status from public.state_program_rules where state_code = 'GA') = 'needs_review',
+  'staff cannot approve a state'
 );
 
 -- ISO sees own badge awards and the public leaderboard, not another ISO's awards.
@@ -381,6 +487,61 @@ values (
 select pg_temp.assert_true(
   (select count(*) from public.merchant_alerts where message = 'RLS negotiator alert') = 1,
   'negotiator legal-event alert is stored'
+);
+
+-- Attorney and team lead matrix.
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email, raw_app_meta_data)
+values
+  ('12121212-1212-4121-8121-121212121212', 'attorney@example.com', '{"role":"attorney"}'::jsonb),
+  ('13131313-1313-4131-8131-131313131313', 'lead@example.com', '{"role":"team_lead"}'::jsonb)
+on conflict (id) do nothing;
+update public.profiles set role = 'attorney' where id = '12121212-1212-4121-8121-121212121212';
+update public.profiles set role = 'team_lead' where id = '13131313-1313-4131-8131-131313131313';
+update public.merchants
+set assigned_attorney_id = '12121212-1212-4121-8121-121212121212'
+where id = '33333333-3333-4333-8333-333333333333';
+update public.isos
+set team_lead_profile_id = '13131313-1313-4131-8131-131313131313'
+where id = '11111111-1111-4111-8111-111111111111';
+insert into public.legal_events (merchant_id, event_type, status, notes)
+values ('33333333-3333-4333-8333-333333333333', 'lawsuit', 'open', 'Assigned legal file');
+
+select set_config('request.jwt.claim.sub', '12121212-1212-4121-8121-121212121212', false);
+select set_config('request.jwt.claim.aal', 'aal2', false);
+set role authenticated;
+select pg_temp.assert_true(
+  (select count(*) from public.merchants) = 1,
+  'attorney sees only the assigned legal file'
+);
+select pg_temp.assert_true(
+  (select count(*) from public.legal_events) = 1,
+  'attorney sees legal events on the assigned file'
+);
+select pg_temp.assert_true(
+  (select count(*) from public.program_settings) = 0,
+  'attorney cannot read program settings'
+);
+select pg_temp.assert_true(
+  (select count(*) from public.merchant_bank_statement_addresses) = 0,
+  'attorney cannot read bank details'
+);
+
+reset role;
+select set_config('request.jwt.claim.sub', '13131313-1313-4131-8131-131313131313', false);
+set role authenticated;
+select pg_temp.assert_true(
+  (select count(*) from public.merchants) >= 1,
+  'team lead can read merchant files'
+);
+select pg_temp.assert_true(
+  (select count(*) from public.merchant_bank_statement_addresses) = 0,
+  'team lead cannot read bank details'
+);
+select pg_temp.assert_true(
+  (select count(*) from public.program_settings) = 0,
+  'team lead cannot read settings'
 );
 
 reset role;

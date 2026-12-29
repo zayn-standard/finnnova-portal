@@ -18,6 +18,9 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  experimental: {
+    proxyClientMaxBodySize: "12mb",
+  },
   // Portal pages read cookies, headers, and form input at request time.
   cacheComponents: false,
   poweredByHeader: false,

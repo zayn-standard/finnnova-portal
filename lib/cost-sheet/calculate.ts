@@ -13,6 +13,9 @@ export type ProgramSettings = {
   programFeeRate: number;
   weeklyFeeCollectionRate: number;
   minimumEnrolledDebt: number;
+  cancellationWindowBusinessDays?: number;
+  feeCollectionMethod?: "weekly_share" | "post_settlement";
+  staffIdleMinutes?: number;
 };
 
 export type CitadelTier = {

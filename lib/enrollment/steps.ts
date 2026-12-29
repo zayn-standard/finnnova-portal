@@ -26,14 +26,13 @@ export const ENROLLMENT_STEPS = [
   "signer_verification",
   "zoom_onboarding",
   "esign",
-  "wire",
   "reliant_handoff",
   "citadel_setup",
   "outstanding_documents",
   "weekly_draw",
 ] as const;
 
-export type EnrollmentStep = (typeof ENROLLMENT_STEPS)[number];
+export type EnrollmentStep = (typeof ENROLLMENT_STEPS)[number] | "wire";
 
 export const ENROLLMENT_STEP_LABELS: Record<EnrollmentStep, string> = {
   sales_close: "Sales close and plan review",
@@ -42,29 +41,18 @@ export const ENROLLMENT_STEP_LABELS: Record<EnrollmentStep, string> = {
   signer_verification: "Authorized-signer verification",
   zoom_onboarding: "Zoom onboarding call",
   esign: "E-sign packet",
-  wire: "Wire expected or received",
   reliant_handoff: "Reliant account setup",
   citadel_setup: "Citadel setup",
   outstanding_documents: "Outstanding documents",
   weekly_draw: "Weekly draw setup",
+  wire: "Historical wire record",
 };
 
 export function enrollmentStepOrder(
   wirePosition: WireStepPosition = DEFAULT_WIRE_STEP_POSITION,
 ): EnrollmentStep[] {
-  if (wirePosition === "on_closing_call") {
-    return [
-      "sales_close",
-      "wire",
-      "disclosures",
-      "verbal_yes",
-      "signer_verification",
-      "zoom_onboarding",
-      "esign",
-      ...SHARED_SUFFIX,
-    ];
-  }
-  return [...SHARED_PREFIX, "wire", ...SHARED_SUFFIX];
+  void wirePosition;
+  return [...SHARED_PREFIX, ...SHARED_SUFFIX];
 }
 
 export function normalizeCompletedSteps(completed: readonly string[]): string[] {

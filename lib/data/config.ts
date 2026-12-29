@@ -9,39 +9,61 @@ import { isDemoMode } from "@/lib/supabase/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logError } from "@/lib/logging";
 
+export type StateProgramStatus = "approved" | "blocked" | "needs_review";
+
 export type StateProgramRule = {
   stateCode: string;
   allowed: boolean;
+  status: StateProgramStatus;
   feeRate: number | null;
   feeRateCap: number | null;
   licenseRequired: boolean;
   notes: string | null;
+  licenseNotes: string | null;
+  allowedFeeMethod: "weekly_share" | "post_settlement";
+  feeCollectionEnabled: boolean;
+  effectiveDate: string | null;
 };
 
 export const DEFAULT_STATE_PROGRAM_RULES: StateProgramRule[] = [
   {
     stateCode: "WA",
     allowed: false,
+    status: "blocked",
     feeRate: null,
     feeRateCap: 0.15,
     licenseRequired: true,
-    notes: "Hard-blocked until compliance confirms state rules.",
+    notes: "Hard-blocked. No override.",
+    licenseNotes: "Hard-blocked. No override.",
+    allowedFeeMethod: "weekly_share",
+    feeCollectionEnabled: false,
+    effectiveDate: null,
   },
   {
     stateCode: "NJ",
     allowed: false,
+    status: "blocked",
     feeRate: null,
     feeRateCap: null,
     licenseRequired: true,
-    notes: "Hard-blocked until compliance confirms state rules.",
+    notes: "Hard-blocked. No override.",
+    licenseNotes: "Hard-blocked. No override.",
+    allowedFeeMethod: "weekly_share",
+    feeCollectionEnabled: false,
+    effectiveDate: null,
   },
   {
     stateCode: "PA",
     allowed: false,
+    status: "blocked",
     feeRate: null,
     feeRateCap: null,
     licenseRequired: true,
-    notes: "Hard-blocked until compliance confirms state rules.",
+    notes: "Hard-blocked. No override.",
+    licenseNotes: "Hard-blocked. No override.",
+    allowedFeeMethod: "weekly_share",
+    feeCollectionEnabled: false,
+    effectiveDate: null,
   },
 ];
 
@@ -54,7 +76,9 @@ export async function loadStateProgramRules(): Promise<StateProgramRule[]> {
     const supabase = createAdminClient();
     const { data, error } = await supabase
       .from("state_program_rules")
-      .select("state_code, allowed, fee_rate, fee_rate_cap, license_required, notes");
+      .select(
+        "state_code, allowed, status, fee_rate, fee_rate_cap, license_required, notes, license_notes, allowed_fee_method, fee_collection_enabled, effective_date",
+      );
     if (error) {
       throw error;
     }
@@ -63,11 +87,16 @@ export async function loadStateProgramRules(): Promise<StateProgramRule[]> {
     }
     return data.map((row) => ({
       stateCode: String(row.state_code).toUpperCase(),
-      allowed: Boolean(row.allowed),
+      allowed: row.status === "approved",
+      status: (row.status as StateProgramStatus) || (row.allowed ? "approved" : "needs_review"),
       feeRate: row.fee_rate == null ? null : Number(row.fee_rate),
       feeRateCap: row.fee_rate_cap == null ? null : Number(row.fee_rate_cap),
       licenseRequired: Boolean(row.license_required),
       notes: row.notes == null ? null : String(row.notes),
+      licenseNotes: row.license_notes == null ? null : String(row.license_notes),
+      allowedFeeMethod: row.allowed_fee_method === "post_settlement" ? "post_settlement" : "weekly_share",
+      feeCollectionEnabled: Boolean(row.fee_collection_enabled),
+      effectiveDate: row.effective_date == null ? null : String(row.effective_date),
     }));
   } catch {
     logError("state_program_rules_load_failed");
@@ -97,7 +126,9 @@ export function resolveProgramFeeRate(
 
 export async function loadRestrictedStateCodes(): Promise<string[]> {
   const rules = await loadStateProgramRules();
-  const blocked = rules.filter((rule) => !rule.allowed).map((rule) => rule.stateCode);
+  const blocked = rules
+    .filter((rule) => rule.status === "blocked" || (!rule.status && !rule.allowed))
+    .map((rule) => rule.stateCode);
   if (blocked.length > 0) {
     return blocked;
   }
@@ -166,6 +197,14 @@ export async function loadProgramSettings(): Promise<ProgramSettings> {
       programFeeRate: fee,
       weeklyFeeCollectionRate: weekly,
       minimumEnrolledDebt,
+      cancellationWindowBusinessDays: Number(
+        map.get("cancellation_window_business_days") ?? 5,
+      ),
+      feeCollectionMethod:
+        map.get("fee_collection_method") === "post_settlement"
+          ? "post_settlement"
+          : "weekly_share",
+      staffIdleMinutes: Number(map.get("staff_idle_minutes") ?? 30),
     };
   } catch {
     logError("program_settings_load_failed");

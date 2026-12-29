@@ -8,6 +8,8 @@ const ROLE_HOME: Record<string, string> = {
   merchant: "/merchant",
   negotiator: "/negotiator",
   compliance: "/compliance",
+  attorney: "/attorney",
+  team_lead: "/staff",
 };
 
 const ROUTES = [
@@ -29,7 +31,7 @@ test.describe("role matrix", () => {
   });
 
   for (const [role, email] of Object.entries(EMAILS).filter(([key]) =>
-    ["admin", "staff", "iso", "merchant", "negotiator", "compliance"].includes(key),
+    ["admin", "staff", "iso", "merchant", "negotiator", "compliance", "attorney", "team_lead"].includes(key),
   )) {
     test(`${role} lands on the allowed home and is blocked from others`, async ({ page }) => {
       await loginWithMagicLink(page, email);
@@ -78,12 +80,15 @@ test.describe("role matrix", () => {
   });
 
   test("each role is redirected away from routes it cannot open", async ({ page }) => {
+    test.setTimeout(120_000);
     const cases: Array<[string, string, string]> = [
       [EMAILS.merchant, "/staff", "/merchant"],
       [EMAILS.iso, "/negotiator", "/iso/dashboard"],
       [EMAILS.negotiator, "/compliance", "/negotiator"],
       [EMAILS.compliance, "/admin/program", "/compliance"],
       [EMAILS.staff, "/admin/overrides", "/staff"],
+      [EMAILS.attorney, "/admin/program", "/attorney"],
+      [EMAILS.team_lead, "/admin/program", "/staff"],
     ];
     for (const [email, denied, home] of cases) {
       await loginWithMagicLink(page, email);

@@ -98,6 +98,8 @@ export const qualificationFormSchema = z.object({
   otherProgramEnrolled: z.boolean().optional(),
   affordableWeeklyPayment: money.optional(),
   affordabilityNotes: z.string().trim().max(2000).optional().or(z.literal("")),
+  callConsent: z.boolean().optional().default(false),
+  textConsent: z.boolean().optional().default(false),
 });
 
 export type QualificationFormInput = z.infer<typeof qualificationFormSchema>;

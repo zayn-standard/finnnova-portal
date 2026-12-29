@@ -13,10 +13,17 @@ export function SiteFooter() {
         </div>
         <div className="space-y-2">
           <p className="font-medium text-white">Learn</p>
-          <Link href="/learn" className="block hover:text-white">Understand MCAs</Link>
+          <Link href="/learn" className="block hover:text-white">Short-term working capital</Link>
+          <Link href="/who-we-help" className="block hover:text-white">Who we help</Link>
+          <Link href="/fees-and-risks" className="block hover:text-white">Fees and risks</Link>
+          <Link href="/about" className="block hover:text-white">About</Link>
+          <Link href="/contact" className="block hover:text-white">Contact</Link>
+          <Link href="/privacy" className="block hover:text-white">Privacy</Link>
+          <Link href="/terms" className="block hover:text-white">Terms</Link>
+          <Link href="/sms-terms" className="block hover:text-white">SMS terms</Link>
           <Link href="/how-it-works" className="block hover:text-white">How the program works</Link>
           <Link href="/faq" className="block hover:text-white">FAQ</Link>
-          <Link href="/iso" className="block hover:text-white">ISO partners</Link>
+          <Link href="/iso" className="block hover:text-white">Partners</Link>
         </div>
         <div>
           <p className="mb-2 font-medium text-white">Record keeping</p>

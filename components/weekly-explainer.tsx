@@ -13,16 +13,22 @@ import {
 import { formatUsd } from "@/lib/format";
 import { Disclaimer, fieldClass } from "@/components/ui";
 
-export function WeeklyExplainer() {
+export function WeeklyExplainer({
+  programFeeRate = DEFAULT_PROGRAM_SETTINGS.programFeeRate,
+  weeklyFeeCollectionRate = DEFAULT_PROGRAM_SETTINGS.weeklyFeeCollectionRate,
+}: {
+  programFeeRate?: number;
+  weeklyFeeCollectionRate?: number;
+}) {
   const [enrolledDebt, setEnrolledDebt] = useState(100000);
   const minimum = minimumWeeklyPayment(enrolledDebt);
   const [weeklyPayment, setWeeklyPayment] = useState(minimum);
 
   const sheet = useMemo(() => {
-    const fee = calculateProgramFee(enrolledDebt, DEFAULT_PROGRAM_SETTINGS.programFeeRate);
+    const fee = calculateProgramFee(enrolledDebt, programFeeRate);
     const feeShare = calculateWeeklyFeeCollection(
       weeklyPayment,
-      DEFAULT_PROGRAM_SETTINGS.weeklyFeeCollectionRate,
+      weeklyFeeCollectionRate,
     );
     return {
       fee,
@@ -32,7 +38,7 @@ export function WeeklyExplainer() {
       weeks: weeksToCollectFee(enrolledDebt, weeklyPayment),
       belowMinimum: weeklyPayment < minimum,
     };
-  }, [enrolledDebt, weeklyPayment, minimum]);
+  }, [enrolledDebt, weeklyPayment, minimum, programFeeRate, weeklyFeeCollectionRate]);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
@@ -86,7 +92,7 @@ export function WeeklyExplainer() {
           <dt className="text-xs tracking-wide text-muted uppercase">Fee share of each cleared payment</dt>
           <dd className="mt-1 text-2xl font-semibold text-ink">
             {formatUsd(sheet.feeShare)}
-            <span className="mt-1 block text-xs font-normal text-muted">33% of the weekly payment</span>
+            <span className="mt-1 block text-xs font-normal text-muted">{Math.round(weeklyFeeCollectionRate * 100)}% of the weekly payment</span>
           </dd>
         </div>
         <div className="rounded-2xl bg-cream p-4">

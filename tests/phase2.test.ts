@@ -76,7 +76,7 @@ describe("tier logic and step gating", () => {
     expect(canCompleteStep("disclosures", [])).toBe(false);
     expect(canCompleteStep("disclosures", ["sales_close"])).toBe(true);
     expect(canCompleteStep("verbal_yes", ["sales_close"])).toBe(false);
-    expect(canCompleteStep("wire", ["sales_close", "disclosures", "verbal_yes", "signer_verification", "zoom_onboarding", "esign"])).toBe(true);
+    expect(canCompleteStep("reliant_handoff", ["sales_close", "disclosures", "verbal_yes", "signer_verification", "zoom_onboarding", "esign"])).toBe(true);
   });
 
   it("marks enrollment active only after every step and Reliant confirmation", () => {
@@ -89,7 +89,6 @@ describe("tier logic and step gating", () => {
           "signer_verification",
           "zoom_onboarding",
           "esign",
-          "wire",
           "reliant_handoff",
           "citadel_setup",
           "outstanding_documents",

@@ -412,7 +412,6 @@ function seedStore(): Phase2Store {
           "signer_verification",
           "zoom_onboarding",
           "esign",
-          "wire",
           "reliant_handoff",
           "citadel_setup",
           "outstanding_documents",
@@ -670,7 +669,6 @@ function migrateCompletedSteps(steps: string[]): string[] {
     "signer_verification",
     "zoom_onboarding",
     "esign",
-    "wire",
     "reliant_handoff",
     "citadel_setup",
     "outstanding_documents",
@@ -909,15 +907,6 @@ export async function completeEnrollmentStep(
     merchant.enrollment.zoomCompletedAt = stamped;
   }
 
-  if (options.step === "wire") {
-    merchant.enrollment.wireStatus = options.wireStatus ?? "expected";
-    merchant.enrollment.wireAmount = options.wireAmount ?? null;
-    merchant.enrollment.wireDate = options.wireDate ?? null;
-    merchant.enrollment.wireReference = options.wireReference ?? null;
-    merchant.enrollment.wirePurpose = options.wirePurpose ?? null;
-    merchant.enrollment.wireConfirmedBy = options.actorRole;
-  }
-
   if (options.step === "citadel_setup") {
     merchant.enrollment.citadelSetupAt = stamped;
   }
@@ -977,6 +966,7 @@ export async function clearWeeklyPayment(paymentId: string, actorRole = "staff")
     paymentAmount: payment.amount,
     programFeeAmount: merchant.programFee,
     feeAlreadyCollected: merchant.feeCollected,
+    feeCollectionEnabled: false,
   });
   payment.status = "cleared";
   payment.feeCollected = collected.feeCollected;

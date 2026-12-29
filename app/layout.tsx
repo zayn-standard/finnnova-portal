@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s · FinNova Relief",
   },
   description:
-    "FinNova LLC d/b/a Finnova Relief helps business owners understand stacked merchant cash advances and review a structured settlement program.",
+    "FinNova LLC d/b/a Finnova Relief helps business owners understand stacked short-term working capital and business advances, and review a structured settlement program.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

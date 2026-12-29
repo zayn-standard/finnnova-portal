@@ -9,29 +9,40 @@ export type FeeCollectionInput = {
   programFeeAmount: number;
   feeAlreadyCollected: number;
   weeklyFeeCollectionRate?: number;
+  feeCollectionEnabled?: boolean;
+  feeCollectionMethod?: "weekly_share" | "post_settlement";
 };
 
 export type FeeCollectionResult = {
   feeCollected: number;
   settlementCredit: number;
   remainingFee: number;
+  gateOff: boolean;
 };
 
 export function collectFeeFromClearedPayment(
   input: FeeCollectionInput,
 ): FeeCollectionResult {
-  const rate =
-    input.weeklyFeeCollectionRate ??
-    DEFAULT_PROGRAM_SETTINGS.weeklyFeeCollectionRate;
   const remainingBefore = Math.max(
     0,
     roundMoney(input.programFeeAmount - input.feeAlreadyCollected),
   );
+  if (input.feeCollectionEnabled === false || input.feeCollectionMethod === "post_settlement") {
+    return {
+      feeCollected: 0,
+      settlementCredit: roundMoney(input.paymentAmount),
+      remainingFee: remainingBefore,
+      gateOff: input.feeCollectionEnabled === false,
+    };
+  }
+  const rate =
+    input.weeklyFeeCollectionRate ??
+    DEFAULT_PROGRAM_SETTINGS.weeklyFeeCollectionRate;
   const rawFee = roundMoney(input.paymentAmount * rate);
   const feeCollected = roundMoney(Math.min(rawFee, remainingBefore));
   const settlementCredit = roundMoney(input.paymentAmount - feeCollected);
   const remainingFee = roundMoney(remainingBefore - feeCollected);
-  return { feeCollected, settlementCredit, remainingFee };
+  return { feeCollected, settlementCredit, remainingFee, gateOff: false };
 }
 
 export function reverseClearedPayment(options: {

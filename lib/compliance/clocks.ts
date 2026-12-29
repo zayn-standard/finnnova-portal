@@ -21,6 +21,10 @@ export function complaintDeadlines(receivedAt: Date) {
   };
 }
 
-export function withinRefundWindow(signedAt: Date, cancelledAt: Date): boolean {
-  return cancelledAt.getTime() <= addBusinessDays(signedAt, 5).getTime();
+export function withinRefundWindow(
+  signedAt: Date,
+  cancelledAt: Date,
+  businessDays = 5,
+): boolean {
+  return cancelledAt.getTime() <= addBusinessDays(signedAt, businessDays).getTime();
 }

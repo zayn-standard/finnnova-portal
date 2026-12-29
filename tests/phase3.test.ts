@@ -89,11 +89,11 @@ describe("settlement gate and outreach", () => {
 });
 
 describe("owner enrollment and state rules", () => {
-  it("defaults the wire step to after e-sign", () => {
-    expect(enrollmentStepOrder("after_esign").indexOf("wire")).toBeGreaterThan(
+  it("does not include a wire step before or after signing", () => {
+    expect(enrollmentStepOrder("after_esign")).not.toContain("wire");
+    expect(enrollmentStepOrder("after_esign").indexOf("reliant_handoff")).toBeGreaterThan(
       enrollmentStepOrder("after_esign").indexOf("esign"),
     );
-    expect(enrollmentStepOrder("on_closing_call")[1]).toBe("wire");
   });
 
   it("keeps WA blocked and can apply a later state fee without a code change", () => {
@@ -103,10 +103,15 @@ describe("owner enrollment and state rules", () => {
         {
           stateCode: "WA",
           allowed: true,
+          status: "approved",
           feeRate: 0.15,
           feeRateCap: 0.15,
           licenseRequired: true,
           notes: null,
+          licenseNotes: null,
+          allowedFeeMethod: "weekly_share",
+          feeCollectionEnabled: false,
+          effectiveDate: null,
         },
       ]),
     ).toBe(0.15);

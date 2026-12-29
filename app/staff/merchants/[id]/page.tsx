@@ -29,7 +29,7 @@ export default async function StaffMerchantPage({
   params: Promise<{ id: string }>;
 }) {
   const session = await getPortalSession();
-  if (!session || !["admin", "staff"].includes(session.role)) {
+  if (!session || !["admin", "staff", "team_lead"].includes(session.role)) {
     redirect("/login");
   }
   const { id } = await params;

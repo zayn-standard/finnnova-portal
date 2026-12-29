@@ -5,11 +5,26 @@ export const APP_ROLES = [
   "merchant",
   "negotiator",
   "compliance",
+  "attorney",
+  "team_lead",
 ] as const;
 export type AppRole = (typeof APP_ROLES)[number];
 
+export const STAFF_MFA_ROLES: readonly AppRole[] = [
+  "admin",
+  "staff",
+  "compliance",
+  "negotiator",
+  "attorney",
+  "team_lead",
+];
+
 export function isAppRole(value: string | null | undefined): value is AppRole {
   return APP_ROLES.includes(value as AppRole);
+}
+
+export function requiresStaffMfa(role: AppRole): boolean {
+  return STAFF_MFA_ROLES.includes(role);
 }
 
 export function homeForRole(role: AppRole): string {
@@ -17,6 +32,7 @@ export function homeForRole(role: AppRole): string {
   if (role === "merchant") return "/merchant";
   if (role === "negotiator") return "/negotiator";
   if (role === "compliance") return "/compliance";
+  if (role === "attorney") return "/attorney";
   return "/staff";
 }
 
@@ -24,8 +40,11 @@ export function canAccessPath(role: AppRole, pathname: string): boolean {
   if (pathname.startsWith("/admin")) {
     return role === "admin";
   }
+  if (pathname.startsWith("/attorney")) {
+    return role === "attorney" || role === "admin";
+  }
   if (pathname.startsWith("/staff")) {
-    return role === "admin" || role === "staff";
+    return role === "admin" || role === "staff" || role === "team_lead";
   }
   if (
     pathname.startsWith("/iso/dashboard") ||

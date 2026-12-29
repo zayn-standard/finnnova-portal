@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 
 const LINKS = [
-  { href: "/learn", label: "Understand MCAs" },
+  { href: "/learn", label: "Working capital" },
+  { href: "/who-we-help", label: "Who we help" },
+  { href: "/fees-and-risks", label: "Fees and risks" },
   { href: "/how-it-works", label: "How it works" },
-  { href: "/qualify", label: "Qualify" },
-  { href: "/iso", label: "ISO partners" },
-  { href: "/faq", label: "FAQ" },
+  { href: "/book", label: "Book a call" },
+  { href: "/iso", label: "Partners" },
 ];
 
 export function SiteNav({

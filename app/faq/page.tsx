@@ -1,12 +1,13 @@
 import { Card, Disclaimer, Eyebrow } from "@/components/ui";
 import { FAQS } from "@/lib/marketing/copy";
+import { DraftBanner } from "@/components/draft-banner";
 
 export const metadata = { title: "FAQ" };
 
 export default function FaqPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-14 md:px-6">
-      {/* DRAFT marketing copy pending compliance review. */}
+      <DraftBanner />
       <Eyebrow>FAQ</Eyebrow>
       <h1 className="mt-3 text-4xl font-semibold">Plain answers, without promised outcomes</h1>
       <div className="mt-8 space-y-3">

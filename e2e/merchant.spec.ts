@@ -15,7 +15,6 @@ const ORDER = [
   "signer_verification",
   "zoom_onboarding",
   "esign",
-  "wire",
   "reliant_handoff",
   "citadel_setup",
   "outstanding_documents",

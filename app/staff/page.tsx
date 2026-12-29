@@ -11,7 +11,7 @@ export const metadata = { title: "Staff dashboard" };
 
 export default async function StaffDashboardPage() {
   const session = await getPortalSession();
-  if (!session || !["admin", "staff"].includes(session.role)) {
+  if (!session || !["admin", "staff", "team_lead"].includes(session.role)) {
     redirect("/login");
   }
   const store = await getPhase2Store();

@@ -15,6 +15,27 @@ export async function sendPortalEmail(options: {
   template: EmailTemplateKey;
   body: string;
 }): Promise<{ status: string; providerMessageId: string | null }> {
+  if (!isDemoMode()) {
+    try {
+      const gate = createAdminClient();
+      const { data: blocked } = await gate.rpc("contact_is_blocked", {
+        target_email: options.to,
+        target_phone: null,
+      });
+      if (blocked) {
+        await persistEmailLog({
+          recipient: options.to,
+          template: options.template,
+          status: "blocked_do_not_contact",
+          providerMessageId: null,
+        });
+        return { status: "blocked_do_not_contact", providerMessageId: null };
+      }
+    } catch {
+      logError("do_not_contact_check_failed", { template: options.template });
+    }
+  }
+
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = process.env.RESEND_FROM_EMAIL?.trim();
   const subject = subjectForTemplate(options.template);

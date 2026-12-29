@@ -42,6 +42,7 @@ import {
 } from "@/lib/data/supabase-writes";
 import type { EnrollmentCompleteInput } from "@/lib/enrollment/validate-step";
 import { complaintDeadlines, withinRefundWindow } from "@/lib/compliance/clocks";
+import { loadProgramSettings } from "@/lib/data/config";
 import { canAcceptSettlement } from "@/lib/settlements/approval";
 import { evaluateProgramPayment } from "@/lib/cost-sheet/program-payment";
 
@@ -293,7 +294,8 @@ export async function writeCancellation(options: {
     return { ok: false, error: "Merchant not found" };
   }
   const signedAt = merchant.signedAt ? new Date(merchant.signedAt) : null;
-  const within = signedAt ? withinRefundWindow(signedAt, new Date()) : false;
+  const windowDays = (await loadProgramSettings()).cancellationWindowBusinessDays ?? 5;
+  const within = signedAt ? withinRefundWindow(signedAt, new Date(), windowDays) : false;
   const refundAmount = within ? merchant.feeCollected : 0;
   if (isDemoMode()) {
     return addDemoCancellation({

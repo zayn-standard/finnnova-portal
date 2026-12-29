@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { canAccessPath, isAppRole } from "@/lib/auth/roles";
+import { canAccessPath, isAppRole, requiresStaffMfa } from "@/lib/auth/roles";
 
 const PROTECTED = [
   "/staff",
@@ -14,8 +14,12 @@ const PROTECTED = [
   "/admin",
   "/negotiator",
   "/compliance",
+  "/attorney",
   "/portal",
+  "/mfa",
 ];
+
+const PUBLIC_API = ["/api/qualify", "/api/auth", "/api/referral", "/api/booking", "/api/consent"];
 
 function redirectToLogin(request: NextRequest, pathname: string) {
   const login = new URL("/login", request.url);
@@ -25,9 +29,11 @@ function redirectToLogin(request: NextRequest, pathname: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const needsAuth = PROTECTED.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  const isApi = pathname.startsWith("/api/");
+  const publicApi = PUBLIC_API.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const needsAuth =
+    PROTECTED.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)) ||
+    (isApi && !publicApi);
   if (!needsAuth) {
     return NextResponse.next();
   }
@@ -37,6 +43,7 @@ export async function proxy(request: NextRequest) {
 
   if (!supabaseUrl || !supabaseAnon) {
     const demoRole = request.cookies.get("finnova_demo_session")?.value;
+    if (isApi) return NextResponse.next();
     if (isAppRole(demoRole) && canAccessPath(demoRole, pathname)) {
       return NextResponse.next();
     }
@@ -65,7 +72,54 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
+    if (isApi) {
+      return NextResponse.json({ ok: false, error: "Not authorized." }, { status: 401 });
+    }
     return redirectToLogin(request, pathname);
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  const role = isAppRole(profile?.role) ? profile.role : null;
+  if (role && !isApi && pathname !== "/mfa" && !canAccessPath(role, pathname) && pathname !== "/portal") {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  if (role && requiresStaffMfa(role)) {
+    const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assurance?.currentLevel !== "aal2" && pathname !== "/mfa") {
+      if (isApi) {
+        return NextResponse.json({ ok: false, error: "Staff MFA is required." }, { status: 403 });
+      }
+      const mfa = new URL("/mfa", request.url);
+      mfa.searchParams.set("next", pathname);
+      return NextResponse.redirect(mfa);
+    }
+
+    const { data: idleSetting } = await supabase
+      .from("program_settings")
+      .select("value")
+      .eq("key", "staff_idle_minutes")
+      .maybeSingle();
+    const idleMinutes = Number(
+      process.env.FINNOVA_STAFF_IDLE_MINUTES || idleSetting?.value || 30,
+    );
+    const lastSeen = Number(request.cookies.get("finnova_last_seen")?.value || 0);
+    if (lastSeen && Date.now() - lastSeen > idleMinutes * 60_000 && pathname !== "/mfa") {
+      await supabase.auth.signOut();
+      if (isApi) {
+        return NextResponse.json({ ok: false, error: "Session expired." }, { status: 401 });
+      }
+      return redirectToLogin(request, pathname);
+    }
+    response.cookies.set("finnova_last_seen", String(Date.now()), {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
   }
 
   return response;
@@ -84,6 +138,9 @@ export const config = {
     "/admin/:path*",
     "/negotiator/:path*",
     "/compliance/:path*",
+    "/attorney/:path*",
     "/portal",
+    "/mfa",
+    "/api/:path*",
   ],
 };

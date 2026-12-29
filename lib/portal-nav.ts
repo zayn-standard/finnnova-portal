@@ -10,6 +10,7 @@ export const ISO_NAV = [
 export const STAFF_NAV = [
   { href: "/staff", label: "Merchants" },
   { href: "/staff/creditors", label: "Creditor desk" },
+  { href: "/staff/commissions", label: "Team commissions" },
 ];
 
 export const ADMIN_NAV = [
@@ -19,6 +20,7 @@ export const ADMIN_NAV = [
   { href: "/admin/isos", label: "ISO rates" },
   { href: "/admin/iso-game", label: "ISO game" },
   { href: "/admin/program", label: "Program settings" },
+  { href: "/admin/state-review", label: "State review" },
 ];
 
 export const NEGOTIATOR_NAV = [

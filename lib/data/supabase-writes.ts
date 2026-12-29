@@ -12,6 +12,7 @@ import { getReliantClient } from "@/lib/reliant/client";
 import { outreachUnlocked } from "@/lib/settlements/approval";
 import { canAcceptSettlement } from "@/lib/settlements/approval";
 import { withinRefundWindow } from "@/lib/compliance/clocks";
+import { loadProgramSettings } from "@/lib/data/config";
 
 async function completedSteps(merchantId: string) {
   const supabase = await createClient();
@@ -30,6 +31,26 @@ export async function persistEnrollmentStep(
   },
 ) {
   const supabase = await createClient();
+  const adminGate = createAdminClient();
+  const { data: gateMerchant } = await adminGate
+    .from("merchants")
+    .select("business_state, owner_state")
+    .eq("id", input.merchantId)
+    .maybeSingle();
+  const states = [gateMerchant?.business_state, gateMerchant?.owner_state].filter(Boolean);
+  const { data: gateRules } = await adminGate
+    .from("state_program_rules")
+    .select("state_code, status")
+    .in("state_code", states.length ? states : ["__"]);
+  const approved = states.length === 2 && states.every((code) =>
+    (gateRules ?? []).some((rule) => rule.state_code === code && rule.status === "approved"),
+  );
+  if (!approved) {
+    return {
+      ok: false,
+      error: "Enrollment cannot advance past the cost sheet until the business and owner states are approved.",
+    };
+  }
   const done = await completedSteps(input.merchantId);
   const wirePosition = await loadWireStepPosition();
   if (!canCompleteStep(input.step as EnrollmentStep, done, wirePosition)) {
@@ -188,7 +209,7 @@ export async function persistEnrollmentStep(
     }
   }
 
-  if (input.step === "wire") {
+  if (input.step === ("wire" as EnrollmentStep)) {
     const { error } = await supabase.from("wire_records").insert({
       merchant_id: input.merchantId,
       status: input.wireStatus ?? "expected",
@@ -390,10 +411,43 @@ export async function persistClearPayment(paymentId: string) {
     return { ok: false, error: "Payment cannot be cleared" };
   }
   const ledger = await merchantLedger(payment.merchant_id);
+  const admin = createAdminClient();
+  const { data: merchantState } = await admin
+    .from("merchants")
+    .select("business_state")
+    .eq("id", payment.merchant_id)
+    .maybeSingle();
+  const { data: rule } = await admin
+    .from("state_program_rules")
+    .select("fee_collection_enabled, allowed_fee_method")
+    .eq("state_code", merchantState?.business_state ?? "")
+    .maybeSingle();
+  const { data: methodSetting } = await admin
+    .from("program_settings")
+    .select("value")
+    .eq("key", "fee_collection_method")
+    .maybeSingle();
+  const { data: rateSetting } = await admin
+    .from("program_settings")
+    .select("value")
+    .eq("key", "weekly_fee_collection_rate")
+    .maybeSingle();
+  const feeEnabled = Boolean(rule?.fee_collection_enabled);
+  const method =
+    rule?.allowed_fee_method === "post_settlement" || methodSetting?.value === "post_settlement"
+      ? "post_settlement"
+      : "weekly_share";
+  if (!feeEnabled) {
+    const { logInfo } = await import("@/lib/logging");
+    logInfo("fee gate off", { merchantId: payment.merchant_id });
+  }
   const collected = collectFeeFromClearedPayment({
     paymentAmount: Number(payment.amount),
     programFeeAmount: ledger.programFee,
     feeAlreadyCollected: ledger.feeCollected,
+    weeklyFeeCollectionRate: Number(rateSetting?.value ?? 0.33),
+    feeCollectionEnabled: feeEnabled,
+    feeCollectionMethod: method,
   });
   const { error } = await supabase
     .from("weekly_payments")
@@ -602,15 +656,32 @@ export async function persistOutreach(options: {
     .maybeSingle();
   const signedAt = merchant?.enrolled_at ? new Date(merchant.enrolled_at) : null;
   const rule = typeof setting?.value === "string" ? setting.value : "after_zoom_onboarding";
+  const windowDays = (await loadProgramSettings()).cancellationWindowBusinessDays ?? 5;
   const unlocked = outreachUnlocked({
     enrollmentSigned: done.includes("esign"),
     firstDraftCleared: (payments ?? []).some((payment) => payment.status === "cleared"),
-    refundWindowClosed: signedAt ? !withinRefundWindow(signedAt, new Date()) : false,
+    refundWindowClosed: signedAt ? !withinRefundWindow(signedAt, new Date(), windowDays) : false,
     rule,
     completedSteps: done,
   });
   if (!unlocked) {
     return { ok: false, error: "Creditor outreach is still locked by the configured start rule." };
+  }
+  const { data: contact } = await supabase
+    .from("merchants")
+    .select("business_email, owner_email, owner_phone, business_phone")
+    .eq("id", options.merchantId)
+    .maybeSingle();
+  const adminContact = createAdminClient();
+  for (const email of [contact?.business_email, contact?.owner_email]) {
+    if (!email) continue;
+    const { data: blocked } = await adminContact.rpc("contact_is_blocked", {
+      target_email: email,
+      target_phone: null,
+    });
+    if (blocked) {
+      return { ok: false, error: "This file is on the do-not-contact list." };
+    }
   }
   const { error } = await supabase.from("outreach_logs").insert({
     merchant_id: options.merchantId,
