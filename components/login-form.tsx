@@ -38,14 +38,14 @@ export function LoginForm({ demoMode }: { demoMode: boolean }) {
         <label className="block text-sm">
           <span className="mb-1 block text-muted">Email</span>
           <input
-            className="w-full rounded-sm border border-line px-3 py-2"
+            className="w-full rounded-2xl border border-line px-3 py-2"
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
           />
         </label>
-        <button className="rounded-sm bg-navy px-4 py-2 text-sm text-white" type="submit">
+        <button className="rounded-full bg-emerald px-4 py-2 text-sm text-white" type="submit">
           Send magic link
         </button>
       </form>
@@ -57,7 +57,7 @@ export function LoginForm({ demoMode }: { demoMode: boolean }) {
               <button
                 key={role}
                 type="button"
-                className="rounded-sm border border-line px-3 py-2 text-sm capitalize"
+                className="rounded-2xl border border-line px-3 py-2 text-sm capitalize"
                 onClick={() => void demoLogin(role)}
               >
                 {role === "staff" ? "staff (Kiana)" : role}

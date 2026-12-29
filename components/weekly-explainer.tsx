@@ -1,0 +1,107 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { DEFAULT_PROGRAM_SETTINGS } from "@/config/program";
+import {
+  calculateProgramFee,
+  calculateWeeklyFeeCollection,
+} from "@/lib/cost-sheet/calculate";
+import {
+  minimumWeeklyPayment,
+  weeksToCollectFee,
+} from "@/lib/cost-sheet/program-payment";
+import { formatUsd } from "@/lib/format";
+import { Disclaimer, fieldClass } from "@/components/ui";
+
+export function WeeklyExplainer() {
+  const [enrolledDebt, setEnrolledDebt] = useState(100000);
+  const minimum = minimumWeeklyPayment(enrolledDebt);
+  const [weeklyPayment, setWeeklyPayment] = useState(minimum);
+
+  const sheet = useMemo(() => {
+    const fee = calculateProgramFee(enrolledDebt, DEFAULT_PROGRAM_SETTINGS.programFeeRate);
+    const feeShare = calculateWeeklyFeeCollection(
+      weeklyPayment,
+      DEFAULT_PROGRAM_SETTINGS.weeklyFeeCollectionRate,
+    );
+    return {
+      fee,
+      feeShare,
+      remainder: Math.round((weeklyPayment - feeShare + Number.EPSILON) * 100) / 100,
+      minimum,
+      weeks: weeksToCollectFee(enrolledDebt, weeklyPayment),
+      belowMinimum: weeklyPayment < minimum,
+    };
+  }, [enrolledDebt, weeklyPayment, minimum]);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+      <div className="space-y-4">
+        <label className="block text-sm">
+          <span className="text-muted">Enrolled business debt</span>
+          <input
+            className={fieldClass}
+            type="number"
+            min={DEFAULT_PROGRAM_SETTINGS.minimumEnrolledDebt}
+            step={1000}
+            value={enrolledDebt}
+            onChange={(event) => {
+              const next = Number(event.target.value) || 0;
+              setEnrolledDebt(next);
+              setWeeklyPayment(minimumWeeklyPayment(next));
+            }}
+          />
+        </label>
+        <label className="block text-sm">
+          <span className="text-muted">Program weekly payment to illustrate</span>
+          <input
+            className={fieldClass}
+            type="number"
+            min={1}
+            step={1}
+            value={weeklyPayment}
+            onChange={(event) => setWeeklyPayment(Number(event.target.value) || 0)}
+          />
+        </label>
+        <p className="text-sm text-muted">
+          The default weekly figure is the configured floor of{" "}
+          {formatUsd(DEFAULT_PROGRAM_SETTINGS.minimumWeeklyPaymentPer100k)} per
+          $100,000 of enrolled debt. A lower payment needs a written admin
+          exception. This explainer uses the same fee math as the cost sheet.
+        </p>
+      </div>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl bg-cream p-4">
+          <dt className="text-xs tracking-wide text-muted uppercase">Program fee</dt>
+          <dd className="mt-1 text-2xl font-semibold text-ink">{formatUsd(sheet.fee)}</dd>
+          <p className="mt-1 text-xs text-muted">22% of enrolled debt</p>
+        </div>
+        <div className="rounded-2xl bg-cream p-4">
+          <dt className="text-xs tracking-wide text-muted uppercase">Weekly minimum</dt>
+          <dd className="mt-1 text-2xl font-semibold text-ink">{formatUsd(sheet.minimum)}</dd>
+        </div>
+        <div className="rounded-2xl bg-cream p-4">
+          <dt className="text-xs tracking-wide text-muted uppercase">Fee share of each cleared payment</dt>
+          <dd className="mt-1 text-2xl font-semibold text-ink">{formatUsd(sheet.feeShare)}</dd>
+          <p className="mt-1 text-xs text-muted">33% of the weekly payment</p>
+        </div>
+        <div className="rounded-2xl bg-cream p-4">
+          <dt className="text-xs tracking-wide text-muted uppercase">Remainder after the fee share</dt>
+          <dd className="mt-1 text-2xl font-semibold text-ink">{formatUsd(sheet.remainder)}</dd>
+        </div>
+        <div className="rounded-2xl bg-cream p-4 sm:col-span-2">
+          <dt className="text-xs tracking-wide text-muted uppercase">Illustrative weeks to collect the program fee</dt>
+          <dd className="mt-1 text-2xl font-semibold text-ink">{sheet.weeks ?? "n/a"}</dd>
+          {sheet.belowMinimum ? (
+            <p className="mt-2 text-sm text-danger">
+              This weekly amount is below the configured minimum.
+            </p>
+          ) : null}
+        </div>
+        <div className="sm:col-span-2">
+          <Disclaimer />
+        </div>
+      </dl>
+    </div>
+  );
+}

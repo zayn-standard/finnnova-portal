@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { formatPercent, formatUsd } from "@/lib/format";
+import { PortalShell } from "@/components/portal-shell";
+import { ISO_NAV } from "@/lib/portal-nav";
 
 export const metadata = { title: "ISO commissions" };
 
@@ -20,24 +22,23 @@ export default async function IsoCommissionsPage() {
     .reduce((sum, payout) => sum + payout.amount, 0);
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <p className="text-sm tracking-[0.18em] text-gold uppercase">ISO commissions</p>
-      <h1 className="mt-2 font-serif text-4xl text-navy">Earned, pending, and paid</h1>
+    <PortalShell eyebrow="ISO commissions" title="Earned, pending, and paid" nav={ISO_NAV}>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        <div className="rounded-sm border border-line bg-card p-4">
+        <div className="rounded-2xl border border-line bg-card p-4">
           <p className="text-xs text-muted uppercase">Earned</p>
           <p className="mt-1 text-2xl text-navy">{formatUsd(earned)}</p>
         </div>
-        <div className="rounded-sm border border-line bg-card p-4">
+        <div className="rounded-2xl border border-line bg-card p-4">
           <p className="text-xs text-muted uppercase">Pending payout</p>
           <p className="mt-1 text-2xl text-navy">{formatUsd(Math.max(0, earned - paid))}</p>
         </div>
-        <div className="rounded-sm border border-line bg-card p-4">
+        <div className="rounded-2xl border border-line bg-card p-4">
           <p className="text-xs text-muted uppercase">Paid</p>
           <p className="mt-1 text-2xl text-navy">{formatUsd(paid)}</p>
         </div>
       </div>
-      <table className="mt-8 w-full text-left text-sm">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[36rem] text-left text-sm">
         <thead>
           <tr className="text-muted">
             <th className="py-2">Date</th>
@@ -59,6 +60,7 @@ export default async function IsoCommissionsPage() {
           ))}
         </tbody>
       </table>
-    </main>
+      </div>
+    </PortalShell>
   );
 }

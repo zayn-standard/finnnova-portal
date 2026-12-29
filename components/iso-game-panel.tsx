@@ -120,12 +120,12 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
 
   return (
     <section className="mt-6 space-y-4">
-      <div className="rounded-sm border border-line bg-card p-5">
+      <div className="rounded-2xl border border-line bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm text-muted">Level badge</p>
             <motion.p
-              className="mt-1 inline-flex rounded-sm bg-navy px-3 py-1 font-serif text-2xl text-gold"
+              className="mt-1 inline-flex rounded-full bg-emerald px-3 py-1 text-2xl font-semibold text-white"
               animate={reduced ? undefined : { boxShadow: ["0 0 0 rgba(184,149,106,0)", "0 0 18px rgba(184,149,106,0.8)", "0 0 0 rgba(184,149,106,0)"] }}
               transition={{ duration: 1.6, repeat: Infinity }}
             >
@@ -146,7 +146,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
         </div>
         <p className="mt-4 text-sm text-navy">{game.progressLabel}</p>
         <div
-          className="mt-2 h-3 overflow-hidden rounded-sm bg-cream"
+          className="mt-2 h-3 overflow-hidden rounded-2xl bg-cream"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={progressMax}
@@ -154,7 +154,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
           aria-label={game.progressLabel}
         >
           <motion.div
-            className="h-full bg-gold"
+            className="h-full bg-emerald"
             initial={{ width: reduced ? `${progressPct}%` : 0 }}
             animate={{ width: `${progressPct}%` }}
             transition={{ duration: reduced ? 0 : 0.8 }}
@@ -180,7 +180,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
 
       <div className="grid gap-3 md:grid-cols-3">
         {game.teasers.map((teaser) => (
-          <article key={teaser.code} className="rounded-sm border border-line bg-card p-4">
+          <article key={teaser.code} className="rounded-2xl border border-line bg-card p-4">
             <p className="text-xs uppercase text-muted">Next milestone</p>
             <p className="mt-1 font-medium text-navy">{teaser.name}</p>
             <p className="text-sm text-muted">{teaser.remainingLabel}</p>
@@ -189,12 +189,12 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
       </div>
 
       <div>
-        <h2 className="font-serif text-2xl text-navy">Badges</h2>
+        <h2 className="font-semibold text-2xl text-navy">Badges</h2>
         <ul className="mt-3 grid gap-3 md:grid-cols-2">
           {game.badges.map((badge, index) => (
             <motion.li
               key={badge.code}
-              className={`rounded-sm border p-4 ${badge.awarded ? "border-gold bg-card" : "border-line bg-cream"}`}
+              className={`rounded-2xl border p-4 ${badge.awarded ? "border-emerald bg-card" : "border-line bg-cream"}`}
               initial={reduced ? false : { rotateY: 80, opacity: 0 }}
               animate={{ rotateY: 0, opacity: 1 }}
               transition={{ delay: reduced ? 0 : index * 0.04, duration: 0.35 }}
@@ -206,20 +206,20 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
         </ul>
       </div>
 
-      <div className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Milestone wheel</h2>
+      <div className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Milestone wheel</h2>
         <p className="mt-2 text-sm text-muted">
           The wheel only reveals an admin perk. It never pays cash or changes commission.
         </p>
         <motion.div
-          className="mx-auto mt-4 flex h-28 w-28 items-center justify-center rounded-full border-4 border-gold bg-navy text-center text-sm text-white"
+          className="mx-auto mt-4 flex h-28 w-28 items-center justify-center rounded-full border-4 border-emerald bg-navy-deep text-center text-sm text-white"
           animate={spinning && !reduced ? { rotate: 720 } : { rotate: 0 }}
           transition={{ duration: 1.3 }}
         >
           {wheelResult ?? game.wheel.milestoneName}
         </motion.div>
         {game.wheel.available ? (
-          <button className="mt-4 rounded-sm bg-navy px-3 py-2 text-sm text-white" type="button" onClick={() => void spin()}>
+          <button className="mt-4 rounded-full bg-emerald px-3 py-2 text-sm text-white" type="button" onClick={() => void spin()}>
             Spin the wheel
           </button>
         ) : (
@@ -234,8 +234,8 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
         <Leaderboard title="All time" rows={game.leaderboardAllTime} />
       </div>
 
-      <div className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Challenges</h2>
+      <div className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Challenges</h2>
         <ul className="mt-3 space-y-3 text-sm">
           {game.challenges.map((challenge) => (
             <li key={challenge.id}>
@@ -249,8 +249,8 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
         </ul>
       </div>
 
-      <div className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Notifications</h2>
+      <div className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Notifications</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {game.notifications.length === 0 ? <li>No notifications yet.</li> : null}
           {game.notifications.map((note) => (
@@ -264,7 +264,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
       <AnimatePresence>
         {toast ? (
           <motion.div
-            className="fixed bottom-6 right-6 rounded-sm bg-navy px-4 py-3 text-sm text-white shadow-lg"
+            className="fixed bottom-6 right-6 rounded-full bg-emerald px-4 py-3 text-sm text-white shadow-lg"
             initial={reduced ? false : { y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -287,7 +287,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
                 {["7", "★", "7"].map((reel, index) => (
                   <motion.span
                     key={reel + index}
-                    className="inline-flex h-16 w-14 items-center justify-center rounded-sm bg-white text-navy"
+                    className="inline-flex h-16 w-14 items-center justify-center rounded-xl bg-white text-[#0b1f33]"
                     animate={reduced ? undefined : { y: [0, -12, 0] }}
                     transition={{ duration: 0.35, repeat: 4, delay: index * 0.08 }}
                   >
@@ -299,7 +299,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
                 {coins.map((coin) => (
                   <motion.span
                     key={coin}
-                    className="absolute left-1/2 text-gold"
+                    className="absolute left-1/2 text-emerald-bright"
                     initial={{ y: 0, x: 0, opacity: 1 }}
                     animate={{ y: 80, x: (coin - 9) * 12, opacity: 0 }}
                     transition={{ duration: 0.9 }}
@@ -308,9 +308,9 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
                   </motion.span>
                 ))}
               </div>
-              <p className="mt-4 font-serif text-4xl text-gold">{game.pendingLevelUp.levelName}</p>
+              <p className="mt-4 text-4xl font-semibold text-emerald-bright">{game.pendingLevelUp.levelName}</p>
               <p className="mt-2">{game.pendingLevelUp.body}</p>
-              <button className="mt-6 rounded-sm bg-gold px-4 py-2 text-navy" type="button" onClick={() => void dismissJackpot()}>
+              <button className="mt-6 rounded-full bg-emerald px-4 py-2 text-white" type="button" onClick={() => void dismissJackpot()}>
                 Continue
               </button>
             </div>
@@ -329,8 +329,8 @@ function Leaderboard({
   rows: Array<{ displayName: string; enrolledDebt: number; activeEnrollments: number }>;
 }) {
   return (
-    <div className="rounded-sm border border-line bg-card p-5">
-      <h2 className="font-serif text-2xl text-navy">{title}</h2>
+    <div className="rounded-2xl border border-line bg-card p-5">
+      <h2 className="font-semibold text-2xl text-navy">{title}</h2>
       <p className="mt-1 text-xs text-muted">ISO display names only. No merchant data.</p>
       <ol className="mt-3 space-y-2 text-sm">
         {rows.map((row, index) => (

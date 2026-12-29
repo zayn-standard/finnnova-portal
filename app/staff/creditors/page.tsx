@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { CreditorImportForm } from "@/components/phase3-forms";
+import { PortalShell } from "@/components/portal-shell";
+import { STAFF_NAV } from "@/lib/portal-nav";
 
 export const metadata = { title: "Creditor desk" };
 
@@ -12,19 +14,16 @@ export default async function CreditorDeskPage() {
   }
   const store = await getPhase2Store();
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <p className="text-sm tracking-[0.18em] text-gold uppercase">Creditor desk</p>
-      <h1 className="mt-2 font-serif text-4xl text-navy">Funders and outreach</h1>
-      <p className="mt-3 text-muted">
-        The 45-funder directory is not seeded yet. Use the import path in
-        `creditor_directory_imports` when that list is ready. Outreach unlocks
-        after Zoom onboarding completions: e-sign, Reliant, Citadel, and
-        outstanding documents.
-      </p>
+    <PortalShell
+      eyebrow="Creditor desk"
+      title="Funders and outreach"
+      description="The 45-funder directory is not seeded yet. Use the import path in creditor_directory_imports when that list is ready. Outreach unlocks after Zoom onboarding completions: e-sign, Reliant, Citadel, and outstanding documents."
+      nav={STAFF_NAV}
+    >
       {session.role === "admin" ? <CreditorImportForm /> : null}
       <ul className="mt-8 space-y-3">
         {store.creditors.map((creditor) => (
-          <li key={creditor.id} className="rounded-sm border border-line bg-card p-4">
+          <li key={creditor.id} className="rounded-2xl border border-line bg-card p-4">
             <p>{creditor.legalName}</p>
             <ul className="mt-2 space-y-1 text-sm text-muted">
               {creditor.contacts.map((contact) => (
@@ -39,13 +38,13 @@ export default async function CreditorDeskPage() {
         ))}
       </ul>
       <section className="mt-8">
-        <h2 className="font-serif text-2xl text-navy">Logged outreach</h2>
+        <h2 className="font-semibold text-2xl text-navy">Logged outreach</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {store.outreach.map((item) => (
             <li key={item.id}>{item.notes}</li>
           ))}
         </ul>
       </section>
-    </main>
+    </PortalShell>
   );
 }

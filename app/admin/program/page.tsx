@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { ProgramSettingsForm, StateRuleForm } from "@/components/admin-program-forms";
 import { getPortalSession } from "@/lib/auth/session";
 import { loadStateProgramRules, loadWireStepPosition } from "@/lib/data/config";
+import { PortalShell } from "@/components/portal-shell";
+import { ADMIN_NAV } from "@/lib/portal-nav";
 
 export const metadata = { title: "Program settings" };
 
@@ -15,18 +17,15 @@ export default async function AdminProgramPage() {
     loadWireStepPosition(),
   ]);
   return (
-    <main className="mx-auto max-w-4xl space-y-8 px-6 py-12">
-      <div>
-        <h1 className="font-serif text-4xl text-navy">Program settings</h1>
-        <p className="mt-3 text-muted">
-          ISO level-up thresholds, training gate, grace hold, wire position, and
-          per-state program rules live in the database. WA, NJ, and PA stay
-          hard-blocked until compliance confirms state rules.
-        </p>
-        <p className="mt-2 text-sm text-muted">Current wire position: {wirePosition}</p>
-      </div>
-      <section className="rounded-sm border border-line bg-card p-5">
-        <h2 className="font-serif text-2xl text-navy">Tiers and enrollment sequence</h2>
+    <PortalShell
+      eyebrow="Admin"
+      title="Program settings"
+      description="ISO level-up thresholds, training gate, grace hold, wire position, and per-state program rules live in the database. WA, NJ, and PA stay hard-blocked until compliance confirms state rules."
+      nav={ADMIN_NAV}
+    >
+      <p className="text-sm text-muted">Current wire position: {wirePosition}</p>
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="font-semibold text-2xl text-navy">Tiers and enrollment sequence</h2>
         <p className="mt-2 text-sm text-danger">
           Collecting a wire before signed agreements needs compliance and attorney
           review under advance-fee rules. The default keeps the wire after e-sign.
@@ -34,9 +33,9 @@ export default async function AdminProgramPage() {
         <ProgramSettingsForm />
       </section>
       <section className="space-y-4">
-        <h2 className="font-serif text-2xl text-navy">State program rules</h2>
+        <h2 className="font-semibold text-2xl text-navy">State program rules</h2>
         {rules.map((rule) => (
-          <article key={rule.stateCode} className="rounded-sm border border-line bg-card p-5">
+          <article key={rule.stateCode} className="rounded-2xl border border-line bg-card p-5">
             <p className="font-medium text-navy">
               {rule.stateCode} · {rule.allowed ? "allowed" : "blocked"}
             </p>
@@ -45,6 +44,6 @@ export default async function AdminProgramPage() {
           </article>
         ))}
       </section>
-    </main>
+    </PortalShell>
   );
 }

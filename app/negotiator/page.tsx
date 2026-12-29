@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { formatUsd } from "@/lib/format";
+import { PortalShell } from "@/components/portal-shell";
+import { EmptyState } from "@/components/ui";
+import { NEGOTIATOR_NAV } from "@/lib/portal-nav";
 
 export const metadata = { title: "Negotiator desk" };
 
@@ -25,18 +28,20 @@ export default async function NegotiatorDeskPage() {
   });
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <p className="text-sm tracking-[0.18em] text-gold uppercase">Negotiator</p>
-      <h1 className="mt-2 font-serif text-4xl text-navy">Assigned files</h1>
-      <p className="mt-3 text-muted">
-        Only assigned debts in negotiation. No ISO commissions, IDs, or full bank numbers.
-      </p>
-      <ul className="mt-8 space-y-3">
+    <PortalShell
+      eyebrow="Negotiator"
+      title="Assigned files"
+      description="Only assigned debts in negotiation. No ISO commissions, IDs, or full bank numbers."
+      nav={NEGOTIATOR_NAV}
+    >
+      <ul className="space-y-3">
         {files.length === 0 ? (
-          <li className="text-sm text-muted">No assigned files are in negotiation.</li>
+          <li>
+            <EmptyState title="No assigned files in negotiation" body="Files appear here after outreach unlocks and a debt is assigned." />
+          </li>
         ) : null}
         {files.map((merchant) => (
-          <li key={merchant.id} className="rounded-sm border border-line bg-card p-4">
+          <li key={merchant.id} className="rounded-2xl border border-line bg-card p-4">
             <Link href={`/negotiator/files/${merchant.id}`} className="font-medium text-navy underline">
               {merchant.legalName}
             </Link>
@@ -46,11 +51,6 @@ export default async function NegotiatorDeskPage() {
           </li>
         ))}
       </ul>
-      <p className="mt-6 text-sm">
-        <Link href="/negotiator/creditors" className="text-navy underline">
-          Creditor directory
-        </Link>
-      </p>
-    </main>
+    </PortalShell>
   );
 }

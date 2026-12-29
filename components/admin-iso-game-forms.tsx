@@ -37,7 +37,7 @@ export function AwardBadgeForm({
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm">
       <label>
         ISO
-        <select className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="isoId" required defaultValue="">
+        <select className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="isoId" required defaultValue="">
           <option value="" disabled>Choose an ISO</option>
           {isos.map((iso) => (
             <option key={iso.id} value={iso.id}>{iso.displayName}</option>
@@ -46,7 +46,7 @@ export function AwardBadgeForm({
       </label>
       <label>
         Badge
-        <select className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="badgeCode" required defaultValue="">
+        <select className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="badgeCode" required defaultValue="">
           <option value="" disabled>Choose a badge</option>
           {badges.map((badge) => (
             <option key={badge.code} value={badge.code}>{badge.name}</option>
@@ -55,9 +55,9 @@ export function AwardBadgeForm({
       </label>
       <label>
         Reason
-        <textarea className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="reason" required />
+        <textarea className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="reason" required />
       </label>
-      <button className="rounded-sm bg-navy px-3 py-2 text-white" type="submit">Award badge</button>
+      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">Award badge</button>
       {message ? <p className="text-muted">{message}</p> : null}
     </form>
   );
@@ -84,11 +84,11 @@ export function ChallengeForm() {
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm">
       <label>
         Title
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="title" required />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="title" required />
       </label>
       <label>
         Metric
-        <select className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="metric" defaultValue="active_enrollments">
+        <select className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="metric" defaultValue="active_enrollments">
           <option value="active_enrollments">Active enrollments</option>
           <option value="enrolled_debt">Enrolled debt</option>
           <option value="submissions">Submissions</option>
@@ -96,17 +96,17 @@ export function ChallengeForm() {
       </label>
       <label>
         Target
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="target" type="number" min="1" required />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="target" type="number" min="1" required />
       </label>
       <label>
         Text reward
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="rewardText" required />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="rewardText" required />
       </label>
       <label>
         Ends
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="endsAt" type="date" required />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="endsAt" type="date" required />
       </label>
-      <button className="rounded-sm bg-navy px-3 py-2 text-white" type="submit">Create challenge</button>
+      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">Create challenge</button>
       {message ? <p className="text-muted">{message}</p> : null}
     </form>
   );
@@ -143,17 +143,17 @@ export function LevelEditForm({
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm md:grid-cols-4">
       <label>
         Name
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="displayName" defaultValue={displayName} required />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="displayName" defaultValue={displayName} required />
       </label>
       <label>
         Rate %
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="commissionRate" type="number" step="0.1" defaultValue={Math.round(commissionRate * 1000) / 10} required />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="commissionRate" type="number" step="0.1" defaultValue={Math.round(commissionRate * 1000) / 10} required />
       </label>
       <label>
         Active threshold
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="threshold" type="number" defaultValue={threshold ?? ""} />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="threshold" type="number" defaultValue={threshold ?? ""} />
       </label>
-      <button className="self-end rounded-sm bg-navy px-3 py-2 text-white" type="submit">Save {displayName}</button>
+      <button className="self-end rounded-full bg-emerald px-3 py-2 text-white" type="submit">Save {displayName}</button>
       {message ? <p className="text-muted md:col-span-4">{message}</p> : null}
     </form>
   );
@@ -178,13 +178,13 @@ export function PerkEditForm({ code, name, description }: { code: string; name: 
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm">
       <label>
         Perk name
-        <input className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="name" defaultValue={name} required />
+        <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="name" defaultValue={name} required />
       </label>
       <label>
         Description
-        <textarea className="mt-1 w-full rounded-sm border border-line px-3 py-2" name="description" defaultValue={description} required />
+        <textarea className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="description" defaultValue={description} required />
       </label>
-      <button className="rounded-sm bg-navy px-3 py-2 text-white" type="submit">Save perk</button>
+      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">Save perk</button>
       {message ? <p className="text-muted">{message}</p> : null}
     </form>
   );

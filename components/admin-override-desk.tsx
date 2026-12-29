@@ -54,7 +54,7 @@ export function AdminOverrideDesk({
         <button
           type="button"
           onClick={() => void startDemoAdmin()}
-          className="rounded-sm bg-navy px-4 py-2 text-sm text-white"
+          className="rounded-full bg-emerald px-4 py-2 text-sm text-white"
         >
           Start local demo admin session
         </button>
@@ -64,8 +64,8 @@ export function AdminOverrideDesk({
         <p className="text-muted">No declined files are on record.</p>
       ) : (
         files.map((file) => (
-          <article key={file.id} className="rounded-sm border border-line bg-card p-5">
-            <h2 className="font-serif text-xl text-navy">{file.merchantLabel}</h2>
+          <article key={file.id} className="rounded-2xl border border-line bg-card p-5">
+            <h2 className="font-semibold text-xl text-navy">{file.merchantLabel}</h2>
             <p className="mt-1 text-sm text-muted">
               Decline reasons: {file.declineReasons.join(", ") || "unspecified"}
             </p>
@@ -78,7 +78,7 @@ export function AdminOverrideDesk({
                 <label className="block text-sm">
                   <span className="mb-1 block text-muted">Written override reason</span>
                   <textarea
-                    className="min-h-24 w-full rounded-sm border border-line px-3 py-2"
+                    className="min-h-24 w-full rounded-2xl border border-line px-3 py-2"
                     value={reasonById[file.id] ?? ""}
                     onChange={(event) =>
                       setReasonById((current) => ({
@@ -92,7 +92,7 @@ export function AdminOverrideDesk({
                   type="button"
                   disabled={!sessionReady}
                   onClick={() => void submitOverride(file.id)}
-                  className="rounded-sm bg-navy px-4 py-2 text-sm text-white disabled:opacity-50"
+                  className="rounded-full bg-emerald px-4 py-2 text-sm text-white disabled:opacity-50"
                 >
                   Record admin override
                 </button>

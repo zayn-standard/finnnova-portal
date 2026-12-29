@@ -1,0 +1,27 @@
+export const ISO_NAV = [
+  { href: "/iso/dashboard", label: "Dashboard" },
+  { href: "/iso/commissions", label: "Commissions" },
+  { href: "/iso/statements", label: "Statements" },
+  { href: "/iso/resources", label: "Resources" },
+  { href: "/iso/files", label: "Files" },
+  { href: "/iso/leaderboard", label: "Leaderboard" },
+];
+
+export const STAFF_NAV = [
+  { href: "/staff", label: "Merchants" },
+  { href: "/staff/creditors", label: "Creditor desk" },
+];
+
+export const ADMIN_NAV = [
+  { href: "/staff", label: "Merchants" },
+  { href: "/admin/commissions", label: "Commissions" },
+  { href: "/admin/overrides", label: "Overrides" },
+  { href: "/admin/isos", label: "ISO rates" },
+  { href: "/admin/iso-game", label: "ISO game" },
+  { href: "/admin/program", label: "Program settings" },
+];
+
+export const NEGOTIATOR_NAV = [
+  { href: "/negotiator", label: "Assigned files" },
+  { href: "/negotiator/creditors", label: "Creditor directory" },
+];

@@ -1,98 +1,159 @@
-import Link from "next/link";
+import { FadeIn } from "@/components/fade-in";
+import { ButtonLink, Card, Disclaimer, Eyebrow } from "@/components/ui";
+import { McaSelfCheck } from "@/components/mca-self-check";
+import { WeeklyExplainer } from "@/components/weekly-explainer";
+import { EDUCATION, FAQS, PROBLEM_CARDS, PROGRAM_STEPS } from "@/lib/marketing/copy";
 
 export default function HomePage() {
   return (
     <main>
-      <section className="bg-navy text-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-[1.3fr_0.7fr] md:items-center">
-          <div>
-            <p className="text-sm tracking-[0.22em] text-gold-soft uppercase">
-              FinNova LLC d/b/a Finnova Relief
-            </p>
-            <h1 className="mt-4 max-w-2xl font-serif text-4xl leading-tight md:text-5xl">
-              A single portal for merchant onboarding, ISO partners, and staff
-              operations.
+      {/* DRAFT marketing copy pending compliance review. */}
+      <section className="relative overflow-hidden bg-navy-deep text-white">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(20,150,122,0.28),transparent_42%)]" />
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-[1.15fr_0.85fr] md:px-6 md:py-24">
+          <FadeIn>
+            <Eyebrow tone="onDark">Business debt, explained clearly</Eyebrow>
+            <h1 className="mt-4 max-w-3xl text-4xl leading-tight font-semibold tracking-tight md:text-6xl">
+              Daily and weekly MCA debits can choke the cash your business just earned.
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-white/80">
-              FinNova is a Florida business debt settlement company. Merchants
-              start with a qualification review. ISO partners refer merchants
-              through a unique link. Staff keep the file, the disclosures, and
-              the audit trail in one place.
+            <p className="mt-5 max-w-xl text-lg text-white/75">
+              Stacked advances often pull from the same deposits. FinNova Relief
+              helps owners see the problem in plain English, then review whether a
+              structured settlement program is a fit. Results vary. This is not a loan.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/qualify"
-                className="rounded-sm bg-gold px-5 py-3 text-sm font-semibold text-navy-deep hover:bg-gold-soft"
-              >
-                Start merchant qualification
-              </Link>
-              <Link
-                href="/iso"
-                className="rounded-sm border border-white/30 px-5 py-3 text-sm text-white hover:bg-white/5"
-              >
-                ISO partner information
-              </Link>
+              <ButtonLink href="/qualify">See if the file qualifies</ButtonLink>
+              <ButtonLink href="/learn" variant="secondary">
+                Understand the MCA problem
+              </ButtonLink>
             </div>
-          </div>
-          <aside className="rounded-sm border border-white/10 bg-white/5 p-6">
-            <p className="text-sm tracking-wide text-gold-soft uppercase">
-              Portal
+            <p className="mt-6 text-sm text-white/60">
+              For businesses with $50,000+ in eligible business debt. Not available in WA, NJ, or PA.
             </p>
-            <ul className="mt-4 space-y-3 text-sm text-white/85">
-              <li>Public qualification with related entities, bank-statement addresses, and unsecured debts</li>
-              <li>Enrollment tracker from sales close through weekly draw</li>
-              <li>Staff upkeep for weekly payments, debts, tasks, and files</li>
-              <li>ISO commissions based on FinNova fees actually collected</li>
+          </FadeIn>
+          <FadeIn delay={0.08}>
+          <aside className="glass rounded-[1.5rem] p-6 text-ink">
+            <p className="text-xs font-semibold tracking-[0.18em] text-[#0f7a62] uppercase">
+              What owners usually feel first
+            </p>
+            <ul className="mt-4 space-y-4 text-sm">
+              <li>Debits land before the day’s deposits can be used.</li>
+              <li>A newer advance is covering an older one.</li>
+              <li>A UCC lien, demand letter, or lawsuit has entered the picture.</li>
+              <li>The books show sales, but the account still runs thin.</li>
             </ul>
           </aside>
+          </FadeIn>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-6 px-6 py-16 md:grid-cols-3">
-        {[
-          {
-            title: "Merchants",
-            body: "Enter business, owner, entity, banking, and debt information. If the file qualifies, review the program fee and weekly split before later disclosure and signing steps.",
-          },
-          {
-            title: "ISO partners",
-            body: "Each ISO receives a unique referral URL. The link tags referred merchants to that ISO and remains inactive until the agreement, W-9, and ACH information are marked on file.",
-          },
-          {
-            title: "Staff",
-            body: "Staff complete enrollment on a merchant's behalf, keep the weekly ledger, and work the creditor desk after Zoom onboarding completions.",
-          },
-        ].map((card) => (
-          <article key={card.title} className="rounded-sm border border-line bg-card p-6">
-            <h2 className="font-serif text-2xl text-navy">{card.title}</h2>
-            <p className="mt-3 text-muted">{card.body}</p>
-          </article>
+      <section className="mx-auto grid max-w-6xl gap-4 px-4 py-16 md:grid-cols-2 md:px-6 lg:grid-cols-4">
+        {PROBLEM_CARDS.map((card) => (
+          <Card key={card.title}>
+            <h2 className="text-lg font-semibold text-ink">{card.title}</h2>
+            <p className="mt-2 text-sm text-muted">{card.body}</p>
+          </Card>
         ))}
       </section>
 
-      <section className="border-y border-line bg-card">
-        <div className="mx-auto max-w-6xl px-6 py-16">
-          <h2 className="font-serif text-3xl text-navy">How onboarding will run</h2>
-          <ol className="mt-8 grid gap-4 md:grid-cols-4">
-            {[
-              "Qualification form",
-              "Plan and cost sheet",
-              "Disclosures, verbal yes, and signer check",
-              "Zoom onboarding, e-sign, and weekly draw",
-            ].map((step, index) => (
-              <li key={step} className="rounded-sm bg-cream p-4">
-                <span className="text-xs tracking-wide text-gold uppercase">
-                  Step {index + 1}
-                </span>
-                <p className="mt-2 font-medium text-navy">{step}</p>
-              </li>
+      <section className="mx-auto max-w-6xl px-4 pb-16 md:px-6">
+        <McaSelfCheck />
+      </section>
+
+      <section className="border-y border-line bg-card/70">
+        <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
+          <Eyebrow>Subject-matter briefing</Eyebrow>
+          <h2 className="mt-3 max-w-2xl text-3xl font-semibold">How MCAs, stacking, and collection pressure actually work</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            {EDUCATION.map((item) => (
+              <Card key={item.title}>
+                <h3 className="text-lg font-semibold">{item.title}</h3>
+                <p className="mt-2 text-sm text-muted">{item.body}</p>
+              </Card>
             ))}
-          </ol>
-          <p className="mt-6 text-sm text-muted">
-            Each enrollment step unlocks only after the previous one. Staff can
-            complete steps on a merchant&apos;s behalf. Enrollment becomes active
-            only after every step and Reliant confirmation.
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-16 md:px-6">
+        <Eyebrow>Program path</Eyebrow>
+        <h2 className="mt-3 text-3xl font-semibold">How the program works</h2>
+        <ol className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+          {PROGRAM_STEPS.map((step, index) => (
+            <li key={step.title} className="rounded-[1.15rem] border border-line bg-card p-5">
+              <span className="text-xs font-semibold tracking-wide text-emerald uppercase">
+                Step {index + 1}
+              </span>
+              <p className="mt-2 font-semibold">{step.title}</p>
+              <p className="mt-2 text-sm text-muted">{step.body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="border-y border-line bg-card/70">
+        <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
+          <Eyebrow>Program math</Eyebrow>
+          <h2 className="mt-3 text-3xl font-semibold">See what the weekly payment is made of</h2>
+          <p className="mt-3 max-w-2xl text-muted">
+            This explainer uses the live program settings: a 22% fee on enrolled
+            debt, collected at 33% of each cleared weekly payment, and the current
+            weekly minimum. It does not estimate savings or a settlement result.
           </p>
+          <div className="mt-8">
+            <WeeklyExplainer />
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-6xl gap-6 px-4 py-16 md:grid-cols-2 md:px-6">
+        <Card>
+          <Eyebrow>Who it is for</Eyebrow>
+          <h2 className="mt-3 text-2xl font-semibold">Built for operating businesses with material unsecured debt</h2>
+          <ul className="mt-4 space-y-2 text-sm text-muted">
+            <li>At least $50,000 in eligible business debt</li>
+            <li>Owners who need the debit picture explained before any enrollment step</li>
+            <li>Not available in Washington, New Jersey, or Pennsylvania</li>
+          </ul>
+        </Card>
+        <Card>
+          <Eyebrow>ISO partners</Eyebrow>
+          <h2 className="mt-3 text-2xl font-semibold">Refer a merchant. Public rate advertised at 15%.</h2>
+          <p className="mt-3 text-sm text-muted">
+            ISO partners receive a unique referral link. Commission is based on
+            FinNova fees actually collected. Level-ups are described on the partner page.
+          </p>
+          <div className="mt-5">
+            <ButtonLink href="/iso" variant="light">View the partner program</ButtonLink>
+          </div>
+        </Card>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-16 md:px-6">
+        <Eyebrow>FAQ</Eyebrow>
+        <h2 className="mt-3 text-3xl font-semibold">Questions owners ask first</h2>
+        <div className="mt-8 space-y-3">
+          {FAQS.map((item) => (
+            <Card key={item.q}>
+              <h3 className="font-semibold">{item.q}</h3>
+              <p className="mt-2 text-sm text-muted">{item.a}</p>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-navy-deep text-white">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 md:flex-row md:items-center md:justify-between md:px-6">
+          <div>
+            <h2 className="text-3xl font-semibold">Start with a qualification review</h2>
+            <p className="mt-3 max-w-xl text-white/70">
+              Qualification is a hard gate. It is not an offer to settle any debt.
+            </p>
+            <div className="mt-4">
+              <Disclaimer compact tone="onDark" />
+            </div>
+          </div>
+          <ButtonLink href="/qualify">Start merchant qualification</ButtonLink>
         </div>
       </section>
     </main>

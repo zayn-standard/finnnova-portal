@@ -17,15 +17,16 @@ export default async function QualifyPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <p className="text-sm tracking-[0.18em] text-gold uppercase">Merchant intake</p>
-      <h1 className="mt-2 font-serif text-4xl text-navy">Qualification form</h1>
+    <main className="mx-auto max-w-4xl px-4 py-12 md:px-6">
+      <p className="text-xs font-semibold tracking-[0.18em] text-emerald uppercase">Merchant intake</p>
+      <h1 className="mt-2 text-4xl font-semibold tracking-tight text-ink">Tell us about the debt picture</h1>
       <p className="mt-3 max-w-2xl text-muted">
-        Provide business, entity, owner, bank-statement, and unsecured debt
+        Share the business, ownership, bank-statement, and unsecured debt
         information. Qualification is a hard gate. A declined file cannot proceed
-        and cannot be resubmitted to get around the decision.
+        and cannot be resubmitted to get around the decision. This review is not
+        an offer to settle any debt.
       </p>
-      <div className="mt-8">
+      <div className="mt-8 rounded-[1.4rem] border border-line bg-card p-5 shadow-[var(--shadow)] md:p-8">
         <QualificationForm
           referralCode={referralCode}
           referralActive={referralActive}

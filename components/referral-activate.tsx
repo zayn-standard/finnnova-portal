@@ -41,8 +41,8 @@ export function ReferralActivate({ code }: { code: string }) {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
-      <div className="rounded-sm border border-line bg-card p-8">
-        <h1 className="font-serif text-3xl text-navy">
+      <div className="rounded-2xl border border-line bg-card p-8">
+        <h1 className="font-semibold text-3xl text-navy">
           {blocked ? "Referral link unavailable" : "Referral link"}
         </h1>
         <p className="mt-4 text-muted">{message}</p>

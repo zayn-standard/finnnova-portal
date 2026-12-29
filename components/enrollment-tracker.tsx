@@ -55,13 +55,13 @@ export function EnrollmentTracker({
   return (
     <ol className="space-y-3">
       {wirePosition === "after_esign" ? (
-        <li className="rounded-sm border border-line bg-cream p-3 text-sm text-muted">
+        <li className="rounded-2xl border border-line bg-cream p-3 text-sm text-muted">
           Wire collection currently defaults to after e-sign. Collecting a wire on the
           closing call, before signed agreements, needs compliance and attorney review
           under advance-fee rules.
         </li>
       ) : (
-        <li className="rounded-sm border border-line bg-cream p-3 text-sm text-danger">
+        <li className="rounded-2xl border border-line bg-cream p-3 text-sm text-danger">
           Wire is configured on the closing call, before signed agreements. This needs
           compliance and attorney review under advance-fee rules.
         </li>
@@ -78,8 +78,8 @@ export function EnrollmentTracker({
           (!staffOnly || staff) &&
           (!merchantOnly || role === "merchant");
         return (
-          <li key={step} className="rounded-sm border border-line bg-card p-4">
-            <p className="text-xs tracking-wide text-gold uppercase">Step {index + 1}</p>
+          <li key={step} className="rounded-2xl border border-line bg-card p-4">
+            <p className="text-xs font-semibold tracking-wide text-emerald uppercase">Step {index + 1}</p>
             <p className="font-medium text-navy">{ENROLLMENT_STEP_LABELS[step]}</p>
             <p className="text-sm text-muted">
               {done
@@ -181,7 +181,7 @@ function StepForm({
       {step === "disclosures" ? (
         <div className="space-y-3">
           <p className="font-medium text-navy">{DRAFT_DISCLOSURE_TITLE}</p>
-          <pre className="whitespace-pre-wrap rounded-sm bg-cream p-3 text-xs">{DRAFT_DISCLOSURE_BODY}</pre>
+          <pre className="whitespace-pre-wrap rounded-2xl bg-cream p-3 text-xs">{DRAFT_DISCLOSURE_BODY}</pre>
           <label className="flex items-start gap-2">
             <input type="checkbox" name="disclosureAccepted" required />
             <span>I have read this disclosure, including the 5-business-day cancellation window notice.</span>
@@ -191,10 +191,10 @@ function StepForm({
       {step === "verbal_yes" ? (
         <div className="grid gap-3">
           <p className="text-xs text-muted">{DRAFT_VERBAL_SCRIPT_BODY}</p>
-          <input className="rounded-sm border border-line px-3 py-2" name="zoomLink" placeholder="Zoom link" required />
+          <input className="rounded-2xl border border-line px-3 py-2" name="zoomLink" placeholder="Zoom link" required />
           <p className="text-xs text-muted">Upload a recording file name or store a provider recording ID.</p>
-          <input className="rounded-sm border border-line px-3 py-2" name="recordingFileName" placeholder="Recording file name" />
-          <input className="rounded-sm border border-line px-3 py-2" name="providerRecordingId" placeholder="Provider recording ID" />
+          <input className="rounded-2xl border border-line px-3 py-2" name="recordingFileName" placeholder="Recording file name" />
+          <input className="rounded-2xl border border-line px-3 py-2" name="providerRecordingId" placeholder="Provider recording ID" />
           <label className="flex items-start gap-2">
             <input type="checkbox" name="attestedScriptRead" required />
             <span>I attest that the versioned verbal-yes script was read.</span>
@@ -203,11 +203,11 @@ function StepForm({
       ) : null}
       {step === "signer_verification" ? (
         <div className="grid gap-3">
-          <input className="rounded-sm border border-line px-3 py-2" name="signerFullName" placeholder="Signer name" required />
-          <input className="rounded-sm border border-line px-3 py-2" name="signerTitle" placeholder="Title" required />
-          <input className="rounded-sm border border-line px-3 py-2" name="ownershipPercent" type="number" min="0" max="100" placeholder="Ownership %" required />
-          <input className="rounded-sm border border-line px-3 py-2" name="idFileName" placeholder="ID file name" required />
-          <textarea className="rounded-sm border border-line px-3 py-2" name="signerNotes" placeholder="Staff verification notes" />
+          <input className="rounded-2xl border border-line px-3 py-2" name="signerFullName" placeholder="Signer name" required />
+          <input className="rounded-2xl border border-line px-3 py-2" name="signerTitle" placeholder="Title" required />
+          <input className="rounded-2xl border border-line px-3 py-2" name="ownershipPercent" type="number" min="0" max="100" placeholder="Ownership %" required />
+          <input className="rounded-2xl border border-line px-3 py-2" name="idFileName" placeholder="ID file name" required />
+          <textarea className="rounded-2xl border border-line px-3 py-2" name="signerNotes" placeholder="Staff verification notes" />
         </div>
       ) : null}
       {step === "esign" ? (
@@ -223,7 +223,7 @@ function StepForm({
       ) : null}
       {step === "zoom_onboarding" ? (
         <div className="grid gap-3">
-          <select className="rounded-sm border border-line px-3 py-2" name="zoomHost" required defaultValue="">
+          <select className="rounded-2xl border border-line px-3 py-2" name="zoomHost" required defaultValue="">
             <option value="" disabled>
               Call host
             </option>
@@ -233,9 +233,9 @@ function StepForm({
               </option>
             ))}
           </select>
-          <input className="rounded-sm border border-line px-3 py-2" name="zoomScheduledAt" type="datetime-local" required />
-          <textarea className="rounded-sm border border-line px-3 py-2" name="zoomAgenda" placeholder="Agenda: agreements, Reliant, Citadel, outstanding documents" required />
-          <textarea className="rounded-sm border border-line px-3 py-2" name="zoomNotes" placeholder="Call notes" />
+          <input className="rounded-2xl border border-line px-3 py-2" name="zoomScheduledAt" type="datetime-local" required />
+          <textarea className="rounded-2xl border border-line px-3 py-2" name="zoomAgenda" placeholder="Agenda: agreements, Reliant, Citadel, outstanding documents" required />
+          <textarea className="rounded-2xl border border-line px-3 py-2" name="zoomNotes" placeholder="Call notes" />
           <label className="flex items-start gap-2">
             <input type="checkbox" name="zoomCompleted" required />
             <span>Mark the onboarding call complete.</span>
@@ -244,14 +244,14 @@ function StepForm({
       ) : null}
       {step === "wire" ? (
         <div className="grid gap-3">
-          <select className="rounded-sm border border-line px-3 py-2" name="wireStatus" defaultValue="expected">
+          <select className="rounded-2xl border border-line px-3 py-2" name="wireStatus" defaultValue="expected">
             <option value="expected">Expected</option>
             <option value="received">Received</option>
           </select>
-          <input className="rounded-sm border border-line px-3 py-2" name="wireAmount" type="number" min="1" step="0.01" placeholder="Amount" required />
-          <input className="rounded-sm border border-line px-3 py-2" name="wireDate" type="date" required />
-          <input className="rounded-sm border border-line px-3 py-2" name="wireReference" placeholder="Reference" required />
-          <input className="rounded-sm border border-line px-3 py-2" name="wirePurpose" placeholder="Purpose" required />
+          <input className="rounded-2xl border border-line px-3 py-2" name="wireAmount" type="number" min="1" step="0.01" placeholder="Amount" required />
+          <input className="rounded-2xl border border-line px-3 py-2" name="wireDate" type="date" required />
+          <input className="rounded-2xl border border-line px-3 py-2" name="wireReference" placeholder="Reference" required />
+          <input className="rounded-2xl border border-line px-3 py-2" name="wirePurpose" placeholder="Purpose" required />
         </div>
       ) : null}
       {step === "citadel_setup" ? (
@@ -268,15 +268,15 @@ function StepForm({
       ) : null}
       {step === "weekly_draw" ? (
         <div className="grid gap-3">
-          <input className="rounded-sm border border-line px-3 py-2" name="achDay" placeholder="ACH day" defaultValue="Monday" required />
-          <input className="rounded-sm border border-line px-3 py-2" name="weeklyAmount" type="number" min="1" placeholder="Weekly amount" required />
+          <input className="rounded-2xl border border-line px-3 py-2" name="achDay" placeholder="ACH day" defaultValue="Monday" required />
+          <input className="rounded-2xl border border-line px-3 py-2" name="weeklyAmount" type="number" min="1" placeholder="Weekly amount" required />
           <label className="flex items-start gap-2">
             <input type="checkbox" name="weeklyDrawConfirmed" required />
             <span>Weekly draw is set up.</span>
           </label>
         </div>
       ) : null}
-      <button className="rounded-sm bg-navy px-3 py-2 text-sm text-white" type="submit">
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">
         Complete step
       </button>
     </form>
