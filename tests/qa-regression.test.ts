@@ -3,7 +3,7 @@ import { canAccessDocument, validateDocumentUpload } from "@/lib/documents/acces
 import { evaluateIsoLevelUp } from "@/lib/iso/tiers";
 import { qualificationFormSchema } from "@/lib/validation/qualification";
 import type { PortalSession } from "@/lib/auth/session";
-import { listedAdminEmails } from "@/lib/auth/account-link";
+import { listedAdminEmails, listedStaffEmails } from "@/lib/auth/account-link";
 import { MockEsignProvider } from "@/lib/esign/provider";
 import { MockReliantClient } from "@/lib/reliant/client";
 import { outreachUnlocked } from "@/lib/settlements/approval";
@@ -69,6 +69,12 @@ describe("review regressions", () => {
   it("reads admin bootstrap emails from the environment", () => {
     vi.stubEnv("FINNOVA_ADMIN_EMAILS", " Owner@Example.com, other@example.com ");
     expect(listedAdminEmails()).toEqual(["owner@example.com", "other@example.com"]);
+  });
+
+  it("reads staff bootstrap emails and never downgrades a listed admin", () => {
+    vi.stubEnv("FINNOVA_ADMIN_EMAILS", "owner@example.com");
+    vi.stubEnv("FINNOVA_STAFF_EMAILS", " Ops@Example.com, owner@example.com ,");
+    expect(listedStaffEmails()).toEqual(["ops@example.com"]);
   });
 
   it("keeps mock e-sign and Reliant pending in production without credentials", async () => {

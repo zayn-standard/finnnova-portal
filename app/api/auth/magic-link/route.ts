@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/env";
-import { listedAdminEmails } from "@/lib/auth/account-link";
+import { listedAdminEmails, listedStaffEmails } from "@/lib/auth/account-link";
 import { isLoginDoor } from "@/lib/auth/login-doors";
 import { magicLinkFailure, magicLinkRedirectTo } from "@/lib/auth/magic-link";
 import { sendPortalEmail } from "@/lib/email/send";
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     const supabase = await createClient();
     const email = parsed.data.email.trim().toLowerCase();
     const door = isLoginDoor(parsed.data.as) ? parsed.data.as : null;
-    let shouldCreateUser = listedAdminEmails().includes(email);
+    let shouldCreateUser = listedAdminEmails().includes(email) || listedStaffEmails().includes(email);
     if (!shouldCreateUser) {
       try {
         const admin = createAdminClient();

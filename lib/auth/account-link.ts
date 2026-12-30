@@ -5,11 +5,25 @@ function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
-export function listedAdminEmails() {
-  return (process.env.FINNOVA_ADMIN_EMAILS ?? "")
+function listedEmails(raw: string | undefined) {
+  return (raw ?? "")
     .split(",")
     .map((value) => normalizeEmail(value))
     .filter(Boolean);
+}
+
+export function listedAdminEmails() {
+  return listedEmails(process.env.FINNOVA_ADMIN_EMAILS);
+}
+
+/**
+ * Back-office emails that receive the staff role on first verified login.
+ * An address on the admin list is never downgraded to staff.
+ */
+export function listedStaffEmails() {
+  return listedEmails(process.env.FINNOVA_STAFF_EMAILS).filter(
+    (email) => !listedAdminEmails().includes(email),
+  );
 }
 
 export async function syncPortalAccount(user: {
@@ -39,6 +53,20 @@ export async function syncPortalAccount(user: {
         actor_id: user.id,
         actor_role: "admin",
         action: "admin.bootstrap",
+        table_name: "profiles",
+        record_id: user.id,
+        metadata: { email, previousRole: profile.role },
+      });
+    }
+  }
+
+  if (listedStaffEmails().includes(email) && profile.role === "merchant") {
+    const { error } = await admin.from("profiles").update({ role: "staff" }).eq("id", user.id);
+    if (!error) {
+      await admin.from("audit_logs").insert({
+        actor_id: user.id,
+        actor_role: "staff",
+        action: "staff.bootstrap",
         table_name: "profiles",
         record_id: user.id,
         metadata: { email, previousRole: profile.role },
