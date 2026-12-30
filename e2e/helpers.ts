@@ -74,6 +74,40 @@ async function mailpitMessages(mailpit: string) {
   return body.messages ?? [];
 }
 
+export async function confirmIsoSignup(page: Page, email: string, password: string) {
+  await page.waitForURL(
+    (url) => url.pathname === "/iso/apply/check-email" || url.pathname === "/iso/onboarding/company",
+  );
+  if (page.url().includes("/iso/onboarding/company")) {
+    return;
+  }
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  const admin = adminClient();
+  const redirectTo = `${process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3010"}/auth/callback?next=/iso/onboarding/company`;
+  const generated = await admin.auth.admin.generateLink({
+    type: "signup",
+    email,
+    password,
+    options: { redirectTo },
+  });
+  let link = generated.data.properties?.action_link ?? null;
+  if (!link) {
+    const magic = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email,
+      options: { redirectTo },
+    });
+    link = magic.data.properties?.action_link ?? null;
+  }
+  if (!link) {
+    throw new Error(
+      `Confirmation link for ${email} was not generated: ${generated.error?.message ?? "unknown error"}`,
+    );
+  }
+  await page.goto(link);
+  await page.waitForURL("**/iso/onboarding/company", { timeout: 20_000 });
+}
+
 export async function loginWithMagicLink(page: Page, email: string) {
   const mailpit = process.env.MAILPIT_URL || "http://127.0.0.1:54324";
   const seen = new Set(

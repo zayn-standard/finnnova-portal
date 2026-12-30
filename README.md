@@ -10,10 +10,10 @@ The owner approves every merge and deploy. Do not push to `main` from automation
 - Public merchant qualification with strict gates: restricted states WA/NJ/PA and a $50,000 minimum
 - Decline lock and admin-only override with a written reason
 - Plan and cost sheet: 22% program fee, 33% weekly collection split, optional Citadel prices
-- ISO referral links that stay inactive until agreement, W-9, and ACH are on file
+- ISO referral links that turn on after the partner agreement is signed and the ISO is active
 
 ### Phase 2
-- Email magic-link login for admin, staff, ISO, and merchant, with route guards per role
+- Email and password login for admin, staff, ISO, and merchant, with route guards per role and staff 2FA
 - Staff complete staff enrollment steps, including uploads and the signed packet. Only the merchant can accept disclosures.
 - Gated enrollment tracker: sales close, disclosures, recorded verbal yes, signer verification, Zoom onboarding, e-sign, wire, Reliant, Citadel, outstanding documents, weekly draw
 - Enrollment becomes `active` only after every step and Reliant confirmation
@@ -115,7 +115,7 @@ They enable RLS on every new table, seed the enrollment disclosure, create priva
 - Qualification, fee collection, commission accrual, and step gating are pure functions with unit tests
 - Public and portal posts are validated with Zod on the server
 - PII is not written to the console
-- When Supabase is configured, Auth uses magic links and RLS scopes reads by role
+- When Supabase is configured, Auth uses email and password, and RLS scopes reads by role
 - Demo mode keeps the same screens working without owner credentials
 
 ## Scripts

@@ -22,7 +22,7 @@ export async function findIsoByReferralCode(
     const { data, error } = await supabase
       .from("isos")
       .select(
-        "id, legal_name, email, referral_code, tier_code, commission_rate, agreement_on_file, w9_on_file, ach_on_file",
+        "id, legal_name, email, referral_code, tier_code, commission_rate, agreement_on_file, w9_on_file, ach_on_file, status",
       )
       .eq("referral_code", normalized)
       .maybeSingle();
@@ -42,6 +42,7 @@ export async function findIsoByReferralCode(
       agreementOnFile: Boolean(data.agreement_on_file),
       w9OnFile: Boolean(data.w9_on_file),
       achOnFile: Boolean(data.ach_on_file),
+      status: String(data.status ?? "pending"),
     };
   } catch {
     logError("iso_lookup_failed");

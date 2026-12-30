@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { EnrollmentTracker } from "@/components/enrollment-tracker";
 import { CancellationForm, ComplaintForm, DocumentUploadForm, OfferActions } from "@/components/phase3-forms";
+import { VideoEmbed } from "@/components/video-embed";
 import { getPortalSession } from "@/lib/auth/session";
 import { getMerchantFile, getPhase2Store } from "@/lib/data/phase2-store";
+import { loadSiteVideo } from "@/lib/data/site-videos";
 import { loadWireStepPosition } from "@/lib/data/config";
 import { loadRenderedDisclosure } from "@/lib/enrollment/load-disclosure";
 import { formatUsd } from "@/lib/format";
@@ -23,6 +25,7 @@ export default async function MerchantPortalPage() {
   }
   const wirePosition = await loadWireStepPosition();
   const disclosureBody = await loadRenderedDisclosure();
+  const welcomeVideo = await loadSiteVideo("merchant_welcome");
 
   return (
     <PortalShell
@@ -30,6 +33,7 @@ export default async function MerchantPortalPage() {
       title={merchant.legalName}
       description={`Enrollment status: ${merchant.enrollmentStatus}. This file holds documents, offers, complaints, and the weekly ledger.`}
     >
+      <VideoEmbed url={welcomeVideo} title="Merchant welcome" />
       <EnrollmentTracker
         merchantId={merchant.id}
         completed={merchant.completedSteps}

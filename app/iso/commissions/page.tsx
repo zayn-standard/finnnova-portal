@@ -29,7 +29,7 @@ export default async function IsoCommissionsPage() {
           <p className="mt-1 text-2xl text-navy">{formatUsd(earned)}</p>
         </div>
         <div className="rounded-2xl border border-line bg-card p-4">
-          <p className="text-xs text-muted uppercase">Pending payout</p>
+          <p className="text-xs text-muted uppercase">Unpaid</p>
           <p className="mt-1 text-2xl text-navy">{formatUsd(Math.max(0, earned - paid))}</p>
         </div>
         <div className="rounded-2xl border border-line bg-card p-4">

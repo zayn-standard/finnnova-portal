@@ -35,6 +35,8 @@ export default defineConfig({
           NEXT_PUBLIC_FINNOVA_MAILING_ADDRESS:
             process.env.NEXT_PUBLIC_FINNOVA_MAILING_ADDRESS ||
             "Business mailing address configured for enrollment",
+          ISO_PII_ENCRYPTION_KEY:
+            process.env.ISO_PII_ENCRYPTION_KEY || "finnova-e2e-iso-pii-key",
         },
       },
 });

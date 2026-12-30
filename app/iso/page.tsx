@@ -49,7 +49,7 @@ export default function IsoPage() {
       </div>
 
       <div className="mt-10 flex flex-wrap gap-3">
-        <ButtonLink href="/contact?type=iso">Become a partner</ButtonLink>
+        <ButtonLink href="/iso/apply">Become a partner</ButtonLink>
         <ButtonLink href="/login?as=iso" variant="light">Partner login</ButtonLink>
       </div>
       <div className="mt-8">

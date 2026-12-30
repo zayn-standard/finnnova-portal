@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isAppRole } from "@/lib/auth/roles";
-import { destinationAfterAuth, readAuthCallbackParams } from "@/lib/auth/callback";
+import { readAuthCallbackParams } from "@/lib/auth/callback";
+import { destinationAfterAuth } from "@/lib/auth/iso-destination";
 import { syncPortalAccount } from "@/lib/auth/account-link";
 import { authCallbackOrigin } from "@/lib/auth/magic-link";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 function loginRedirect(request: Request, reason?: string) {
   const login = new URL("/login", authCallbackOrigin(request));
@@ -17,6 +19,9 @@ export async function GET(request: Request) {
   if (!params.code && !params.tokenHash) {
     // Implicit-flow links put tokens in the URL hash, which this route cannot read.
     return NextResponse.redirect(new URL("/login", authCallbackOrigin(request)));
+  }
+  if (!isSupabaseConfigured()) {
+    return loginRedirect(request, "expired");
   }
 
   const supabase = await createClient();
@@ -56,8 +61,9 @@ export async function GET(request: Request) {
   }
 
   const origin = authCallbackOrigin(request);
-  const destination = destinationAfterAuth({
+  const destination = await destinationAfterAuth({
     role: profile.role,
+    userId: user.id,
     door: params.door,
     next: params.next,
     type: params.type,

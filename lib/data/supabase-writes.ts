@@ -723,6 +723,14 @@ export async function persistOutreach(options: {
 
 export async function persistPayout(isoId: string, reference: string) {
   const supabase = await createClient();
+  const { data: iso } = await supabase
+    .from("isos")
+    .select("w9_on_file, ach_on_file")
+    .eq("id", isoId)
+    .maybeSingle();
+  if (!iso?.w9_on_file || !iso?.ach_on_file) {
+    return { ok: false, error: "Payouts stay blocked until the W-9 and ACH details are on file.", amount: 0 };
+  }
   const { data: commissions } = await supabase
     .from("commission_ledger")
     .select("commission_amount")

@@ -41,7 +41,7 @@ const DEMO_USERS: Record<AppRole, PortalSession> = {
   iso: {
     userId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
     email: "iso-founding@example.com",
-    fullName: "Demo Founding ISO",
+    fullName: "Founding ISO",
     role: "iso",
     merchantId: null,
     isoId: "11111111-1111-4111-8111-111111111111",
