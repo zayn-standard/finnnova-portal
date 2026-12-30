@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { EMAILS, IDS, adminClient, loginWithMagicLink } from "./helpers";
 
 const ROLE_HOME: Record<string, string> = {
-  admin: "/staff",
+  admin: "/admin",
   staff: "/staff",
   iso: "/iso/dashboard",
   merchant: "/merchant",

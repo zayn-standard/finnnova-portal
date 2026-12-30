@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { canAccessPath, isAppRole } from "@/lib/auth/roles";
-import { destinationAfterLogin } from "@/lib/auth/login-doors";
+import { isAppRole } from "@/lib/auth/roles";
+import { destinationAfterAuth, readAuthCallbackParams } from "@/lib/auth/callback";
 import { syncPortalAccount } from "@/lib/auth/account-link";
 import { authCallbackOrigin } from "@/lib/auth/magic-link";
 
@@ -13,18 +13,28 @@ function loginRedirect(request: Request, reason?: string) {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const code = url.searchParams.get("code");
-  const door = url.searchParams.get("as");
-  const next = url.searchParams.get("next");
-  if (!code) {
-    return loginRedirect(request, "missing");
+  const params = readAuthCallbackParams(url.searchParams);
+  if (!params.code && !params.tokenHash) {
+    // Implicit-flow links put tokens in the URL hash, which this route cannot read.
+    return NextResponse.redirect(new URL("/login", authCallbackOrigin(request)));
   }
 
   const supabase = await createClient();
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-  if (exchangeError) {
-    return loginRedirect(request, "expired");
+  if (params.tokenHash) {
+    const { error: verifyError } = await supabase.auth.verifyOtp({
+      token_hash: params.tokenHash,
+      type: params.type,
+    });
+    if (verifyError) {
+      return loginRedirect(request, "expired");
+    }
+  } else if (params.code) {
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(params.code);
+    if (exchangeError) {
+      return loginRedirect(request, "expired");
+    }
   }
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -46,8 +56,11 @@ export async function GET(request: Request) {
   }
 
   const origin = authCallbackOrigin(request);
-  if (next?.startsWith("/") && !next.startsWith("//") && canAccessPath(profile.role, next)) {
-    return NextResponse.redirect(new URL(next, origin));
-  }
-  return NextResponse.redirect(new URL(destinationAfterLogin(profile.role, door), origin));
+  const destination = destinationAfterAuth({
+    role: profile.role,
+    door: params.door,
+    next: params.next,
+    type: params.type,
+  });
+  return NextResponse.redirect(new URL(destination, origin));
 }
