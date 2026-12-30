@@ -54,8 +54,8 @@ export function PlanSelector({
   return (
     <div className="space-y-6">
       <CostSheetDisplay sheet={sheet} publicCopy />
-      <section className="rounded-2xl border border-line bg-card p-6">
-        <h2 className="font-semibold text-xl text-navy">Optional add-on</h2>
+      <section className="border border-line bg-card p-5">
+        <h2 className="text-xl font-semibold text-ink">Optional add-on</h2>
         <p className="mt-2 text-sm text-muted">
           Add-on fees are paid to the add-on provider. Select a plan only if the
           merchant wants the optional add-on quoted on this sheet.
@@ -76,7 +76,7 @@ export function PlanSelector({
           <label className="mt-4 block text-sm">
             <span className="mb-1 block text-muted">Add-on tier</span>
             <select
-              className="w-full rounded-2xl border border-line bg-white px-3 py-2"
+              className="w-full rounded-md border border-line bg-white px-3 py-2"
               value={tierCode}
               onChange={(event) => {
                 const next = event.target.value;

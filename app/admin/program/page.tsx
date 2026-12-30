@@ -33,8 +33,8 @@ export default async function AdminProgramPage() {
       nav={ADMIN_NAV}
       idleMinutes={settings.staffIdleMinutes ?? 30}
     >
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="font-semibold text-2xl text-navy">Rates, fees, tiers, and deadlines</h2>
+      <section className="border border-line bg-card p-5">
+        <h2 className="text-xl font-semibold text-ink">Rates, fees, tiers, and deadlines</h2>
         <ProgramSettingsForm
           programFeeRate={settings.programFeeRate}
           weeklyFeeCollectionRate={settings.weeklyFeeCollectionRate}
@@ -45,10 +45,10 @@ export default async function AdminProgramPage() {
         />
       </section>
       <section className="space-y-4">
-        <h2 className="font-semibold text-2xl text-navy">State program rules</h2>
+        <h2 className="text-xl font-semibold text-ink">State program rules</h2>
         {rules.map((rule) => (
-          <article key={rule.stateCode} className="rounded-2xl border border-line bg-card p-5">
-            <p className="font-medium text-navy">
+          <article key={rule.stateCode} className="border border-line bg-card p-5">
+            <p className="font-medium text-ink">
               {rule.stateCode} · {rule.status} · fee collection {rule.feeCollectionEnabled ? "on" : "off"}
             </p>
             <p className="text-sm text-muted">{rule.licenseNotes ?? rule.notes}</p>
@@ -64,8 +64,8 @@ export default async function AdminProgramPage() {
           </article>
         ))}
       </section>
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="font-semibold text-2xl text-navy">Change log</h2>
+      <section className="border border-line bg-card p-5">
+        <h2 className="text-xl font-semibold text-ink">Change log</h2>
         {versions.length === 0 ? <p className="mt-2 text-sm text-muted">No setting versions recorded yet.</p> : null}
         <ul className="mt-3 space-y-2 text-sm">
           {versions.map((version) => (

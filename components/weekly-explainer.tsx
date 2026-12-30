@@ -77,29 +77,29 @@ export function WeeklyExplainer({
         </p>
       </div>
       <dl className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl bg-cream p-4">
+        <div className="border-t border-line py-3">
           <dt className="text-xs tracking-wide text-muted uppercase">Program fee</dt>
           <dd className="mt-1 text-2xl font-semibold text-ink">
             {formatUsd(sheet.fee)}
             <span className="mt-1 block text-xs font-normal text-muted">22% of enrolled debt</span>
           </dd>
         </div>
-        <div className="rounded-2xl bg-cream p-4">
+        <div className="border-t border-line py-3">
           <dt className="text-xs tracking-wide text-muted uppercase">Weekly minimum</dt>
           <dd className="mt-1 text-2xl font-semibold text-ink">{formatUsd(sheet.minimum)}</dd>
         </div>
-        <div className="rounded-2xl bg-cream p-4">
+        <div className="border-t border-line py-3">
           <dt className="text-xs tracking-wide text-muted uppercase">Fee share of each cleared payment</dt>
           <dd className="mt-1 text-2xl font-semibold text-ink">
             {formatUsd(sheet.feeShare)}
             <span className="mt-1 block text-xs font-normal text-muted">{Math.round(weeklyFeeCollectionRate * 100)}% of the weekly payment</span>
           </dd>
         </div>
-        <div className="rounded-2xl bg-cream p-4">
+        <div className="border-t border-line py-3">
           <dt className="text-xs tracking-wide text-muted uppercase">Remainder after the fee share</dt>
           <dd className="mt-1 text-2xl font-semibold text-ink">{formatUsd(sheet.remainder)}</dd>
         </div>
-        <div className="rounded-2xl bg-cream p-4 sm:col-span-2">
+        <div className="border-t border-line py-3 sm:col-span-2">
           <dt className="text-xs tracking-wide text-muted uppercase">Illustrative weeks to collect the program fee</dt>
           <dd className="mt-1 text-2xl font-semibold text-ink">
             {sheet.weeks ?? "n/a"}

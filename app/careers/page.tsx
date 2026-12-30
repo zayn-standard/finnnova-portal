@@ -35,21 +35,23 @@ export default function CareersPage() {
       lede="FinNova Relief is a small Florida shop that explains business debt before anyone talks about a program. If that pace fits, send a short note."
       path="/careers"
     >
-      <div className="grid gap-8 md:grid-cols-2">
-        {ROLES.map((role) => (
-          <article key={role.title}>
-            <h2 className="text-xl font-semibold">{role.title}</h2>
-            <p className="mt-2 text-muted">{role.body}</p>
-          </article>
-        ))}
-      </div>
-      <div className="mt-14 max-w-xl rounded-[1.8rem] bg-white p-7 shadow-[var(--shadow)]">
-        <h2 className="text-2xl font-semibold">Apply</h2>
-        <p className="mt-2 text-sm text-muted">
-          No salary or benefits are listed here. If the form cannot store the application, email zayn@finnnovarelief.com.
-        </p>
-        <div className="mt-6">
-          <CareersForm />
+      <div className="grid gap-12 lg:grid-cols-[1fr_24rem] lg:items-start">
+        <ol className="divide-y divide-line border-y border-line">
+          {ROLES.map((role) => (
+            <li key={role.title} className="py-5">
+              <h2 className="text-lg font-semibold">{role.title}</h2>
+              <p className="mt-1 text-sm leading-6 text-muted">{role.body}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="border border-line bg-white p-6">
+          <h2 className="text-xl font-semibold">Apply</h2>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            No salary or benefits are listed here. If the form cannot store the application, email zayn@finnnovarelief.com.
+          </p>
+          <div className="mt-6">
+            <CareersForm />
+          </div>
         </div>
       </div>
     </MarketingPage>

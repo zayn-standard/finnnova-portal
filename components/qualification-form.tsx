@@ -252,12 +252,12 @@ export function QualificationForm({
   return (
     <form onSubmit={onSubmit} className="space-y-8">
       {referralNote ? (
-        <p className="rounded-2xl border border-line bg-card px-4 py-3 text-sm text-navy">
+        <p className="rounded-md border border-line bg-card px-4 py-3 text-sm text-navy">
           {referralNote}
         </p>
       ) : null}
 
-      <section className="rounded-2xl border border-line bg-card p-6">
+      <section className="rounded-md border border-line bg-card p-6">
         <h2 className="font-semibold text-2xl text-navy">Business information</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <Field label="Legal business name">
@@ -291,7 +291,7 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-6">
+      <section className="rounded-md border border-line bg-card p-6">
         <div className="flex items-center justify-between gap-4">
           <h2 className="font-semibold text-2xl text-navy">Related business entities</h2>
           <button
@@ -308,7 +308,7 @@ export function QualificationForm({
         </p>
         <div className="mt-4 space-y-6">
           {entities.map((entity, index) => (
-            <div key={index} className="rounded-2xl bg-cream p-4">
+            <div key={index} className="rounded-md bg-cream p-4">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-sm font-medium text-navy">Entity {index + 1}</p>
                 {entities.length > 1 ? (
@@ -417,7 +417,7 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-6">
+      <section className="rounded-md border border-line bg-card p-6">
         <h2 className="font-semibold text-2xl text-navy">Owner information</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <Field label="First name">
@@ -439,7 +439,7 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-6">
+      <section className="rounded-md border border-line bg-card p-6">
         <div className="flex items-center justify-between gap-4">
           <h2 className="font-semibold text-2xl text-navy">Bank statement addresses</h2>
           <button
@@ -460,7 +460,7 @@ export function QualificationForm({
         </p>
         <div className="mt-4 space-y-6">
           {banks.map((bank, index) => (
-            <div key={index} className="rounded-2xl bg-cream p-4">
+            <div key={index} className="rounded-md bg-cream p-4">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-sm font-medium text-navy">Statement {index + 1}</p>
                 {banks.length > 1 ? (
@@ -521,7 +521,7 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-6">
+      <section className="rounded-md border border-line bg-card p-6">
         <div className="flex items-center justify-between gap-4">
           <h2 className="font-semibold text-2xl text-navy">Unsecured business debts</h2>
           <button
@@ -552,7 +552,7 @@ export function QualificationForm({
         </p>
         <div className="mt-4 space-y-4">
           {debts.map((debt, index) => (
-            <div key={index} className="grid gap-3 rounded-2xl bg-cream p-4 md:grid-cols-2">
+            <div key={index} className="grid gap-3 rounded-md bg-cream p-4 md:grid-cols-2">
               <Field label="Type">
                 <select
                   className={inputClass}
@@ -655,7 +655,7 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-6">
+      <section className="rounded-md border border-line bg-card p-6">
         <h2 className="font-semibold text-2xl text-navy">Lawsuits, other programs, and affordability</h2>
         <label className="mt-4 flex items-start gap-2 text-sm">
           <input type="checkbox" checked={pendingLawsuit} onChange={(e) => setPendingLawsuit(e.target.checked)} />
@@ -685,7 +685,7 @@ export function QualificationForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-6">
+      <section className="rounded-md border border-line bg-card p-6">
         <h2 className="font-semibold text-2xl text-navy">Call and text consent</h2>
         <p className="mt-2 text-sm text-muted">
           Both boxes start unchecked. Consent is optional and is stored with the time, IP address, and consent version.
@@ -701,7 +701,7 @@ export function QualificationForm({
       </section>
 
       {error ? (
-        <p className="rounded-2xl border border-danger/30 bg-card px-4 py-3 text-sm text-danger">
+        <p className="rounded-md border border-danger/30 bg-card px-4 py-3 text-sm text-danger">
           {error}
         </p>
       ) : null}
@@ -709,7 +709,7 @@ export function QualificationForm({
       <button
         type="submit"
         disabled={pending}
-        className="rounded-full bg-emerald px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-bright disabled:opacity-60"
+        className="rounded-md bg-emerald px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-bright disabled:opacity-60"
       >
         {pending ? "Submitting…" : "Submit qualification"}
       </button>

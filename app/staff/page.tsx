@@ -31,14 +31,14 @@ export default async function StaffDashboardPage() {
           <Link
             key={merchant.id}
             href={`/staff/merchants/${merchant.id}`}
-            className="rounded-2xl border border-line bg-card p-5 hover:border-navy"
+            className="border border-line bg-card p-5 hover:border-ink"
           >
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="font-semibold text-2xl text-navy">{merchant.legalName}</h2>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold break-words text-ink">{merchant.legalName}</h2>
                 <p className="text-sm text-muted capitalize">{merchant.enrollmentStatus}</p>
               </div>
-              <div className="text-right text-sm">
+              <div className="text-sm sm:text-right">
                 <p>Fee remaining {formatUsd(merchant.programFee - merchant.feeCollected)}</p>
                 <p>Settlement available {formatUsd(merchant.settlementAvailable)}</p>
               </div>
@@ -47,8 +47,8 @@ export default async function StaffDashboardPage() {
         ))}
       </div>
       {store.alerts.filter((alert) => alert.status === "open").length ? (
-        <section className="mt-8 rounded-2xl border border-line bg-card p-5">
-          <h2 className="font-semibold text-xl text-navy">Missed-payment alerts</h2>
+        <section className="mt-8 border border-line bg-card p-5">
+          <h2 className="text-xl font-semibold text-ink">Missed-payment alerts</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {store.alerts.map((alert) => (
               <li key={alert.id}>{alert.message}</li>

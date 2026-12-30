@@ -41,19 +41,19 @@ export function CareersForm() {
     <form onSubmit={(event) => void onSubmit(event)} className="space-y-4">
       <label className="block text-sm">
         <span className="mb-1 block text-muted">Name</span>
-        <input name="fullName" required className="w-full rounded-2xl border border-line px-3 py-2" />
+        <input name="fullName" required className="w-full rounded-md border border-line px-3 py-2" />
       </label>
       <label className="block text-sm">
         <span className="mb-1 block text-muted">Email</span>
-        <input name="email" type="email" required className="w-full rounded-2xl border border-line px-3 py-2" />
+        <input name="email" type="email" required className="w-full rounded-md border border-line px-3 py-2" />
       </label>
       <label className="block text-sm">
         <span className="mb-1 block text-muted">Phone</span>
-        <input name="phone" className="w-full rounded-2xl border border-line px-3 py-2" />
+        <input name="phone" className="w-full rounded-md border border-line px-3 py-2" />
       </label>
       <label className="block text-sm">
         <span className="mb-1 block text-muted">Role interested in</span>
-        <select name="roleInterest" required className="w-full rounded-2xl border border-line px-3 py-2" defaultValue="">
+        <select name="roleInterest" required className="w-full rounded-md border border-line px-3 py-2" defaultValue="">
           <option value="" disabled>Choose a role</option>
           <option>Negotiator</option>
           <option>Back office / onboarding</option>
@@ -63,13 +63,13 @@ export function CareersForm() {
       </label>
       <label className="block text-sm">
         <span className="mb-1 block text-muted">LinkedIn or resume link</span>
-        <input name="portfolioUrl" className="w-full rounded-2xl border border-line px-3 py-2" />
+        <input name="portfolioUrl" className="w-full rounded-md border border-line px-3 py-2" />
       </label>
       <label className="block text-sm">
         <span className="mb-1 block text-muted">Short note</span>
-        <textarea name="note" rows={4} className="w-full rounded-2xl border border-line px-3 py-2" />
+        <textarea name="note" rows={4} className="w-full rounded-md border border-line px-3 py-2" />
       </label>
-      <button className="rounded-full bg-emerald px-5 py-3 text-sm font-semibold text-white" type="submit">
+      <button className="rounded-md bg-emerald px-5 py-3 text-sm font-semibold text-white" type="submit">
         Send application
       </button>
       {message ? <p className="text-sm text-ink">{message}</p> : null}

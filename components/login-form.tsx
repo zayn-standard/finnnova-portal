@@ -60,7 +60,7 @@ export function LoginForm({
         <label className="block text-sm">
           <span className="mb-1 block text-muted">Email</span>
           <input
-            className="w-full rounded-2xl border border-line px-3 py-2"
+            className="w-full rounded-md border border-line px-3 py-2"
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
@@ -68,7 +68,7 @@ export function LoginForm({
           />
         </label>
         <button
-          className="rounded-full bg-emerald px-4 py-2 text-sm text-white disabled:opacity-60"
+          className="rounded-md bg-emerald px-4 py-2 text-sm text-white disabled:opacity-60"
           type="submit"
           disabled={pending}
         >
@@ -83,7 +83,7 @@ export function LoginForm({
               <button
                 key={role}
                 type="button"
-                className="rounded-2xl border border-line px-3 py-2 text-sm capitalize"
+                className="rounded-md border border-line px-3 py-2 text-sm capitalize"
                 onClick={() => void demoLogin(role)}
               >
                 {role === "staff" ? "staff (Kiana)" : role}

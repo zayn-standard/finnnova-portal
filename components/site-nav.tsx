@@ -35,14 +35,14 @@ export function SiteNav({
     <div className="flex items-center gap-3">
       <nav className="hidden items-center gap-5 text-sm md:flex">
         {links.map((link) => (
-          <Link key={link.href} href={link.href} className="text-[#122033]/70 hover:text-[#122033]">
+          <Link key={link.href} href={link.href} className="text-muted hover:text-ink">
             {link.label}
           </Link>
         ))}
         {signedIn ? (
           <Link
             href={portalHref}
-            className="rounded-full border border-[#e4ddd2] px-3 py-1.5 text-[#122033] hover:bg-[#f6f4ef]"
+            className="rounded-md border border-line px-3 py-1.5 text-ink hover:bg-cream"
           >
             {portalLabel}
           </Link>
@@ -50,19 +50,19 @@ export function SiteNav({
           <div className="relative">
             <button
               type="button"
-              className="rounded-full border border-[#e4ddd2] px-3 py-1.5 text-[#122033] hover:bg-[#f6f4ef]"
+              className="rounded-md border border-line px-3 py-1.5 text-ink hover:bg-cream"
               aria-expanded={loginOpen}
               onClick={() => setLoginOpen((value) => !value)}
             >
               Log in
             </button>
             {loginOpen ? (
-              <div className="absolute right-0 mt-2 w-64 rounded-3xl border border-line bg-white p-2 shadow-[var(--shadow)]">
+              <div className="absolute right-0 mt-2 w-64 rounded-lg border border-line bg-white p-1">
                 {LOGIN_DOORS.map((door) => (
                   <Link
                     key={door}
                     href={`/login?as=${LOGIN_DOOR_COPY[door].query}`}
-                    className="block rounded-2xl px-3 py-2 hover:bg-cream"
+                    className="block rounded-md px-3 py-2 hover:bg-cream"
                     onClick={() => setLoginOpen(false)}
                   >
                     <span className="block font-medium text-ink">{LOGIN_DOOR_COPY[door].title}</span>
@@ -76,14 +76,14 @@ export function SiteNav({
       </nav>
       <button
         type="button"
-        className="rounded-full border border-line px-3 py-1.5 text-sm md:hidden"
+        className="rounded-md border border-line px-3 py-1.5 text-sm md:hidden"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
         Menu
       </button>
       {open ? (
-        <div className="absolute top-full right-4 left-4 mt-2 rounded-3xl border border-line bg-white p-4 text-ink shadow-[var(--shadow)] md:hidden">
+        <div className="absolute top-full right-4 left-4 mt-2 rounded-lg border border-line bg-white p-4 text-ink md:hidden">
           <div className="flex flex-col gap-3 text-sm">
             {links.map((link) => (
               <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>

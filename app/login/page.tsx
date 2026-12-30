@@ -27,36 +27,36 @@ export default async function LoginPage({
   const error = params.error ? ERRORS[params.error] : null;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-16 md:px-6">
+    <main className="mx-auto max-w-3xl px-4 py-12 md:px-6 md:py-16">
       <p className="text-sm font-medium text-emerald">Portal</p>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">Log in</h1>
-      <p className="mt-4 max-w-2xl text-muted">
+      <h1 className="mt-2 text-4xl font-semibold tracking-tight">Log in</h1>
+      <p className="mt-3 max-w-xl text-sm leading-6 text-muted md:text-base">
         Pick the door that matches your work. Every door uses the same email link.
         Staff and admin still complete two-factor authentication after sign-in.
       </p>
       {error ? <p className="mt-4 text-sm text-danger">{error}</p> : null}
 
       {!door ? (
-        <div className="mt-10 grid gap-3">
+        <div className="mt-8 divide-y divide-line border-y border-line bg-white">
           {LOGIN_DOORS.map((item) => (
             <Link
               key={item}
               href={`/login?as=${item}${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`}
-              className="hover-lift flex items-center justify-between rounded-[1.6rem] bg-white px-5 py-5 shadow-[var(--shadow)]"
+              className="flex items-center justify-between gap-4 px-1 py-4 hover:bg-cream md:px-2"
             >
               <span>
-                <span className="block text-lg font-semibold">{LOGIN_DOOR_COPY[item].title}</span>
+                <span className="block text-base font-semibold text-ink">{LOGIN_DOOR_COPY[item].title}</span>
                 <span className="mt-1 block text-sm text-muted">{LOGIN_DOOR_COPY[item].detail}</span>
               </span>
-              <span className="text-sm text-emerald">Continue</span>
+              <span className="shrink-0 text-sm font-medium text-emerald">Continue</span>
             </Link>
           ))}
         </div>
       ) : (
-        <div className="mt-10 max-w-xl rounded-[1.8rem] bg-white p-7 shadow-[var(--shadow)]">
+        <div className="mt-8 max-w-xl border border-line bg-white p-6">
           <p className="text-sm text-emerald">{LOGIN_DOOR_COPY[door].title}</p>
           <h2 className="mt-2 text-2xl font-semibold">Send a login link</h2>
-          <p className="mt-3 text-sm text-muted">{LOGIN_DOOR_COPY[door].detail}</p>
+          <p className="mt-2 text-sm text-muted">{LOGIN_DOOR_COPY[door].detail}</p>
           <div className="mt-6">
             <LoginForm demoMode={isDemoMode()} door={door} nextPath={nextPath} />
           </div>

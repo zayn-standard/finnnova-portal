@@ -28,17 +28,17 @@ export function MarketingPage({
           ],
         }}
       />
-      <section className="marketing-hero">
-        <div className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-24">
+      <section className="border-b border-line bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
           <DraftBanner />
-          <p className="mt-8 text-sm font-medium tracking-tight text-emerald">{eyebrow}</p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-[-0.045em] text-ink md:text-6xl">
+          <p className="mt-8 text-sm font-medium text-emerald">{eyebrow}</p>
+          <h1 className="mt-3 max-w-3xl text-4xl leading-[1.05] font-semibold tracking-[-0.04em] text-ink md:text-5xl">
             {title}
           </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-muted">{lede}</p>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-muted md:text-lg md:leading-8">{lede}</p>
         </div>
       </section>
-      <div className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-20">{children}</div>
+      <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">{children}</div>
     </main>
   );
 }
