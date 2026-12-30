@@ -14,6 +14,7 @@ export type PortalSession = {
   merchantId: string | null;
   isoId: string | null;
   demo: boolean;
+  aal: "aal1" | "aal2";
 };
 
 const DEMO_USERS: Record<AppRole, PortalSession> = {
@@ -25,6 +26,7 @@ const DEMO_USERS: Record<AppRole, PortalSession> = {
     merchantId: null,
     isoId: null,
     demo: true,
+    aal: "aal2",
   },
   staff: {
     userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -34,6 +36,7 @@ const DEMO_USERS: Record<AppRole, PortalSession> = {
     merchantId: null,
     isoId: null,
     demo: true,
+    aal: "aal2",
   },
   iso: {
     userId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
@@ -43,6 +46,7 @@ const DEMO_USERS: Record<AppRole, PortalSession> = {
     merchantId: null,
     isoId: "11111111-1111-4111-8111-111111111111",
     demo: true,
+    aal: "aal1",
   },
   merchant: {
     userId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
@@ -52,6 +56,7 @@ const DEMO_USERS: Record<AppRole, PortalSession> = {
     merchantId: "33333333-3333-4333-8333-333333333333",
     isoId: "11111111-1111-4111-8111-111111111111",
     demo: true,
+    aal: "aal1",
   },
   negotiator: {
     userId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
@@ -61,6 +66,7 @@ const DEMO_USERS: Record<AppRole, PortalSession> = {
     merchantId: null,
     isoId: null,
     demo: true,
+    aal: "aal2",
   },
   compliance: {
     userId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
@@ -70,6 +76,27 @@ const DEMO_USERS: Record<AppRole, PortalSession> = {
     merchantId: null,
     isoId: null,
     demo: true,
+    aal: "aal2",
+  },
+  attorney: {
+    userId: "12121212-1212-4121-8121-121212121212",
+    email: "attorney@example.com",
+    fullName: "Demo Attorney",
+    role: "attorney",
+    merchantId: null,
+    isoId: null,
+    demo: true,
+    aal: "aal2",
+  },
+  team_lead: {
+    userId: "13131313-1313-4131-8131-131313131313",
+    email: "lead@example.com",
+    fullName: "Demo Team Lead",
+    role: "team_lead",
+    merchantId: null,
+    isoId: null,
+    demo: true,
+    aal: "aal2",
   },
 };
 
@@ -118,6 +145,7 @@ export async function getPortalSession(): Promise<PortalSession | null> {
       .select("id")
       .eq("profile_id", user.id)
       .maybeSingle();
+    const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     return {
       userId: user.id,
       email: profile.email || user.email || "",
@@ -126,6 +154,7 @@ export async function getPortalSession(): Promise<PortalSession | null> {
       merchantId: merchant?.id ?? null,
       isoId: iso?.id ?? merchant?.iso_id ?? null,
       demo: false,
+      aal: assurance?.currentLevel === "aal2" ? "aal2" : "aal1",
     };
   } catch {
     return null;

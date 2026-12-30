@@ -53,7 +53,7 @@ export function LoginForm({ demoMode }: { demoMode: boolean }) {
         <div>
           <p className="text-sm text-muted">Local demo roles</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {(["admin", "staff", "iso", "merchant", "negotiator", "compliance"] as AppRole[]).map((role) => (
+            {(["admin", "staff", "iso", "merchant", "negotiator", "compliance", "attorney", "team_lead"] as AppRole[]).map((role) => (
               <button
                 key={role}
                 type="button"

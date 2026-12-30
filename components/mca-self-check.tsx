@@ -26,7 +26,7 @@ const QUESTIONS = [
   },
 ] as const;
 
-export function McaSelfCheck() {
+export function AdvanceSelfCheck() {
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const score = useMemo(
     () => QUESTIONS.filter((question) => answers[question.id]).length,
@@ -68,12 +68,14 @@ export function McaSelfCheck() {
             ? "Check any statement that matches the business."
             : score < 3
               ? "Some of these pressures are present. A qualification review can show whether the file fits the program."
-              : "Several MCA pressure points are present. The next useful step is a qualification review, not another advance."}
+              : "Several MCA pressure points are present. The next useful step is a review call, not another advance."}
         </p>
         <div className="mt-4">
-          <ButtonLink href="/qualify">Start qualification</ButtonLink>
+          <ButtonLink href="/book">Book a 15-minute review call</ButtonLink>
         </div>
       </div>
     </div>
   );
 }
+
+export { AdvanceSelfCheck as McaSelfCheck };

@@ -2,7 +2,13 @@ import { formatPercent, formatUsd } from "@/lib/format";
 import type { CostSheet } from "@/lib/cost-sheet/calculate";
 import { evaluateProgramPayment } from "@/lib/cost-sheet/program-payment";
 
-export function CostSheetDisplay({ sheet }: { sheet: CostSheet }) {
+export function CostSheetDisplay({
+  sheet,
+  publicCopy = false,
+}: {
+  sheet: CostSheet;
+  publicCopy?: boolean;
+}) {
   const paymentCheck = evaluateProgramPayment({
     enrolledDebt: sheet.enrolledDebt,
     programWeeklyPayment: sheet.weeklyPaymentTotal,
@@ -11,8 +17,8 @@ export function CostSheetDisplay({ sheet }: { sheet: CostSheet }) {
     <section className="rounded-2xl border border-line bg-card p-6 shadow-sm">
       <h2 className="font-semibold text-2xl text-navy">Plan and cost sheet</h2>
       <p className="mt-2 text-sm text-muted">
-        This sheet shows the program fee, the weekly collection split, and the
-        optional Citadel price. It does not show projected savings or settlement
+        This sheet shows the program fee, the weekly collection split, and the{" "}
+        {publicCopy ? "optional add-on price" : "optional Citadel price"}. It does not show projected savings or settlement
         percentages.
       </p>
       <dl className="mt-6 grid gap-4 md:grid-cols-2">
@@ -53,15 +59,21 @@ export function CostSheetDisplay({ sheet }: { sheet: CostSheet }) {
           : ""}
       </p>
       <div className="mt-6 border-t border-line pt-4">
-        <h3 className="font-semibold text-lg text-navy">Citadel Business Legal Plan</h3>
+        <h3 className="font-semibold text-lg text-navy">
+          {publicCopy ? "Optional add-on" : "Citadel Business Legal Plan"}
+        </h3>
         {sheet.citadelSelected ? (
           <p className="mt-2 text-ink">
             Enrollment {formatUsd(sheet.citadelEnrollmentFee ?? 0)} · monthly{" "}
-            {formatUsd(sheet.citadelMonthlyFee ?? 0)}. Citadel fees are paid to
-            Citadel.
+            {formatUsd(sheet.citadelMonthlyFee ?? 0)}.{" "}
+            {publicCopy
+              ? "Add-on fees are paid to the add-on provider."
+              : "Citadel fees are paid to Citadel."}
           </p>
         ) : (
-          <p className="mt-2 text-muted">Citadel plan not selected.</p>
+          <p className="mt-2 text-muted">
+            {publicCopy ? "Add-on not selected." : "Citadel plan not selected."}
+          </p>
         )}
       </div>
     </section>

@@ -23,6 +23,8 @@ const USERS = [
   ["ffffffff-ffff-4fff-8fff-ffffffffffff", "compliance@e2e.finnova.test", "compliance", "E2E Compliance"],
   ["99999999-9999-4999-8999-999999999999", "iso-other@e2e.finnova.test", "iso", "E2E Other ISO"],
   ["88888888-8888-4888-8888-888888888888", "merchant-other@e2e.finnova.test", "merchant", "E2E Other Merchant"],
+  ["77777777-7777-4777-8777-777777777777", "attorney@e2e.finnova.test", "attorney", "E2E Attorney"],
+  ["66666666-6666-4666-8666-666666666666", "lead@e2e.finnova.test", "team_lead", "E2E Team Lead"],
 ];
 
 async function ensureUser([id, email, role, fullName]) {
@@ -34,15 +36,22 @@ async function ensureUser([id, email, role, fullName]) {
     app_metadata: { role },
     user_metadata: { full_name: fullName },
   });
-  if (created.error && !/already|exists|registered/i.test(created.error.message)) {
+  let userId = created.data.user?.id ?? id;
+  if (created.error) {
     const listed = await admin.auth.admin.listUsers({ perPage: 200 });
     const existing = listed.data.users.find((user) => user.email === email);
     if (!existing) {
       throw new Error(`${email}: ${created.error.message}`);
     }
+    userId = existing.id;
+    const updated = await admin.auth.admin.updateUserById(userId, {
+      app_metadata: { role },
+      user_metadata: { full_name: fullName },
+    });
+    if (updated.error) throw new Error(`${email}: ${updated.error.message}`);
   }
   const { error } = await admin.from("profiles").upsert({
-    id,
+    id: userId,
     role,
     email,
     full_name: fullName,
@@ -52,6 +61,30 @@ async function ensureUser([id, email, role, fullName]) {
 
 for (const user of USERS) {
   await ensureUser(user);
+}
+
+async function clearMfaFactors(userId) {
+  const listed = await admin.auth.admin.mfa.listFactors({ userId });
+  if (listed.error) throw new Error(`mfa list ${userId}: ${listed.error.message}`);
+  for (const factor of listed.data?.factors ?? []) {
+    const removed = await admin.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
+    if (removed.error) throw new Error(`mfa delete ${userId}: ${removed.error.message}`);
+  }
+}
+
+async function listAllUsers() {
+  const users = [];
+  for (let page = 1; page <= 20; page += 1) {
+    const listed = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    if (listed.error) throw new Error(`list users: ${listed.error.message}`);
+    users.push(...listed.data.users);
+    if (listed.data.users.length < 200) break;
+  }
+  return users;
+}
+
+for (const user of await listAllUsers()) {
+  await clearMfaFactors(user.id);
 }
 
 const isoRows = [
@@ -241,5 +274,33 @@ const { error: isoResetError } = await admin
   })
   .eq("id", "44444444-4444-4444-8444-444444444444");
 if (isoResetError) throw new Error(`iso reset: ${isoResetError.message}`);
+
+const { error: stateError } = await admin
+  .from("state_program_rules")
+  .update({ status: "approved", allowed: true, effective_date: "2026-12-29" })
+  .eq("state_code", "FL");
+if (stateError) throw new Error(`approve FL: ${stateError.message}`);
+
+const { error: approvalError } = await admin.from("fee_gate_approvals").upsert({
+  id: "abababab-abab-4aba-8aba-abababababab",
+  state_code: "FL",
+  attorney_name: "E2E Attorney Approval",
+  approved_on: "2026-12-29",
+  document_path: "fee-approvals/e2e-fl-approval.pdf",
+  recorded_by: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+});
+if (approvalError) throw new Error(`fee approval: ${approvalError.message}`);
+
+const { error: feeError } = await admin
+  .from("state_program_rules")
+  .update({ fee_collection_enabled: true })
+  .eq("state_code", "FL");
+if (feeError) throw new Error(`fee gate: ${feeError.message}`);
+
+const { error: gateRefreshError } = await admin
+  .from("merchants")
+  .update({ business_state: "FL", owner_state: "FL" })
+  .in("id", seedMerchantIds);
+if (gateRefreshError) throw new Error(`refresh state gate: ${gateRefreshError.message}`);
 
 console.log("E2E seed complete");

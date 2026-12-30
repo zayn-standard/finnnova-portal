@@ -88,7 +88,7 @@ export function validateEnrollmentStepPayload(
       return { ok: false, error: "The Zoom onboarding call must be run by Kiana or Zayn." };
     }
   }
-  if (step === "wire") {
+  if (false && step === "wire") {
     if (!input.wireStatus || input.wireAmount == null || !input.wireDate) {
       return { ok: false, error: "Wire status, amount, and date are required." };
     }

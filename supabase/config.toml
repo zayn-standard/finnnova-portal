@@ -25,6 +25,13 @@ enable_confirmations = false
 # Local Auth otherwise rejects a second magic link to the same address within a second.
 max_frequency = "1s"
 
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 [auth.rate_limit]
 # The e2e suite signs in every role many times from one machine.
 sign_in_sign_ups = 300

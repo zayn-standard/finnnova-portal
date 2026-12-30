@@ -4,6 +4,11 @@ import { useState } from "react";
 import { CostSheetDisplay } from "@/components/cost-sheet-display";
 import type { CitadelTier, CostSheet } from "@/lib/cost-sheet/calculate";
 
+function publicAddOnLabel(label: string): string {
+  const stripped = label.replace(/\bCitadel\b/gi, "").replace(/^[—–\-\s]+/, "").trim();
+  return stripped || "Optional add-on";
+}
+
 export function PlanSelector({
   initialSheet,
   tiers,
@@ -48,12 +53,12 @@ export function PlanSelector({
 
   return (
     <div className="space-y-6">
-      <CostSheetDisplay sheet={sheet} />
+      <CostSheetDisplay sheet={sheet} publicCopy />
       <section className="rounded-2xl border border-line bg-card p-6">
-        <h2 className="font-semibold text-xl text-navy">Optional Citadel plan</h2>
+        <h2 className="font-semibold text-xl text-navy">Optional add-on</h2>
         <p className="mt-2 text-sm text-muted">
-          Citadel fees are paid to Citadel. Select a plan only if the merchant
-          wants the legal plan quoted on this sheet.
+          Add-on fees are paid to the add-on provider. Select a plan only if the
+          merchant wants the optional add-on quoted on this sheet.
         </p>
         <label className="mt-4 flex items-center gap-2 text-sm">
           <input
@@ -65,11 +70,11 @@ export function PlanSelector({
               void save(next, tierCode);
             }}
           />
-          Include Citadel Business Legal Plan
+          Include the optional add-on
         </label>
         {selected ? (
           <label className="mt-4 block text-sm">
-            <span className="mb-1 block text-muted">Citadel tier</span>
+            <span className="mb-1 block text-muted">Add-on tier</span>
             <select
               className="w-full rounded-2xl border border-line bg-white px-3 py-2"
               value={tierCode}
@@ -81,7 +86,7 @@ export function PlanSelector({
             >
               {tiers.map((tier) => (
                 <option key={tier.code} value={tier.code}>
-                  {tier.label} — ${tier.enrollmentFee} enrollment + ${tier.monthlyFee}/mo
+                  {publicAddOnLabel(tier.label)} — ${tier.enrollmentFee} enrollment + ${tier.monthlyFee}/mo
                 </option>
               ))}
             </select>

@@ -25,5 +25,6 @@ unset RESEND_API_KEY || true
 unset FINNOVA_DEMO_MODE || true
 
 "${SUPABASE[@]}" migration up
+rm -f /tmp/finnova-e2e-totp.json
 node scripts/seed-e2e.mjs
 npx playwright test "$@"

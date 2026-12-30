@@ -10,6 +10,11 @@ test.describe("qualification", () => {
     await page.goto("/qualify/plan");
     await expect(page.getByRole("heading", { name: "Review the plan and cost sheet" })).toBeVisible();
     await expect(page.getByText("$17,600.00")).toBeVisible();
+    await page.getByLabel("Include the optional add-on").check();
+    await expect(page.getByLabel("Add-on tier")).toBeVisible();
+    const planText = await page.locator("body").innerText();
+    const planOptions = (await page.locator("option").allTextContents()).join("\n");
+    expect(`${planText}\n${planOptions}`).not.toMatch(/\bCitadel\b/);
   });
 
   for (const state of ["WA", "NJ", "PA"] as const) {

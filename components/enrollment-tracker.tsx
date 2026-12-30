@@ -54,18 +54,9 @@ export function EnrollmentTracker({
 
   return (
     <ol className="space-y-3">
-      {wirePosition === "after_esign" ? (
-        <li className="rounded-2xl border border-line bg-cream p-3 text-sm text-muted">
-          Wire collection currently defaults to after e-sign. Collecting a wire on the
-          closing call, before signed agreements, needs compliance and attorney review
-          under advance-fee rules.
-        </li>
-      ) : (
-        <li className="rounded-2xl border border-line bg-cream p-3 text-sm text-danger">
-          Wire is configured on the closing call, before signed agreements. This needs
-          compliance and attorney review under advance-fee rules.
-        </li>
-      )}
+      <li className="rounded-2xl border border-line bg-cream p-3 text-sm text-muted">
+        The first payment is the first scheduled deposit into the Reliant account after signing.
+      </li>
       {order.map((step, index) => {
         const done = steps.includes(step);
         const unlocked = canCompleteStep(step, steps, wirePosition);
@@ -146,14 +137,6 @@ function StepForm({
         zoomNotes: String(form.get("zoomNotes") || ""),
         zoomHost: String(form.get("zoomHost") || ""),
         zoomCompleted: form.get("zoomCompleted") === "on",
-      });
-    } else if (step === "wire") {
-      onSubmit({
-        wireStatus: String(form.get("wireStatus") || "expected"),
-        wireAmount: Number(form.get("wireAmount") || 0),
-        wireDate: String(form.get("wireDate") || ""),
-        wireReference: String(form.get("wireReference") || ""),
-        wirePurpose: String(form.get("wirePurpose") || ""),
       });
     } else if (step === "citadel_setup") {
       onSubmit({ citadelSetupConfirmed: form.get("citadelSetupConfirmed") === "on" });
@@ -240,18 +223,6 @@ function StepForm({
             <input type="checkbox" name="zoomCompleted" required />
             <span>Mark the onboarding call complete.</span>
           </label>
-        </div>
-      ) : null}
-      {step === "wire" ? (
-        <div className="grid gap-3">
-          <select className="rounded-2xl border border-line px-3 py-2" name="wireStatus" defaultValue="expected">
-            <option value="expected">Expected</option>
-            <option value="received">Received</option>
-          </select>
-          <input className="rounded-2xl border border-line px-3 py-2" name="wireAmount" type="number" min="1" step="0.01" placeholder="Amount" required />
-          <input className="rounded-2xl border border-line px-3 py-2" name="wireDate" type="date" required />
-          <input className="rounded-2xl border border-line px-3 py-2" name="wireReference" placeholder="Reference" required />
-          <input className="rounded-2xl border border-line px-3 py-2" name="wirePurpose" placeholder="Purpose" required />
         </div>
       ) : null}
       {step === "citadel_setup" ? (

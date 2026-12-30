@@ -1,4 +1,5 @@
 import { Card, Disclaimer, Eyebrow } from "@/components/ui";
+import { DraftBanner } from "@/components/draft-banner";
 import { EDUCATION, PROBLEM_CARDS } from "@/lib/marketing/copy";
 
 export const metadata = { title: "Understand MCAs" };
@@ -6,8 +7,10 @@ export const metadata = { title: "Understand MCAs" };
 export default function LearnPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-14 md:px-6">
-      {/* DRAFT marketing copy pending compliance review. */}
-      <Eyebrow>Education</Eyebrow>
+      <DraftBanner />
+      <div className="mt-6">
+        <Eyebrow>Education</Eyebrow>
+      </div>
       <h1 className="mt-3 max-w-3xl text-4xl font-semibold">Understand the MCA problem before anyone talks about a program</h1>
       <p className="mt-4 max-w-2xl text-muted">
         FinNova’s role on this page is to explain the mechanics. This is not legal

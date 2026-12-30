@@ -1,13 +1,16 @@
 import { ButtonLink, Card, Disclaimer, Eyebrow } from "@/components/ui";
 import { WeeklyExplainer } from "@/components/weekly-explainer";
 import { PROGRAM_STEPS } from "@/lib/marketing/copy";
+import { DraftBanner } from "@/components/draft-banner";
+import { loadProgramSettings } from "@/lib/data/config";
 
 export const metadata = { title: "How the program works" };
 
-export default function HowItWorksPage() {
+export default async function HowItWorksPage() {
+  const settings = await loadProgramSettings();
   return (
     <main className="mx-auto max-w-6xl px-4 py-14 md:px-6">
-      {/* DRAFT marketing copy pending compliance review. */}
+      <DraftBanner />
       <Eyebrow>Program</Eyebrow>
       <h1 className="mt-3 text-4xl font-semibold">How the FinNova program works</h1>
       <p className="mt-4 max-w-2xl text-muted">
@@ -29,7 +32,10 @@ export default function HowItWorksPage() {
       <div className="mt-12">
         <h2 className="text-2xl font-semibold">Weekly payment explainer</h2>
         <div className="mt-6">
-          <WeeklyExplainer />
+          <WeeklyExplainer
+            programFeeRate={settings.programFeeRate}
+            weeklyFeeCollectionRate={settings.weeklyFeeCollectionRate}
+          />
         </div>
       </div>
       <div className="mt-10 flex flex-wrap items-center gap-4">

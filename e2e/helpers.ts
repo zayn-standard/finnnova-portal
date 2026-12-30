@@ -1,5 +1,23 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { createHmac } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const TOTP_STORE = "/tmp/finnova-e2e-totp.json";
+
+function readTotpStore(): Record<string, string> {
+  try {
+    return JSON.parse(readFileSync(TOTP_STORE, "utf8")) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+function saveTotpSecret(email: string, secret: string) {
+  const store = readTotpStore();
+  store[email] = secret;
+  writeFileSync(TOTP_STORE, JSON.stringify(store));
+}
 
 export const PASSWORD = "FinnovaE2E!2026";
 
@@ -26,6 +44,8 @@ export const EMAILS = {
   compliance: "compliance@e2e.finnova.test",
   otherIso: "iso-other@e2e.finnova.test",
   otherMerchant: "merchant-other@e2e.finnova.test",
+  attorney: "attorney@e2e.finnova.test",
+  team_lead: "lead@e2e.finnova.test",
 };
 
 export function adminClient() {
@@ -97,6 +117,51 @@ export async function loginWithMagicLink(page: Page, email: string) {
   await page.waitForURL((url) => !url.pathname.startsWith("/login") && !url.pathname.startsWith("/auth/"), {
     timeout: 20_000,
   });
+  if (page.url().includes("/mfa")) {
+    await completeStaffMfa(page, email);
+  }
+}
+
+function base32decode(secret: string) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of secret.replace(/=+$/g, "").toUpperCase()) {
+    const value = alphabet.indexOf(char);
+    if (value < 0) continue;
+    bits += value.toString(2).padStart(5, "0");
+  }
+  const bytes: number[] = [];
+  for (let index = 0; index + 8 <= bits.length; index += 8) {
+    bytes.push(Number.parseInt(bits.slice(index, index + 8), 2));
+  }
+  return Buffer.from(bytes);
+}
+
+function totp(secret: string) {
+  const counter = Math.floor(Date.now() / 1000 / 30);
+  const buffer = Buffer.alloc(8);
+  buffer.writeBigUInt64BE(BigInt(counter));
+  const hmac = createHmac("sha1", base32decode(secret)).update(buffer).digest();
+  const offset = hmac[hmac.length - 1] & 0xf;
+  const code = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return String(code).padStart(6, "0");
+}
+
+async function completeStaffMfa(page: Page, email: string) {
+  await expect(page.getByLabel("Authenticator code")).toBeVisible({ timeout: 15_000 });
+  const secretNode = page.getByTestId("totp-secret");
+  let secret = readTotpStore()[email] || "";
+  if (!secret) {
+    await secretNode.waitFor({ state: "visible", timeout: 15_000 });
+    secret = (await secretNode.textContent())?.trim() || "";
+    if (secret) saveTotpSecret(email, secret);
+  }
+  if (!secret) {
+    throw new Error(`No TOTP secret stored for ${email}`);
+  }
+  await page.getByLabel("Authenticator code").fill(totp(secret));
+  await page.getByRole("button", { name: "Verify" }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/mfa"), { timeout: 20_000 });
 }
 
 export function qualificationPayload(overrides: Record<string, unknown> = {}) {
@@ -161,7 +226,7 @@ export function qualificationPayload(overrides: Record<string, unknown> = {}) {
     ],
     debts: [
       {
-        debtType: "mca",
+        debtType: "working_capital",
         funderName: "Example Funder",
         currentBalance: 80000,
         weeklyPayment: 2500,

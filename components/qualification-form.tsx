@@ -162,6 +162,8 @@ export function QualificationForm({
   const [otherProgramEnrolled, setOtherProgramEnrolled] = useState(false);
   const [affordableWeeklyPayment, setAffordableWeeklyPayment] = useState("");
   const [affordabilityNotes, setAffordabilityNotes] = useState("");
+  const [callConsent, setCallConsent] = useState(false);
+  const [textConsent, setTextConsent] = useState(false);
   const [debts, setDebts] = useState<Debt[]>([
     {
       debtType: "working_capital",
@@ -214,6 +216,8 @@ export function QualificationForm({
         ? Number(affordableWeeklyPayment)
         : undefined,
       affordabilityNotes,
+      callConsent,
+      textConsent,
     };
 
     try {
@@ -679,6 +683,21 @@ export function QualificationForm({
             />
           </Field>
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-line bg-card p-6">
+        <h2 className="font-semibold text-2xl text-navy">Call and text consent</h2>
+        <p className="mt-2 text-sm text-muted">
+          Both boxes start unchecked. Consent is optional and is stored with the time, IP address, and consent version.
+        </p>
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={callConsent} onChange={(e) => setCallConsent(e.target.checked)} />
+          <span>I agree to receive calls about this review. DRAFT pending attorney review.</span>
+        </label>
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={textConsent} onChange={(e) => setTextConsent(e.target.checked)} />
+          <span>I agree to receive text messages about this review. DRAFT pending attorney review.</span>
+        </label>
       </section>
 
       {error ? (

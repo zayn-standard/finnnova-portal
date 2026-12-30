@@ -87,7 +87,7 @@ test.describe("email and audit", () => {
         ],
         debts: [
           {
-            debtType: "mca",
+            debtType: "working_capital",
             funderName: "Funder",
             currentBalance: 60000,
             weeklyPayment: 2000,

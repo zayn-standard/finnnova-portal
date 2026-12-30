@@ -8,7 +8,6 @@ export const metadata = {
 export default function IsoPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-14 md:px-6">
-      {/* DRAFT marketing copy pending compliance review. */}
       <Eyebrow>ISO partners</Eyebrow>
       <h1 className="mt-3 max-w-3xl text-4xl font-semibold">Refer merchants into a program that starts by explaining the debt</h1>
       <p className="mt-4 max-w-2xl text-muted">

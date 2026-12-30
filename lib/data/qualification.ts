@@ -295,6 +295,20 @@ async function findExistingMerchant(
   }
 }
 
+async function consentVersion(): Promise<string> {
+  try {
+    const supabase = createAdminClient();
+    const { data } = await supabase
+      .from("program_settings")
+      .select("value")
+      .eq("key", "consent_text_version")
+      .maybeSingle();
+    return typeof data?.value === "string" ? data.value : "draft-2026-12-29";
+  } catch {
+    return "draft-2026-12-29";
+  }
+}
+
 async function persistQualificationToSupabase(
   session: QualificationSession,
   ipAddress: string | null,
@@ -345,6 +359,21 @@ async function persistQualificationToSupabase(
     }
     logError("merchant_insert_failed", { sessionId: session.id });
     throw new Error("Unable to save qualification");
+  }
+
+  const { error: consentError } = await supabase.from("contact_consents").insert({
+    merchant_id: session.merchantId,
+    email: form.ownerEmail,
+    phone: form.ownerPhone,
+    call_consent: Boolean(form.callConsent),
+    text_consent: Boolean(form.textConsent),
+    consent_version: await consentVersion(),
+    consented_at: new Date().toISOString(),
+    ip_address: ipAddress,
+    user_agent: userAgent,
+  });
+  if (consentError) {
+    logError("consent_write_failed", { sessionId: session.id });
   }
 
   const { error: entityError } = await supabase.from("merchant_entities").insert(
@@ -674,6 +703,8 @@ function reconstructForm(
       relatedEntityName: String(debt.related_entity_name ?? ""),
     })),
     referralCode: String(merchant.referral_code_used ?? ""),
+    callConsent: false,
+    textConsent: false,
   };
 }
 

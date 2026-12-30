@@ -31,11 +31,11 @@ export default async function PlanPage() {
       <h1 className="mt-2 text-4xl font-semibold tracking-tight text-ink">Review the plan and cost sheet</h1>
       <p className="mt-3 text-muted">
         After this review, enrollment continues with sales close, disclosures,
-        recorded verbal yes, signer verification, Zoom onboarding, e-sign, then
-        the wire (after e-sign until compliance approves an earlier wire),
-        Reliant, Citadel, outstanding documents, creditor outreach, and the
-        weekly draw. This sheet shows only the program fee, the weekly split,
-        and the optional Citadel price.
+        recorded verbal yes, signer verification, Zoom onboarding, e-sign,
+        Reliant account setup, optional add-ons, outstanding documents, and the
+        weekly draw. The first payment is the first scheduled Reliant deposit
+        after signing. This sheet shows only the program fee, the weekly split,
+        and the optional add-on price.
       </p>
       {session.override ? (
         <p className="mt-4 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-navy">

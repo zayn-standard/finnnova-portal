@@ -1,7 +1,8 @@
 /**
- * DRAFT marketing copy pending compliance review.
+ * DRAFT marketing copy pending attorney review.
  * Do not treat these statements as approved advertising.
  * No guaranteed outcomes, savings percentages, or legal promises.
+ * MCA wording is allowed on public pages.
  */
 
 export const PROBLEM_CARDS = [
@@ -48,16 +49,16 @@ export const EDUCATION = [
 
 export const PROGRAM_STEPS = [
   {
-    title: "Qualify",
-    body: "Share the business, ownership, banking, and unsecured debt picture. Restricted states and the debt minimum are hard gates.",
+    title: "Book a review",
+    body: "Start with a 15-minute review call, or submit qualification if the file is ready. Restricted states and the debt minimum are hard gates.",
   },
   {
     title: "Review the cost sheet",
-    body: "If the file qualifies, review the program fee, the weekly split, and any optional Citadel pricing before later disclosures.",
+    body: "If the file qualifies, review the program fee, the weekly split, and any optional add-ons before later disclosures.",
   },
   {
     title: "One weekly payment",
-    body: "After enrollment, the program uses one weekly payment through a dedicated account at Reliant, instead of managing each funder debit in isolation.",
+    body: "After signing, the first payment is the merchant’s first scheduled deposit into the Reliant account. There is no wire before signing.",
   },
   {
     title: "Negotiate with funders",
@@ -80,14 +81,14 @@ export const FAQS = [
   },
   {
     q: "Who is the program for?",
-    a: "Businesses with at least $50,000 in eligible unsecured business debt. The program is not available in Washington, New Jersey, or Pennsylvania.",
+    a: "Businesses with at least $50,000 in eligible unsecured business debt. Washington, New Jersey, and Pennsylvania stay blocked. Other states stay in review until approved.",
   },
   {
     q: "How is the weekly payment used?",
-    a: "The program fee is 22% of enrolled debt. 33% of each cleared weekly payment is applied toward that fee. The weekly minimum is a program setting, currently $2,564 per $100,000 of enrolled debt.",
+    a: "The program fee is 22% of enrolled debt. When a state’s fee gate is on, 33% of each cleared weekly payment is applied toward that fee. Fee collection stays off until an attorney approval is recorded for that state.",
   },
   {
     q: "What does qualification decide?",
-    a: "Qualification checks the file against current program rules. It is not an offer to settle any debt. Terms are confirmed only after disclosures, verification, and signed agreements.",
+    a: "Qualification checks the file against current program rules. It is not an offer to settle any debt. A file from a state still in review can be captured, but no agreement is sent until the business and owner states are approved.",
   },
 ] as const;

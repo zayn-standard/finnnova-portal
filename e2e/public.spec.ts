@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const PUBLIC_PAGES = ["/", "/learn", "/how-it-works", "/faq", "/qualify", "/iso", "/login"];
+const PUBLIC_PAGES = ["/", "/learn", "/how-it-works", "/faq", "/qualify", "/iso", "/login", "/book", "/who-we-help", "/fees-and-risks", "/about", "/contact", "/privacy", "/terms", "/sms-terms"];
 
 test.describe("public pages", () => {
   for (const path of PUBLIC_PAGES) {
@@ -88,10 +88,19 @@ test.describe("public pages", () => {
     await expect(page.getByText("This weekly amount is below the configured minimum.")).toBeVisible();
   });
 
+  test("public pages do not name Citadel", async ({ page }) => {
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path);
+      const text = await page.locator("body").innerText();
+      const options = (await page.locator("option").allTextContents()).join("\n");
+      expect(`${text}\n${options}`, path).not.toMatch(/\bCitadel\b/);
+    }
+  });
+
   test("home page has no serious accessibility violations", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "See if the file qualifies" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Book a 15-minute review call" }).first()).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
     const serious = results.violations.filter((violation) =>
       ["serious", "critical"].includes(violation.impact ?? ""),
