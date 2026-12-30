@@ -16,3 +16,13 @@ export function loginErrorMessage(code: string | null | undefined): string | nul
     "Sign-in did not finish. Use your email and password, or request a new login link."
   );
 }
+
+const LOGIN_NOTICES: Record<string, string> = {
+  confirmed:
+    "Your email is confirmed. Sign in with the password you created to pick up where you left off.",
+};
+
+export function loginNoticeMessage(code: string | null | undefined): string | null {
+  if (!code) return null;
+  return LOGIN_NOTICES[code] ?? null;
+}

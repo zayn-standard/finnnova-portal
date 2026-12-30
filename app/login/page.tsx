@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AuthHashHandler } from "@/components/auth-hash-handler";
 import { LoginForm } from "@/components/login-form";
 import { LOGIN_DOOR_COPY, LOGIN_DOORS, isLoginDoor } from "@/lib/auth/login-doors";
-import { loginErrorMessage } from "@/lib/auth/login-errors";
+import { loginErrorMessage, loginNoticeMessage } from "@/lib/auth/login-errors";
 import { pageMetadata } from "@/lib/marketing/metadata";
 import { isDemoMode } from "@/lib/supabase/env";
 
@@ -15,12 +15,13 @@ export const metadata = pageMetadata({
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ as?: string; next?: string; error?: string }>;
+  searchParams: Promise<{ as?: string; next?: string; error?: string; notice?: string }>;
 }) {
   const params = await searchParams;
   const door = isLoginDoor(params.as) ? params.as : null;
   const nextPath = params.next?.startsWith("/") && !params.next.startsWith("//") ? params.next : null;
   const error = loginErrorMessage(params.error);
+  const notice = loginNoticeMessage(params.notice);
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 md:px-6 md:py-16">
@@ -32,6 +33,7 @@ export default async function LoginPage({
         or ask for a login link. Staff and admin still complete two-factor authentication
         after sign-in.
       </p>
+      {notice ? <p className="mt-4 text-sm font-medium text-emerald">{notice}</p> : null}
       {error ? <p className="mt-4 text-sm text-danger">{error}</p> : null}
 
       <div className="mt-8 max-w-xl border border-line bg-white p-6">

@@ -97,3 +97,44 @@ describe("email redirect", () => {
     }
   });
 });
+
+describe("authExchangeFailureRedirect", () => {
+  it("sends a confirmed-elsewhere signup to sign in with a notice, keeping door and next", async () => {
+    const { authExchangeFailureRedirect } = await import("@/lib/auth/callback");
+    const result = authExchangeFailureRedirect(
+      { name: "AuthPKCECodeVerifierMissingError", message: "Code verifier could not be found" },
+      { type: "signup", door: "iso", next: "/iso/onboarding/company" },
+    );
+    expect(result).toEqual({
+      path: "/login",
+      params: { as: "iso", next: "/iso/onboarding/company", notice: "confirmed" },
+    });
+  });
+
+  it("still reports expired for any other exchange failure", async () => {
+    const { authExchangeFailureRedirect } = await import("@/lib/auth/callback");
+    const result = authExchangeFailureRedirect(
+      { name: "AuthApiError", message: "invalid flow state, no valid flow state found" },
+      { type: "magiclink", door: null, next: "//evil.example" },
+    );
+    expect(result).toEqual({ path: "/login", params: { error: "expired" } });
+  });
+
+  it("never shows the confirmed notice for a password recovery link", async () => {
+    const { authExchangeFailureRedirect } = await import("@/lib/auth/callback");
+    const result = authExchangeFailureRedirect(
+      { name: "AuthPKCECodeVerifierMissingError", message: "Code verifier could not be found" },
+      { type: "recovery", door: null, next: null },
+    );
+    expect(result.params).toEqual({ error: "expired" });
+  });
+});
+
+describe("loginNoticeMessage", () => {
+  it("returns copy only for known notices", async () => {
+    const { loginNoticeMessage } = await import("@/lib/auth/login-errors");
+    expect(loginNoticeMessage("confirmed")).toMatch(/email is confirmed/i);
+    expect(loginNoticeMessage("bogus")).toBeNull();
+    expect(loginNoticeMessage(undefined)).toBeNull();
+  });
+});
