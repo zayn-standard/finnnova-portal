@@ -29,7 +29,7 @@ export function IsoRateForm({ isoId }: { isoId: string }) {
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm">
       <input className="rounded-2xl border border-line px-3 py-2" name="rate" type="number" min="0" max="100" step="0.1" placeholder="Negotiated starting rate %" required />
-      <textarea className="rounded-2xl border border-line px-3 py-2" name="reason" placeholder="Who/why this rate was set" required />
+      <textarea className="rounded-2xl border border-line px-3 py-2" name="reason" placeholder="Who set this rate, and why" required />
       <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">
         Save starting rate
       </button>
@@ -313,7 +313,7 @@ export function IsoTrainingQuiz() {
             Choose
           </option>
           <option value="submitted">Submitted files</option>
-          <option value="collected_fees">FinNova fees actually collected</option>
+          <option value="collected_fees">FinNova Relief fees actually collected</option>
         </select>
       </label>
       <label>

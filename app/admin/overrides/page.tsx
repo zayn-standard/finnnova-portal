@@ -22,13 +22,13 @@ export default async function AdminOverridesPage() {
     <PortalShell
       eyebrow="Admin"
       title="Qualification overrides"
-      description="A declined file stays declined. Only an admin can override, and the override requires a written reason. Who, when, and why are written to the append-only audit log."
+      description="A declined file stays declined. Only an admin can override, and the override requires a written reason. The admin name, time, and reason are written to the append-only audit log."
       nav={ADMIN_NAV}
     >
       {demoMode ? (
         <p className="mt-4 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-muted">
-          Local demo mode is on because Supabase is not configured. Start a demo
-          admin session to exercise the override path. Production overrides
+          Local storage is on because Supabase is not configured. Start a local
+          admin session to use the override path. Production overrides
           require an authenticated admin.
         </p>
       ) : null}

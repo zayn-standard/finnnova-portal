@@ -25,12 +25,12 @@ export async function POST(request: Request) {
     await sendPortalEmail({
       to: parsed.data.email,
       template: "magic_link",
-      body: "Demo mode is on. Use the role buttons on the login page instead of a magic link.",
+      body: "Local sign-in is on. Use the role buttons on the login page instead of a login link.",
     });
     return NextResponse.json({
       ok: true,
       demo: true,
-      message: "Demo mode logged the magic-link email instead of sending it.",
+      message: "The login-link email was logged instead of sent.",
     });
   }
 
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     await sendPortalEmail({
       to: parsed.data.email,
       template: "magic_link",
-      body: "A login link was requested for the FinNova portal.",
+      body: "A login link was requested for the FinNova Relief portal.",
     });
     return NextResponse.json({
       ok: true,

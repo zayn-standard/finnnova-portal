@@ -36,7 +36,7 @@ export default async function IsoDashboardPage() {
     <PortalShell
       eyebrow="ISO portal"
       title="Referred merchants"
-      description="This view shows business name, stage, enrolled debt, and program fee. Bank details, debt schedules, recordings, and identity documents stay hidden."
+      description="You see business name, stage, enrolled debt, and program fee. Bank details, debt schedules, recordings, and identity documents stay hidden."
       nav={ISO_NAV}
     >
       {game ? <IsoGamePanel game={game} /> : null}
@@ -58,7 +58,7 @@ export default async function IsoDashboardPage() {
       <ul className="space-y-3">
         {summaries.length === 0 ? (
           <li>
-            <EmptyState title="No referred merchants yet" body="Active referral links will tag new files to this ISO." />
+            <EmptyState title="No referred merchants yet" body="New files from an active referral link will show up here." />
           </li>
         ) : null}
         {summaries.map((merchant) => (

@@ -177,7 +177,7 @@ export function QualificationForm({
   const referralNote = useMemo(() => {
     if (!referralCode) return null;
     if (!referralActive) {
-      return "This referral link is not active yet. You may still submit directly; the file will not be tagged to an ISO until the partner link is active.";
+      return "This referral link is not active yet. You may still submit directly. The file will not be tagged to an ISO until the partner link is active.";
     }
     return `Referral code ${referralCode} will be attached to this file.`;
   }, [referralActive, referralCode]);
@@ -545,10 +545,8 @@ export function QualificationForm({
         </div>
         <p className="mt-2 text-sm text-muted">
           List each unsecured business debt: funder, current balance, and weekly payment.
-          Secured, consumer, and personal debts are flagged. The owner has not decided
-          whether mixed ineligible debt fails the file or is stripped out.
-          The listed balances are summed. Qualification uses the configured
-          minimum enrolled-debt threshold as a hard gate.
+          Secured, consumer, and personal debts are flagged and can keep the file from qualifying.
+          Listed balances are summed. The file needs at least $50,000 in eligible debt.
         </p>
         <div className="mt-4 space-y-4">
           {debts.map((debt, index) => (
@@ -692,11 +690,11 @@ export function QualificationForm({
         </p>
         <label className="mt-4 flex items-start gap-2 text-sm">
           <input type="checkbox" checked={callConsent} onChange={(e) => setCallConsent(e.target.checked)} />
-          <span>I agree to receive calls about this review. DRAFT pending attorney review.</span>
+          <span>I agree to receive calls about this review.</span>
         </label>
         <label className="mt-3 flex items-start gap-2 text-sm">
           <input type="checkbox" checked={textConsent} onChange={(e) => setTextConsent(e.target.checked)} />
-          <span>I agree to receive text messages about this review. DRAFT pending attorney review.</span>
+          <span>I agree to receive text messages about this review.</span>
         </label>
       </section>
 
@@ -711,7 +709,7 @@ export function QualificationForm({
         disabled={pending}
         className="rounded-md bg-emerald px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-bright disabled:opacity-60"
       >
-        {pending ? "Submitting…" : "Submit qualification"}
+        {pending ? "Submitting" : "Submit qualification"}
       </button>
     </form>
   );

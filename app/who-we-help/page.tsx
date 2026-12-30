@@ -12,7 +12,7 @@ export default function WhoWeHelpPage() {
   return (
     <MarketingPage
       eyebrow="Who we help"
-      title="Operating businesses with a real debit problem, not a slogan."
+      title="Operating businesses with at least $50,000 in eligible unsecured debt."
       lede="FinNova Relief reviews files for operating businesses with at least $50,000 in eligible unsecured business debt, including merchant cash advances and other business advances."
       path="/who-we-help"
     >

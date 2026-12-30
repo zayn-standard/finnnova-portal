@@ -90,12 +90,30 @@ test.describe("merchant enrollment", () => {
       .eq("merchant_id", merchantId)
       .maybeSingle();
     expect(acceptance?.accepted_at).toBeTruthy();
+    expect(acceptance?.ip_address).toBeTruthy();
+    expect(acceptance?.user_agent).toBeTruthy();
     expect(acceptance?.disclosure_version_id).toBeTruthy();
+    const { data: disclosureVersion } = await admin
+      .from("disclosure_versions")
+      .select("version, title")
+      .eq("id", acceptance!.disclosure_version_id)
+      .maybeSingle();
+    expect(disclosureVersion?.version).toBe("v1.0");
+    expect(disclosureVersion?.title).toBe("FinNova Relief Program Disclosure");
 
     for (const step of ORDER.slice(2)) {
-      const actor = step === "esign" ? merchantPage : page;
-      const response = await actor.request.post("/api/enrollment/complete", {
-        data: { merchantId, step, ...ENROLLMENT_PAYLOADS[step] },
+      const extra: Record<string, unknown> = { ...ENROLLMENT_PAYLOADS[step] };
+      if (step === "verbal_yes") {
+        extra.recordingStoragePath = await uploadEnrollmentFile(page, merchantId, "recording", "verbal.wav", "audio/wav");
+      }
+      if (step === "signer_verification") {
+        extra.idDocumentStoragePath = await uploadEnrollmentFile(page, merchantId, "id", "id.pdf", "application/pdf");
+      }
+      if (step === "esign") {
+        extra.signedPacketPath = await uploadEnrollmentFile(page, merchantId, "signed_packet", "signed.pdf", "application/pdf");
+      }
+      const response = await page.request.post("/api/enrollment/complete", {
+        data: { merchantId, step, ...extra },
       });
       expect(response.ok(), `${step} ${await response.text()}`).toBeTruthy();
     }
@@ -105,3 +123,26 @@ test.describe("merchant enrollment", () => {
     await merchantPage.close();
   });
 });
+
+async function uploadEnrollmentFile(
+  page: import("@playwright/test").Page,
+  merchantId: string,
+  kind: string,
+  name: string,
+  mimeType: string,
+) {
+  const response = await page.request.post("/api/enrollment/upload", {
+    multipart: {
+      merchantId,
+      kind,
+      file: {
+        name,
+        mimeType,
+        buffer: Buffer.from(kind === "recording" ? "RIFF" : "%PDF-1.4 e2e"),
+      },
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const body = (await response.json()) as { storagePath: string };
+  return body.storagePath;
+}

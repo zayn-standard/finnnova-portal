@@ -58,7 +58,7 @@ export function OutreachForm({
       <p className="text-xs text-muted">
         {unlocked
           ? "Outreach is open for this file."
-          : "Locked until Zoom onboarding, e-sign, Reliant, Citadel, and outstanding documents are complete."}
+          : "Locked until Zoom onboarding, e-sign, Reliant, optional add-on setup, and outstanding documents are complete."}
       </p>
       <select className="w-full rounded-2xl border border-line px-3 py-2" name="channel" defaultValue="call">
         <option value="call">Call</option>
@@ -91,7 +91,7 @@ export function OfferForm({ merchantId, debtId }: { merchantId: string; debtId: 
     <form onSubmit={onSubmit} className="mt-2 flex flex-wrap gap-2">
       <input className="rounded-2xl border border-line px-3 py-2 text-sm" name="offeredAmount" type="number" min="1" placeholder="Offer amount" required />
       <input className="rounded-2xl border border-line px-3 py-2 text-sm" name="scheduleText" placeholder="Schedule" />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Draft offer</button>
+      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Save offer</button>
       {message ? <p className="w-full text-sm text-navy">{message}</p> : null}
     </form>
   );

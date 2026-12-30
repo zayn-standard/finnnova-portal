@@ -4,6 +4,7 @@ import { CancellationForm, ComplaintForm, DocumentUploadForm, OfferActions } fro
 import { getPortalSession } from "@/lib/auth/session";
 import { getMerchantFile, getPhase2Store } from "@/lib/data/phase2-store";
 import { loadWireStepPosition } from "@/lib/data/config";
+import { loadRenderedDisclosure } from "@/lib/enrollment/load-disclosure";
 import { formatUsd } from "@/lib/format";
 import { PortalShell } from "@/components/portal-shell";
 import { EmptyState } from "@/components/ui";
@@ -21,18 +22,20 @@ export default async function MerchantPortalPage() {
     redirect("/login");
   }
   const wirePosition = await loadWireStepPosition();
+  const disclosureBody = await loadRenderedDisclosure();
 
   return (
     <PortalShell
       eyebrow="Merchant portal"
       title={merchant.legalName}
-      description={`Enrollment status: ${merchant.enrollmentStatus}. This file is the working record for documents, offers, complaints, and the weekly ledger.`}
+      description={`Enrollment status: ${merchant.enrollmentStatus}. This file holds documents, offers, complaints, and the weekly ledger.`}
     >
       <EnrollmentTracker
         merchantId={merchant.id}
         completed={merchant.completedSteps}
         canAct
         role={session.role}
+        disclosureBody={disclosureBody}
         wirePosition={wirePosition}
       />
       <section className="rounded-2xl border border-line bg-card p-5">

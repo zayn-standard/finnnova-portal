@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: "%s · FinNova Relief",
   },
   description:
-    "FinNova LLC d/b/a Finnova Relief helps business owners understand stacked merchant cash advances and review a structured settlement program.",
+    "FinNova Relief reviews unsecured business debt. The program fee is 22% of enrolled debt. Results vary. This is not a loan.",
   alternates: { canonical: SITE_URL },
   openGraph: {
     siteName: SITE_NAME,
@@ -47,6 +47,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               "@type": "FinancialService",
               name: SITE_NAME,
               url: SITE_URL,
+              description:
+                "FinNova Relief reviews unsecured business debt. The program fee is 22% of enrolled debt. Results vary. This is not a loan.",
               areaServed: "US",
               address: {
                 "@type": "PostalAddress",

@@ -14,6 +14,7 @@ import { evaluateProgramPayment } from "@/lib/cost-sheet/program-payment";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { loadWireStepPosition } from "@/lib/data/config";
+import { loadRenderedDisclosure } from "@/lib/enrollment/load-disclosure";
 import { outreachUnlockedAfterEnrollment } from "@/lib/enrollment/steps";
 import { buildCostSheet } from "@/lib/cost-sheet/calculate";
 import { DealCalculator } from "@/components/deal-calculator";
@@ -51,6 +52,7 @@ export default async function StaffMerchantPage({
     exceptionReason: merchant.weeklyMinimumExceptionReason,
   });
   const wirePosition = await loadWireStepPosition();
+  const disclosureBody = await loadRenderedDisclosure();
   const calculator = await loadDealCalculatorContext();
 
   return (
@@ -84,12 +86,12 @@ export default async function StaffMerchantPage({
       <p className="text-sm text-muted">
         Program payment {formatUsd(merchant.programWeeklyPayment ?? merchant.weeklyPayment)} · minimum{" "}
         {formatUsd(paymentCheck.minimumWeeklyPayment)} · weeks to collect fee{" "}
-        {paymentCheck.weeksToCollect ?? "n/a"}
+        {paymentCheck.weeksToCollect ?? "not available"}
         {paymentCheck.belowMinimum ? " · below minimum" : ""}
       </p>
       {merchant.otherProgramEnrolled ? (
         <p className="text-sm text-danger">
-          Another program is flagged. Do not dual-enroll; written cancellation is required before signing.
+          Another program is flagged. This business cannot enroll in two programs. Written cancellation is required before signing.
         </p>
       ) : null}
       {merchant.pendingLawsuit ? (
@@ -102,6 +104,8 @@ export default async function StaffMerchantPage({
           completed={merchant.completedSteps}
           canAct
           role={session.role}
+          staffName={session.fullName}
+          disclosureBody={disclosureBody}
           wirePosition={wirePosition}
         />
       </section>
@@ -228,7 +232,7 @@ export default async function StaffMerchantPage({
 
 async function loadNegotiators() {
   if (isDemoMode()) {
-    return [{ id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", label: "Demo Negotiator" }];
+    return [{ id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", label: "Assigned negotiator" }];
   }
   const admin = createAdminClient();
   const { data } = await admin

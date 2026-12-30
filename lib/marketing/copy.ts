@@ -1,33 +1,32 @@
 /**
- * DRAFT marketing copy pending attorney review.
- * Do not treat these statements as approved advertising.
+ * Public marketing copy. Keep the no-guarantee and state-block lines intact.
  * No guaranteed outcomes, savings percentages, or legal promises.
  * MCA wording is allowed on public pages.
  */
 
 export const PROBLEM_CARDS = [
   {
-    title: "The debit comes first",
-    body: "Daily or weekly ACH pulls can leave the operating account before payroll, inventory, or vendors are paid.",
+    title: "The debit hits first",
+    body: "Daily or weekly ACH pulls can leave the operating account before payroll, inventory, or vendors get paid.",
   },
   {
-    title: "Stacking compounds the drain",
-    body: "A second or third advance is often taken to service the first. Each new debit lands on the same deposits.",
+    title: "A second advance covers the first",
+    body: "Owners often take another advance to keep up with the first one. Each new debit lands on the same deposits.",
   },
   {
-    title: "The renewal trap",
-    body: "A renewal can reset the calendar without reducing the underlying obligation. The business stays on the same treadmill.",
+    title: "A renewal resets the clock",
+    body: "A renewal can start the calendar over without cutting the balance. The business stays on the same weekly drain.",
   },
   {
     title: "Liens and lawsuits change the file",
-    body: "UCC filings, demand letters, lawsuits, and confession-of-judgment clauses are legal events. FinNova is not a law firm and does not promise to stop them.",
+    body: "UCC filings, demand letters, lawsuits, and confession-of-judgment clauses are legal events. FinNova Relief is not a law firm and does not promise to stop them.",
   },
 ] as const;
 
 export const EDUCATION = [
   {
     title: "What an MCA is",
-    body: "A merchant cash advance is typically structured as a purchase of future receivables, with repayment collected by frequent ACH debits. It is not the same product as a bank term loan. FinNova’s program is also not a loan.",
+    body: "A merchant cash advance is usually a purchase of future receivables. Repayment comes out as frequent ACH debits. It is not a bank term loan. The FinNova Relief program is also not a loan.",
   },
   {
     title: "How stacking works",
@@ -39,30 +38,30 @@ export const EDUCATION = [
   },
   {
     title: "UCC liens",
-    body: "Funders often file a UCC financing statement against business assets. A lien can complicate banking and later financing until it is released. Release depends on the funder and the resolution of that account.",
+    body: "Funders often file a UCC financing statement against business assets. A lien can complicate banking and later financing until it is released. Release depends on the funder and how that account is resolved.",
   },
   {
     title: "Lawsuits and confessions of judgment",
-    body: "If a funder sues, or a contract contains a confession of judgment, the business may need licensed counsel. FinNova can explain the operational picture. FinNova is not a law firm.",
+    body: "If a funder sues, or a contract contains a confession of judgment, the business may need licensed counsel. FinNova Relief can explain the operating picture. FinNova Relief is not a law firm.",
   },
 ] as const;
 
 export const PROGRAM_STEPS = [
   {
     title: "Book a review",
-    body: "Start with a 15-minute review call, or submit qualification if the file is ready. Restricted states and the debt minimum are hard gates.",
+    body: "Start with a 15-minute review call, or submit qualification if the file is ready. Washington, New Jersey, and Pennsylvania cannot enroll. The file needs at least $50,000 in eligible debt.",
   },
   {
     title: "Review the cost sheet",
-    body: "If the file qualifies, review the program fee, the weekly split, and any optional add-ons before later disclosures.",
+    body: "If the file qualifies, you see the 22% program fee, the weekly split, and any optional add-ons before disclosures.",
   },
   {
     title: "One weekly payment",
-    body: "After signing, the first payment is the merchant’s first scheduled deposit into the Reliant account. There is no wire before signing.",
+    body: "After signing, the first payment is the merchant’s first scheduled deposit into a Reliant account the merchant owns. There is no wire before signing.",
   },
   {
     title: "Negotiate with funders",
-    body: "FinNova negotiates with funders on the enrolled accounts. Negotiation is not a promise that any funder will agree to a particular result.",
+    body: "FinNova Relief negotiates with funders on the enrolled accounts. Negotiation is not a promise that any funder will agree to a particular result.",
   },
   {
     title: "Settlements",
@@ -76,8 +75,8 @@ export const FAQS = [
     a: "No. FinNova Relief is a private business debt settlement program. It is not a loan and not a government program.",
   },
   {
-    q: "Does FinNova promise a specific settlement result?",
-    a: "No. Results vary. A settlement happens only if the merchant and compliance approve an offer, funds are available, and the funder agrees. Lawsuits and liens are legal matters. FinNova is not a law firm.",
+    q: "Does FinNova Relief promise a specific settlement result?",
+    a: "No. Results vary. A settlement happens only if the merchant and compliance approve an offer, funds are available, and the funder agrees. Lawsuits and liens are legal matters. FinNova Relief is not a law firm.",
   },
   {
     q: "Who is the program for?",
@@ -85,7 +84,11 @@ export const FAQS = [
   },
   {
     q: "How is the weekly payment used?",
-    a: "The program fee is 22% of enrolled debt. When a state’s fee gate is on, 33% of each cleared weekly payment is applied toward that fee. Fee collection stays off until an attorney approval is recorded for that state.",
+    a: "The program fee is 22% of enrolled debt. When a state’s fee gate is on, 33% of each cleared weekly payment is applied toward that fee. After the fee is collected, 100% of each payment goes to settlement savings. Fee collection stays off until an attorney approval is recorded for that state.",
+  },
+  {
+    q: "Can I cancel after signing?",
+    a: "Yes. You may cancel within 5 business days of signing for a full refund of program fees. The written cancellation terms are in the enrollment disclosure.",
   },
   {
     q: "What does qualification decide?",

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 const MAILTO =
-  "mailto:zayn@finnnovarelief.com?subject=FinNova%20careers%20application";
+  "mailto:zayn@finnnovarelief.com?subject=FinNova%20Relief%20careers%20application";
 
 export function CareersForm() {
   const [message, setMessage] = useState<string | null>(null);
@@ -33,7 +33,7 @@ export function CareersForm() {
       setMessage(data.error || "The application could not be stored.");
       return;
     }
-    setMessage("Application received. FinNova will follow up if there is a fit.");
+    setMessage("Application received. FinNova Relief will follow up if there is a fit.");
     formElement.reset();
   }
 

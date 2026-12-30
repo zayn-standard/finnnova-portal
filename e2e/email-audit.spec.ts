@@ -28,7 +28,7 @@ test.describe("email and audit", () => {
         }),
       );
       expect(html).toContain("Finnova Relief");
-      expect(html).toContain(template === "magic_link" ? "portal login" : "Body for");
+      expect(html).toContain(template === "magic_link" ? "login link" : "Body for");
     }
   });
 

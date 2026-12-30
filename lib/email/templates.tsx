@@ -22,17 +22,17 @@ export type EmailTemplateKey =
   | "iso_badge_unlocked";
 
 const SUBJECTS: Record<EmailTemplateKey, string> = {
-  magic_link: "Your FinNova portal login link",
-  onboarding_invite: "Continue your FinNova enrollment",
-  step_reminder: "A FinNova enrollment step is waiting",
-  disclosure_copy: "Copy of your FinNova disclosures",
-  esign_ready: "Your FinNova enrollment packet is ready",
-  enrollment_confirmed: "Your FinNova enrollment is confirmed",
-  missed_payment: "A FinNova weekly payment was missed",
-  iso_referral: "A merchant started from your FinNova referral link",
-  iso_statement_ready: "Your monthly FinNova ISO statement is ready",
-  iso_level_up: "Your FinNova ISO level changed",
-  iso_badge_unlocked: "You unlocked a FinNova ISO badge",
+  magic_link: "Your FinNova Relief login link",
+  onboarding_invite: "Continue your FinNova Relief enrollment",
+  step_reminder: "A FinNova Relief enrollment step is waiting",
+  disclosure_copy: "Copy of your FinNova Relief disclosure",
+  esign_ready: "Your FinNova Relief enrollment packet is ready",
+  enrollment_confirmed: "Your FinNova Relief enrollment is confirmed",
+  missed_payment: "A FinNova Relief weekly payment was missed",
+  iso_referral: "A merchant started from your FinNova Relief referral link",
+  iso_statement_ready: "Your monthly FinNova Relief ISO statement is ready",
+  iso_level_up: "Your FinNova Relief ISO level changed",
+  iso_badge_unlocked: "You earned a FinNova Relief ISO badge",
 };
 
 export function subjectForTemplate(template: EmailTemplateKey): string {

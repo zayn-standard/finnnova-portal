@@ -109,7 +109,7 @@ test.describe("public pages", () => {
 
   test("careers page offers the application form", async ({ page }) => {
     await page.goto("/careers");
-    await expect(page.getByRole("heading", { name: "Work at the shop." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Open roles at FinNova Relief" })).toBeVisible();
     await expect(page.getByLabel("Role interested in")).toBeVisible();
   });
 

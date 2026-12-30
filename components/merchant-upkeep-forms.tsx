@@ -97,7 +97,7 @@ export function MerchantUpkeepForms({
         <p className="text-xs text-muted">
           {outreachUnlocked
             ? "Outreach is open for this file."
-            : "Locked until Zoom onboarding, e-sign, Reliant, Citadel, and outstanding documents are complete."}
+            : "Locked until Zoom onboarding, e-sign, Reliant, optional add-on setup, and outstanding documents are complete."}
         </p>
         {outreachUnlocked ? (
           <>

@@ -8,7 +8,7 @@ import { loadProgramSettings } from "@/lib/data/config";
 export const metadata = pageMetadata({
   title: "How the program works",
   description:
-    "Qualify, review the cost sheet, make one weekly payment through Reliant, and negotiate with funders. Settlements happen only when an offer is approved.",
+    "Qualify, review the 22% fee on the cost sheet, make one weekly payment into a Reliant account the merchant owns, and negotiate with funders. Settlements happen only when an offer is approved.",
   path: "/how-it-works",
 });
 
@@ -17,8 +17,8 @@ export default async function HowItWorksPage() {
   return (
     <MarketingPage
       eyebrow="Program"
-      title="How the FinNova program works"
-      lede="The path is qualify, review, one weekly payment through a dedicated Reliant account, negotiation with funders, and settlements only when an offer is approved. Results vary."
+      title="Qualify, review the 22% fee, then pay weekly into a Reliant account you own."
+      lede="The path is qualify, review, one weekly payment through a dedicated Reliant account, negotiation with funders, and settlements only when an offer is approved. You may cancel within 5 business days of signing for a full refund. Results vary."
       path="/how-it-works"
     >
       <ol className="space-y-6">

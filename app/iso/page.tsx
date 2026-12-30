@@ -18,8 +18,8 @@ export default function IsoPage() {
   return (
     <MarketingPage
       eyebrow="ISO and broker partners"
-      title="A partner program that grows with the files you actually place."
-      lede="FinNova works with ISOs and brokers who want a clear debit conversation for the merchant, a live file view, and a commission ladder that is written down. Spiffs and bonuses are covered on the partner call."
+      title="Commission starts at 15% and is paid only on cleared merchant payments."
+      lede="ISOs and brokers get a live view of submitted files, enrolled files, payments clearing, and commissions. The rate ladder is written down. Spiffs and bonuses are covered on the partner call."
       path="/iso"
     >
       <IsoLadder />

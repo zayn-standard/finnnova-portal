@@ -18,7 +18,7 @@ export default async function AdminDealCalculatorPage() {
     <PortalShell
       eyebrow="Admin"
       title="Deal calculator"
-      description="Price a file from the current program settings. The schedule is the source of truth for weeks and the final partial fee payment."
+      description="Price a file from the current program settings. The week-by-week schedule shows the weeks and the final partial fee payment."
       nav={ADMIN_NAV}
     >
       <DealCalculator

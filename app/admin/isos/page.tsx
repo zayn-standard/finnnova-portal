@@ -18,7 +18,7 @@ export default async function AdminIsosPage() {
     <PortalShell
       eyebrow="Admin"
       title="ISO starting rates"
-      description="Public advertising stays at 15%. Admin can set a negotiated starting rate per ISO. The default offer is 20%. Who, when, and why are written to the audit log. Founding ISO is a reporting flag only."
+      description="Public advertising stays at 15%. Admin can set a negotiated starting rate per ISO. The default offer is 20%. The admin name, time, and reason are written to the audit log. Founding ISO is a reporting flag only."
       nav={ADMIN_NAV}
     >
       <ul className="mt-8 space-y-4">

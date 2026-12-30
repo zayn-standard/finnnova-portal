@@ -248,18 +248,18 @@ export const ENROLLMENT_PAYLOADS: Record<string, Record<string, unknown>> = {
   sales_close: { planReviewed: true },
   disclosures: {
     disclosureAccepted: true,
-    disclosureVersionId: "draft-2026-12-29",
+    disclosureVersionId: "v1.0",
   },
   verbal_yes: {
     zoomLink: "https://zoom.example/e2e",
-    recordingFileName: "verbal.mp4",
     attestedScriptRead: true,
   },
   signer_verification: {
     signerFullName: "Evan Merchant",
     signerTitle: "Owner",
     ownershipPercent: 100,
-    idFileName: "id.pdf",
+    staffAttested: true,
+    staffAttestName: "Kiana",
   },
   zoom_onboarding: {
     zoomScheduledAt: "2026-12-30T15:00:00.000Z",
@@ -267,7 +267,12 @@ export const ENROLLMENT_PAYLOADS: Record<string, Record<string, unknown>> = {
     zoomCompleted: true,
     zoomHost: "Kiana",
   },
-  esign: { esignConfirmed: true },
+  esign: {
+    esignProvider: "Manual packet",
+    esignEnvelopeId: "ENV-E2E-1",
+    esignMarkedSent: true,
+    esignMarkedSigned: true,
+  },
   wire: {
     wireStatus: "received",
     wireAmount: 1000,
@@ -275,7 +280,13 @@ export const ENROLLMENT_PAYLOADS: Record<string, Record<string, unknown>> = {
     wireReference: "WIRE-1",
     wirePurpose: "Program funding",
   },
-  reliant_handoff: { achDay: "Monday", weeklyAmount: 2500 },
+  reliant_handoff: {
+    reliantAccountId: "RAM-E2E-1",
+    reliantClientId: "CLIENT-E2E-1",
+    firstAchDate: "2026-12-30",
+    weeklyAmount: 2500,
+    reliantOpened: true,
+  },
   citadel_setup: { citadelSetupConfirmed: true },
   outstanding_documents: { outstandingDocumentsCleared: true },
   weekly_draw: {

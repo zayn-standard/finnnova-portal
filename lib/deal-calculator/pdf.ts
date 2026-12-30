@@ -27,24 +27,27 @@ export async function renderDealQuotePdf(quote: DealQuote, audience: "staff" | "
     y -= size + 8;
   };
 
-  write("FinNova cost sheet", 18, true);
-  write("Draft figures for review. Amounts are rounded half-up to the cent.", 10);
+  write("FinNova Relief cost sheet", 18, true);
+  write("Amounts are rounded half-up to the cent.", 10);
+  write("Results vary. This is not a loan and not a law firm.", 10);
+  write("No settlement or savings outcome is guaranteed.", 10);
+  write("Not available in WA, NJ, or PA.", 10);
   write(`Enrolled debt: ${money(quote.enrolledDebt)}`, 12, true);
   write(`Program fee: ${money(quote.programFeeAmount)} at ${(quote.programFeeRate * 100).toFixed(0)}%`);
   write(`Weekly payment: ${money(quote.weeklyPayment)}`);
   write(`Fee from each cleared payment: ${money(quote.weeklyFeeShare)}`);
   write(`Amount after the fee each week: ${money(quote.weeklyRemainderAfterFee)}`);
-  write(`Weeks to collect the fee: ${quote.weeksToCollectFee ?? "n/a"}`);
+  write(`Weeks to collect the fee: ${quote.weeksToCollectFee ?? "not available"}`);
   write(`Minimum weekly payment, rounded up to clear the fee in 26 weeks: ${money(quote.minimumWeeklyPayment)}`);
   if (audience === "staff") {
     write(`ISO commission per payment: ${money(quote.isoCommissionPerPayment)}`);
     write(`ISO commission per month: ${money(quote.isoCommissionPerMonth)}`);
-    write(`FinNova net on the fee: ${money(quote.finnovaNetTotal)}`);
+    write(`FinNova Relief net on the fee: ${money(quote.finnovaNetTotal)}`);
   }
   write(
     quote.addOnSelected
-      ? `Add-on passthrough: ${money(quote.addOnEnrollmentFee)} + ${money(quote.addOnMonthlyFee)} monthly. FinNova earns $0.00.`
-      : "Add-on passthrough: none.",
+      ? `Add-on pass-through: ${money(quote.addOnEnrollmentFee)} + ${money(quote.addOnMonthlyFee)} monthly. FinNova Relief earns $0.00.`
+      : "Add-on pass-through: none.",
   );
   y -= 8;
   write("Week  Payment  Fee  After fee  Fee left", 10, true);

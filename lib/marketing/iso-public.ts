@@ -14,7 +14,7 @@ export const ISO_PUBLIC_TIERS = [
   {
     rate: "15%",
     name: "Starting rate",
-    unlock: "Opens when the ISO agreement is in place.",
+    unlock: "Starts when the ISO agreement is in place.",
   },
   {
     rate: "Up to 20%",

@@ -20,7 +20,7 @@ export default async function AdminCommissionsPage() {
     <PortalShell
       eyebrow="Admin"
       title="Commission ledger"
-      description="Commissions accrue when FinNova fees are collected from cleared payments and reverse when a payment is returned."
+      description="Commissions accrue when FinNova Relief fees are collected from cleared payments and reverse when a payment is returned."
       nav={ADMIN_NAV}
     >
       <p className="mt-6 text-2xl text-navy">{formatUsd(earned)} earned</p>

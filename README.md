@@ -14,7 +14,7 @@ The owner approves every merge and deploy. Do not push to `main` from automation
 
 ### Phase 2
 - Email magic-link login for admin, staff, ISO, and merchant, with route guards per role
-- Staff can complete staff enrollment steps. Disclosures and e-sign are merchant-only.
+- Staff complete staff enrollment steps, including uploads and the signed packet. Only the merchant can accept disclosures.
 - Gated enrollment tracker: sales close, disclosures, recorded verbal yes, signer verification, Zoom onboarding, e-sign, wire, Reliant, Citadel, outstanding documents, weekly draw
 - Enrollment becomes `active` only after every step and Reliant confirmation
 - Weekly payment ledger with fee collection, remaining fee, and settlement availability
@@ -101,13 +101,13 @@ Phase 2 migrations:
 - `20261229130200_phase2_rls_storage.sql`
 - `20261229130300_phase2_rls_followups.sql`
 
-They enable RLS on every new table, seed DRAFT disclosures marked pending attorney approval, create private document buckets, and keep audit/email/commission logs append-only.
+They enable RLS on every new table, seed the enrollment disclosure, create private document buckets, and keep audit/email/commission logs append-only.
 
 ## Mocked in this phase
 
 - E-sign provider (`EsignProvider` + mock adapter)
 - Reliant / RAM Payment LLC client (`ReliantClient` + mock adapter)
-- Demo document downloads (placeholder PDFs; production uses private-bucket signed URLs)
+- Local document downloads when Supabase is not configured. Production uses private-bucket signed URLs.
 - Demo mode persistence in `.data/` when Supabase is not configured
 
 ## Architecture

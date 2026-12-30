@@ -72,7 +72,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
     window.localStorage.setItem(key, String(game.earnedCommission));
     if (previous && Number(previous) < game.earnedCommission) {
       const timer = window.setTimeout(() => {
-        setToast("Cha-ching. A commission posted.");
+        setToast("A commission posted.");
         playChaChing(soundOn);
       }, 0);
       return () => window.clearTimeout(timer);
@@ -113,7 +113,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
         playChaChing(soundOn);
         router.refresh();
       } else {
-        setToast(data.error || "Spin unavailable.");
+        setToast(data.error || "No spin is available.");
       }
     }, reduced ? 0 : 1400);
   }
@@ -169,7 +169,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
           </div>
           <div>
             <p className="text-xs text-muted uppercase">Weekly streak</p>
-            <p className="text-2xl text-navy">{game.streak} <span aria-hidden="true">🔥</span></p>
+            <p className="text-2xl text-navy">{game.streak}</p>
           </div>
           <div>
             <p className="text-xs text-muted uppercase">Commission rate</p>
@@ -200,7 +200,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
               transition={{ delay: reduced ? 0 : index * 0.04, duration: 0.35 }}
             >
               <p className="font-medium text-navy">{badge.name}</p>
-              <p className="text-sm text-muted">{badge.awarded ? badge.rewardText || "Unlocked" : badge.description}</p>
+              <p className="text-sm text-muted">{badge.awarded ? badge.rewardText || "Earned" : badge.description}</p>
             </motion.li>
           ))}
         </ul>
@@ -284,7 +284,7 @@ export function IsoGamePanel({ game }: { game: IsoGameSnapshot }) {
           >
             <div>
               <div className="flex justify-center gap-2 text-4xl">
-                {["7", "★", "7"].map((reel, index) => (
+                {["7", "7", "7"].map((reel, index) => (
                   <motion.span
                     key={reel + index}
                     className="inline-flex h-16 w-14 items-center justify-center rounded-xl bg-white text-[#0b1f33]"

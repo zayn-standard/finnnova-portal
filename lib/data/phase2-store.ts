@@ -4,8 +4,10 @@ import { randomUUID } from "node:crypto";
 import { DEFAULT_ISO_TIERS, DEFAULT_PROGRAM_SETTINGS } from "@/config/program";
 import { accrueCommission, reverseCommission } from "@/lib/commissions/accrual";
 import {
-  DRAFT_DISCLOSURE_VERSION,
-  DRAFT_VERBAL_SCRIPT_VERSION,
+  ACTIVE_DISCLOSURE_VERSION,
+  ACTIVE_VERBAL_SCRIPT_VERSION,
+  DISCLOSURE_ADDRESS_ERROR,
+  configuredMailingAddress,
 } from "@/lib/enrollment/disclosures";
 import {
   canCompleteStep,
@@ -22,8 +24,6 @@ import {
   type EnrollmentCompleteInput,
 } from "@/lib/enrollment/validate-step";
 import { collectFeeFromClearedPayment, reverseClearedPayment } from "@/lib/ledger/fees";
-import { getEsignProvider } from "@/lib/esign/provider";
-import { getReliantClient } from "@/lib/reliant/client";
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const STORE_PATH = path.join(DATA_DIR, "phase2-store.json");
@@ -430,10 +430,10 @@ function seedStore(): Phase2Store {
           ...emptyEnrollment(),
           planReviewedAt: now,
           disclosureAcceptedAt: now,
-          disclosureVersionId: DRAFT_DISCLOSURE_VERSION,
+          disclosureVersionId: ACTIVE_DISCLOSURE_VERSION,
           verbalYesAt: now,
           attestedScriptRead: true,
-          scriptVersionId: DRAFT_VERBAL_SCRIPT_VERSION,
+          scriptVersionId: ACTIVE_VERBAL_SCRIPT_VERSION,
           signerFullName: "Demo Signer",
           signerTitle: "Managing Member",
           ownershipPercent: 100,
@@ -789,10 +789,10 @@ export async function completeEnrollmentStep(
   const store = await readStore();
   const merchant = store.merchants.find((item) => item.id === options.merchantId);
   if (!merchant) {
-    return { ok: false, error: "Merchant not found" };
+    return { ok: false, error: "Merchant not found." };
   }
   if (!canCompleteStep(options.step, merchant.completedSteps, merchant.wirePosition)) {
-    return { ok: false, error: "Previous enrollment step is not complete" };
+    return { ok: false, error: "Previous enrollment step is not complete." };
   }
 
   const stamped = new Date().toISOString();
@@ -805,8 +805,11 @@ export async function completeEnrollmentStep(
   }
 
   if (options.step === "disclosures") {
+    if (!configuredMailingAddress()) {
+      return { ok: false, error: DISCLOSURE_ADDRESS_ERROR };
+    }
     merchant.enrollment.disclosureAcceptedAt = stamped;
-    merchant.enrollment.disclosureVersionId = options.disclosureVersionId ?? DRAFT_DISCLOSURE_VERSION;
+    merchant.enrollment.disclosureVersionId = options.disclosureVersionId ?? ACTIVE_DISCLOSURE_VERSION;
     merchant.enrollment.disclosureIp = options.ipAddress ?? null;
     merchant.enrollment.disclosureUserAgent = options.userAgent ?? null;
   }
@@ -814,17 +817,16 @@ export async function completeEnrollmentStep(
   if (options.step === "verbal_yes") {
     merchant.enrollment.verbalYesAt = stamped;
     merchant.enrollment.zoomLink = options.zoomLink ?? null;
-    merchant.enrollment.recordingFileName = options.recordingFileName ?? null;
-    merchant.enrollment.providerRecordingId = options.providerRecordingId ?? null;
+    merchant.enrollment.recordingFileName = options.recordingStoragePath ?? null;
     merchant.enrollment.attestedScriptRead = true;
-    merchant.enrollment.scriptVersionId = DRAFT_VERBAL_SCRIPT_VERSION;
-    if (options.recordingFileName) {
+    merchant.enrollment.scriptVersionId = ACTIVE_VERBAL_SCRIPT_VERSION;
+    if (options.recordingStoragePath) {
       store.documents.push({
         id: randomUUID(),
         merchantId: merchant.id,
         isoId: null,
         documentType: "call_recording",
-        fileName: options.recordingFileName,
+        fileName: options.recordingStoragePath,
         uploadedBy: options.actorRole,
         uploadedAt: stamped,
       });
@@ -835,16 +837,16 @@ export async function completeEnrollmentStep(
     merchant.enrollment.signerFullName = options.signerFullName ?? null;
     merchant.enrollment.signerTitle = options.signerTitle ?? null;
     merchant.enrollment.ownershipPercent = options.ownershipPercent ?? null;
-    merchant.enrollment.idFileName = options.idFileName ?? null;
+    merchant.enrollment.idFileName = options.idDocumentStoragePath ?? null;
     merchant.enrollment.signerNotes = options.signerNotes ?? null;
     merchant.enrollment.signerVerifiedAt = stamped;
-    if (options.idFileName) {
+    if (options.idDocumentStoragePath) {
       store.documents.push({
         id: randomUUID(),
         merchantId: merchant.id,
         isoId: null,
         documentType: "id",
-        fileName: options.idFileName,
+        fileName: options.idDocumentStoragePath,
         uploadedBy: options.actorRole,
         uploadedAt: stamped,
       });
@@ -852,50 +854,24 @@ export async function completeEnrollmentStep(
   }
 
   if (options.step === "esign") {
-    const provider = getEsignProvider();
-    const packet = await provider.createPacket({
-      merchantId: merchant.id,
-      includesCitadel: merchant.citadelSelected,
-    });
-    const completed = await provider.markCompleted(packet.envelopeId);
-    if (completed.status !== "completed") {
-      merchant.enrollment.esignEnvelopeId = completed.envelopeId;
-      merchant.enrollment.esignStatus = "pending";
-      await writeStore(store);
-      return { ok: false, error: "E-sign is pending. A signing provider is not configured for production." };
-    }
-    merchant.enrollment.esignEnvelopeId = completed.envelopeId;
-    merchant.enrollment.esignStatus = completed.status;
+    merchant.enrollment.esignEnvelopeId = options.esignEnvelopeId ?? null;
+    merchant.enrollment.esignStatus = "signed";
     merchant.enrollment.esignSignedAt = stamped;
     store.documents.push({
       id: randomUUID(),
       merchantId: merchant.id,
       isoId: null,
       documentType: "signed_packet",
-      fileName: `${completed.envelopeId}.pdf`,
+      fileName: options.signedPacketPath ?? "signed-packet.pdf",
       uploadedBy: options.actorRole,
       uploadedAt: stamped,
     });
   }
 
   if (options.step === "reliant_handoff") {
-    const client = getReliantClient();
-    const created = await client.createAccount({
-      merchantId: merchant.id,
-      weeklyAmount: merchant.programWeeklyPayment ?? merchant.weeklyPayment,
-      achDay: merchant.enrollment.reliantAchDay ?? "Monday",
-    });
-    const confirmed = await client.confirmAccount(created.accountId);
-    merchant.enrollment.reliantAccountId = confirmed.accountId;
-    merchant.enrollment.reliantStatus = confirmed.status;
-    if (confirmed.status !== "confirmed") {
-      merchant.reliantConfirmed = false;
-      await writeStore(store);
-      return {
-        ok: false,
-        error: "Reliant handoff is pending. Reliant credentials are not configured for production.",
-      };
-    }
+    merchant.enrollment.reliantAccountId = options.reliantAccountId ?? null;
+    merchant.enrollment.reliantStatus = "opened";
+    merchant.enrollment.reliantAchDay = options.firstAchDate ?? merchant.enrollment.reliantAchDay;
     merchant.reliantConfirmed = true;
   }
 
@@ -956,11 +932,11 @@ export async function clearWeeklyPayment(paymentId: string, actorRole = "staff")
   const store = await readStore();
   const payment = store.payments.find((item) => item.id === paymentId);
   if (!payment || payment.status !== "scheduled") {
-    return { ok: false, error: "Payment cannot be cleared" };
+    return { ok: false, error: "Payment cannot be cleared." };
   }
   const merchant = store.merchants.find((item) => item.id === payment.merchantId);
   if (!merchant) {
-    return { ok: false, error: "Merchant not found" };
+    return { ok: false, error: "Merchant not found." };
   }
   const collected = collectFeeFromClearedPayment({
     paymentAmount: payment.amount,
@@ -1007,11 +983,11 @@ export async function returnWeeklyPayment(paymentId: string, actorRole = "staff"
   const store = await readStore();
   const payment = store.payments.find((item) => item.id === paymentId);
   if (!payment || payment.status !== "cleared") {
-    return { ok: false, error: "Only a cleared payment can be returned" };
+    return { ok: false, error: "Only a cleared payment can be returned." };
   }
   const merchant = store.merchants.find((item) => item.id === payment.merchantId);
   if (!merchant) {
-    return { ok: false, error: "Merchant not found" };
+    return { ok: false, error: "Merchant not found." };
   }
   const reversed = reverseClearedPayment({
     feeCollected: payment.feeCollected,
@@ -1096,7 +1072,7 @@ export async function setMerchantHoldOrCancel(options: {
   const store = await readStore();
   const merchant = store.merchants.find((item) => item.id === options.merchantId);
   if (!merchant) {
-    return { ok: false, error: "Merchant not found" };
+    return { ok: false, error: "Merchant not found." };
   }
   const previous = merchant.enrollmentStatus;
   if (options.action === "hold") {
@@ -1146,13 +1122,13 @@ export async function logCreditorOutreach(options: {
   const store = await readStore();
   const merchant = store.merchants.find((item) => item.id === options.merchantId);
   if (!merchant) {
-    return { ok: false, error: "Merchant not found" };
+    return { ok: false, error: "Merchant not found." };
   }
   if (!outreachUnlockedAfterEnrollment(merchant.completedSteps)) {
     return {
       ok: false,
       error:
-        "Creditor outreach unlocks after Zoom onboarding, e-sign, Reliant, Citadel, and outstanding documents.",
+        "Creditor outreach can start after Zoom onboarding, e-sign, Reliant, Citadel, and outstanding documents.",
     };
   }
   store.outreach.push({
@@ -1242,7 +1218,7 @@ export async function addDemoOffer(options: {
   const merchant = store.merchants.find((item) => item.id === options.merchantId);
   const debt = merchant?.debts.find((item) => item.id === options.debtId);
   if (!merchant || !debt) {
-    return { ok: false as const, error: "Debt not found" };
+    return { ok: false as const, error: "Debt not found." };
   }
   debt.offers.push({
     id: randomUUID(),
@@ -1266,10 +1242,10 @@ export async function updateDemoOffer(options: {
   const merchant = store.merchants.find((item) => item.id === options.merchantId);
   const offer = merchant?.debts.flatMap((debt) => debt.offers).find((item) => item.id === options.offerId);
   if (!offer) {
-    return { ok: false as const, error: "Offer not found" };
+    return { ok: false as const, error: "Offer not found." };
   }
   if (options.status === "presented" && offer.status !== "draft") {
-    return { ok: false as const, error: "Only a draft offer can be presented." };
+    return { ok: false as const, error: "Only an unpresented offer can be presented." };
   }
   offer.status = options.status;
   if (options.acceptedTerms !== undefined) {
@@ -1291,7 +1267,7 @@ export async function addDemoCancellation(options: {
   const store = await readStore();
   const merchant = store.merchants.find((item) => item.id === options.merchantId);
   if (!merchant) {
-    return { ok: false as const, error: "Merchant not found" };
+    return { ok: false as const, error: "Merchant not found." };
   }
   store.cancellationRequests.push({
     id: randomUUID(),
@@ -1320,7 +1296,7 @@ export async function setDemoRetention(options: {
   const store = await readStore();
   const merchant = store.merchants.find((item) => item.id === options.merchantId);
   if (!merchant) {
-    return { ok: false as const, error: "Merchant not found" };
+    return { ok: false as const, error: "Merchant not found." };
   }
   merchant.legalHold = options.legalHold;
   merchant.retentionUntil = options.retainUntil;
@@ -1391,7 +1367,7 @@ export async function setDemoProgramPayment(options: {
   const store = await readStore();
   const merchant = store.merchants.find((item) => item.id === options.merchantId);
   if (!merchant) {
-    return { ok: false as const, error: "Merchant not found" };
+    return { ok: false as const, error: "Merchant not found." };
   }
   merchant.programWeeklyPayment = options.programWeeklyPayment;
   merchant.weeklyPayment = options.programWeeklyPayment;
@@ -1430,7 +1406,7 @@ export async function recordDocumentAccess(options: {
   const store = await readStore();
   const document = store.documents.find((item) => item.id === options.documentId);
   if (!document) {
-    return { ok: false as const, error: "Document not found" };
+    return { ok: false as const, error: "Document not found." };
   }
   store.documentAccessLogs.push({
     id: randomUUID(),

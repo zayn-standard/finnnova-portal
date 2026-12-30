@@ -72,12 +72,12 @@ export function LoginForm({
           type="submit"
           disabled={pending}
         >
-          {pending ? "Sending…" : "Send magic link"}
+          {pending ? "Sending" : "Send a login link"}
         </button>
       </form>
       {demoMode ? (
         <div>
-          <p className="text-sm text-muted">Local demo roles</p>
+          <p className="text-sm text-muted">Local sign-in for this unconfigured environment</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {(["admin", "staff", "iso", "merchant", "negotiator", "compliance", "attorney", "team_lead"] as AppRole[]).map((role) => (
               <button

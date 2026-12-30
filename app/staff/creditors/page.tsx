@@ -17,7 +17,7 @@ export default async function CreditorDeskPage() {
     <PortalShell
       eyebrow="Creditor desk"
       title="Funders and outreach"
-      description="The 45-funder directory is not seeded yet. Use the import path in creditor_directory_imports when that list is ready. Outreach unlocks after Zoom onboarding completions: e-sign, Reliant, Citadel, and outstanding documents."
+      description="The 45-funder directory is not loaded yet. Import the list when it arrives. Outreach can start after Zoom onboarding, e-sign, Reliant, optional add-on setup, and outstanding documents are complete."
       nav={STAFF_NAV}
     >
       {session.role === "admin" ? <CreditorImportForm /> : null}

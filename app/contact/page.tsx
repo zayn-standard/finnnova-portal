@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/marketing/metadata";
 
 export const metadata = pageMetadata({
   title: "Contact",
-  description: "Book a 15-minute review call, or ask about the FinNova ISO partner program.",
+  description: "Book a 15-minute review call, or ask about the FinNova Relief ISO partner program.",
   path: "/contact",
 });
 
@@ -19,11 +19,11 @@ export default async function ContactPage({
   return (
     <MarketingPage
       eyebrow="Contact"
-      title={partner ? "Become a partner." : "Start with a conversation."}
+      title={partner ? "Ask about the ISO partner program" : "Book a review call or ask about partnering"}
       lede={
         partner
           ? "There is no public ISO self-signup. Send a note and a person will follow up about the partner program. Call and text consent is optional and starts unchecked."
-          : "Book a 15-minute review call, or become a partner. Call and text consent is optional and starts unchecked."
+          : "Book a 15-minute review call, or ask about the partner program. Call and text consent is optional and starts unchecked."
       }
       path="/contact"
     >

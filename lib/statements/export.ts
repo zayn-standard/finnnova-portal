@@ -53,14 +53,14 @@ export async function statementPdf(
   const page = pdf.addPage([612, 792]);
   const font = await pdf.embedFont(StandardFonts.TimesRoman);
   let y = 740;
-  page.drawText("FinNova ISO monthly commission statement", {
+  page.drawText("FinNova Relief ISO monthly commission statement", {
     x: 48,
     y,
     size: 16,
     font,
   });
   y -= 28;
-  page.drawText("DRAFT operational statement. Not a tax form.", {
+  page.drawText("Operational statement. Not a tax form.", {
     x: 48,
     y,
     size: 10,

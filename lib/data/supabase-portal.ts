@@ -253,7 +253,7 @@ export async function loadSupabasePortalStore(): Promise<Phase2Store> {
         completedSteps: steps
           .filter((step) => step.merchant_id === merchant.id)
           .map((step) => step.step_key),
-        reliantConfirmed: reliant?.status === "confirmed",
+        reliantConfirmed: reliant?.status === "confirmed" || reliant?.status === "opened",
         holdReason: merchant.hold_reason,
         cancellationReason: merchant.cancellation_reason,
         legalHold: Boolean(merchant.legal_hold),

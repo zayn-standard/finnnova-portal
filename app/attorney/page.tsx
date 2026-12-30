@@ -41,7 +41,7 @@ export default async function AttorneyPage() {
     <PortalShell
       eyebrow="Attorney"
       title="Assigned legal files"
-      description="Legal-letter approval stays a placeholder until counsel publishes the approved process. Deadline confirmation is recorded on the legal event."
+      description="Legal-letter approval is recorded on the legal event. Deadline confirmation is recorded on the same event."
       idleMinutes={30}
     >
       {files.length === 0 ? <p>No assigned legal files.</p> : null}

@@ -6,7 +6,7 @@ import Link from "next/link";
 
 export function ReferralActivate({ code }: { code: string }) {
   const router = useRouter();
-  const [message, setMessage] = useState("Checking this referral link…");
+  const [message, setMessage] = useState("Checking this referral link.");
   const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {

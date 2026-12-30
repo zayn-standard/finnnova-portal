@@ -6,7 +6,7 @@ import { isDemoMode } from "@/lib/supabase/env";
 
 export const metadata = pageMetadata({
   title: "Log in",
-  description: "Choose the FinNova portal door for admin, partner, staff, or merchant sign-in.",
+  description: "Sign in to the FinNova Relief portal as admin, partner, staff, or merchant.",
   path: "/login",
 });
 
@@ -31,7 +31,7 @@ export default async function LoginPage({
       <p className="text-sm font-medium text-emerald">Portal</p>
       <h1 className="mt-2 text-4xl font-semibold tracking-tight">Log in</h1>
       <p className="mt-3 max-w-xl text-sm leading-6 text-muted md:text-base">
-        Pick the door that matches your work. Every door uses the same email link.
+        Choose the login that matches your role. Each one uses the same email link.
         Staff and admin still complete two-factor authentication after sign-in.
       </p>
       {error ? <p className="mt-4 text-sm text-danger">{error}</p> : null}
@@ -61,7 +61,7 @@ export default async function LoginPage({
             <LoginForm demoMode={isDemoMode()} door={door} nextPath={nextPath} />
           </div>
           <p className="mt-6 text-sm">
-            <Link href="/login" className="text-emerald underline">Choose a different door</Link>
+            <Link href="/login" className="text-emerald underline">Choose a different login</Link>
           </p>
         </div>
       )}
