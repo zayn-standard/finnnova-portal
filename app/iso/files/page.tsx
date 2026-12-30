@@ -4,6 +4,7 @@ import { getPhase2Store } from "@/lib/data/phase2-store";
 import { PortalShell } from "@/components/portal-shell";
 import { EmptyState } from "@/components/ui";
 import { ISO_NAV } from "@/lib/portal-nav";
+import { EsignEnvelopeList } from "@/components/esign-envelope-list";
 
 export const metadata = { title: "ISO files" };
 
@@ -18,7 +19,8 @@ export default async function IsoFilesPage() {
   );
   return (
     <PortalShell eyebrow="ISO portal" title="ISO document center" nav={ISO_NAV}>
-      <ul className="space-y-3">
+      {session.isoId ? <EsignEnvelopeList isoId={session.isoId} /> : null}
+      <ul className="mt-6 space-y-3">
         {documents.length === 0 ? (
           <li>
             <EmptyState title="No ISO files yet" body="Agreements, W-9s, and other ISO documents will appear here after upload." />

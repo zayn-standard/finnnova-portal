@@ -21,7 +21,7 @@ const PROTECTED = [
   "/mfa",
 ];
 
-const PUBLIC_API = ["/api/qualify", "/api/auth", "/api/referral", "/api/booking", "/api/consent", "/api/careers", "/api/iso/apply", "/api/cron"];
+const PUBLIC_API = ["/api/qualify", "/api/auth", "/api/referral", "/api/booking", "/api/consent", "/api/careers", "/api/iso/apply", "/api/esign/sign", "/api/cron"];
 
 function redirectToLogin(request: NextRequest, pathname: string) {
   const login = new URL("/login", request.url);

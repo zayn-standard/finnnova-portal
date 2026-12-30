@@ -96,18 +96,26 @@ async function persistEmailLog(options: {
   status: string;
   providerMessageId: string | null;
 }) {
-  await appendEmailLog(options);
+  // Email logging must never fail the request that sent the email.
   if (isDemoMode()) {
+    try {
+      await appendEmailLog(options);
+    } catch {
+      logError("email_log_persist_failed", { template: options.template });
+    }
     return;
   }
   try {
     const supabase = createAdminClient();
-    await supabase.from("email_logs").insert({
+    const { error } = await supabase.from("email_logs").insert({
       recipient: options.recipient,
       template_key: options.template,
       status: options.status,
       provider_message_id: options.providerMessageId,
     });
+    if (error) {
+      logError("email_log_persist_failed", { template: options.template });
+    }
   } catch {
     logError("email_log_persist_failed", { template: options.template });
   }

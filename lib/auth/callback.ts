@@ -74,3 +74,29 @@ export function portalEmailRedirectBase(): string {
   const site = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
   return `${site || "https://finnnovarelief.com"}/auth/callback`;
 }
+
+/**
+ * Supabase email links use PKCE. The code can only be exchanged by the browser
+ * that started the flow, so a link opened on another device fails here even
+ * though Supabase already confirmed the email when it issued the code. We
+ * cannot tell that case from a made-up code, so the notice explains the
+ * other-browser case without claiming the email is confirmed.
+ */
+export function authExchangeFailureRedirect(
+  error: { name?: string; message?: string } | null | undefined,
+  options: { type?: string | null; door?: string | null; next?: string | null },
+): { path: "/login"; params: Record<string, string> } {
+  const verifierMissing =
+    error?.name === "AuthPKCECodeVerifierMissingError" ||
+    /code verifier/i.test(error?.message ?? "") ||
+    /pkce/i.test(error?.message ?? "");
+  const params: Record<string, string> = {};
+  if (options.door) params.as = options.door;
+  if (isSafeRelativePath(options.next)) params.next = options.next;
+  if (verifierMissing && options.type !== "recovery") {
+    params.notice = "other_browser";
+  } else {
+    params.error = "expired";
+  }
+  return { path: "/login", params };
+}

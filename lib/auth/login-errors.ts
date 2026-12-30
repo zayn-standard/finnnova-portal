@@ -16,3 +16,13 @@ export function loginErrorMessage(code: string | null | undefined): string | nul
     "Sign-in did not finish. Use your email and password, or request a new login link."
   );
 }
+
+const LOGIN_NOTICES: Record<string, string> = {
+  other_browser:
+    "That link could not finish here. It may be invalid or expired, or it was opened in a different browser than the one you signed up in. If you already created a password, sign in with it. Otherwise request a new link.",
+};
+
+export function loginNoticeMessage(code: string | null | undefined): string | null {
+  if (!code) return null;
+  return LOGIN_NOTICES[code] ?? null;
+}

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isAppRole } from "@/lib/auth/roles";
-import { readAuthCallbackParams } from "@/lib/auth/callback";
+import { authExchangeFailureRedirect, readAuthCallbackParams } from "@/lib/auth/callback";
 import { destinationAfterAuth } from "@/lib/auth/iso-destination";
 import { syncPortalAccount } from "@/lib/auth/account-link";
 import { authCallbackOrigin } from "@/lib/auth/magic-link";
@@ -36,7 +36,10 @@ export async function GET(request: Request) {
   } else if (params.code) {
     const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(params.code);
     if (exchangeError) {
-      return loginRedirect(request, "expired");
+      const redirect = authExchangeFailureRedirect(exchangeError, params);
+      const login = new URL(redirect.path, authCallbackOrigin(request));
+      for (const [key, value] of Object.entries(redirect.params)) login.searchParams.set(key, value);
+      return NextResponse.redirect(login);
     }
   }
 

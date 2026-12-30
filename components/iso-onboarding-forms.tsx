@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AgreementMarkdown } from "@/components/agreement-markdown";
 import { useRouter } from "next/navigation";
 import { US_STATES } from "@/config/us-states";
 import { ISO_PRODUCTS, ISO_SOURCE_OPTIONS } from "@/lib/iso/onboarding";
@@ -123,7 +124,7 @@ export function IsoAgreementForm({ rendered }: { rendered: string }) {
   }
   return (
     <div className="space-y-4">
-      <div className="max-h-[28rem] overflow-auto rounded-lg border border-line bg-white p-4 text-sm whitespace-pre-wrap">{rendered}</div>
+      <div className="max-h-[28rem] overflow-auto rounded-lg border border-line bg-white p-4"><AgreementMarkdown source={rendered} /></div>
       <a className="text-sm text-emerald underline" href="/api/iso/agreement/pdf">Download PDF</a>
       <label className="flex gap-2 text-sm">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />

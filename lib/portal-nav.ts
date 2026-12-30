@@ -13,6 +13,7 @@ export const STAFF_NAV = [
   { href: "/staff/deal-calculator", label: "Deal calculator" },
   { href: "/staff/creditors", label: "Creditor desk" },
   { href: "/staff/commissions", label: "Team commissions" },
+  { href: "/admin/esign", label: "E-sign" },
 ];
 
 export const ADMIN_NAV = [
@@ -22,6 +23,7 @@ export const ADMIN_NAV = [
   { href: "/admin/overrides", label: "Overrides" },
   { href: "/admin/isos", label: "ISO rates" },
   { href: "/admin/iso-agreements", label: "ISO agreements" },
+  { href: "/admin/esign", label: "E-sign" },
   { href: "/admin/videos", label: "Videos" },
   { href: "/admin/iso-game", label: "ISO game" },
   { href: "/admin/program", label: "Program settings" },

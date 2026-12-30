@@ -105,7 +105,7 @@ They enable RLS on every new table, seed the enrollment disclosure, create priva
 
 ## Mocked in this phase
 
-- E-sign provider (`EsignProvider` + mock adapter)
+- In-house e-sign (`lib/esign`): admin and staff upload a PDF at `/admin/esign`, place signature, initials, date, name, text and checkbox fields, and send it. Signers get a one-time link to `/sign/[token]` (no account needed), consent under ESIGN/UETA, and sign by typing or drawing. Every open, consent, signature, decline, reminder, void and download is written to `esign_events` with IP address and device, the signed PDF gets a certificate of completion appended, and the original and signed hashes are stored. Files live in the private `esign-documents` bucket. The old `EsignProvider` mock remains only for the enrollment tracker step.
 - Reliant / RAM Payment LLC client (`ReliantClient` + mock adapter)
 - Local document downloads when Supabase is not configured. Production uses private-bucket signed URLs.
 - Demo mode persistence in `.data/` when Supabase is not configured
