@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { IsoRateForm } from "@/components/admin-program-forms";
+import { AdminIsoActions } from "@/components/admin-iso-actions";
 import { getPortalSession } from "@/lib/auth/session";
 import { listIsoAdminRows } from "@/lib/data/iso-progress";
 import { formatPercent } from "@/lib/format";
@@ -31,7 +32,12 @@ export default async function AdminIsosPage() {
               {iso.foundingIso ? " · founding ISO (reporting)" : ""}
               {iso.trainingCompleted ? " · training complete" : " · training pending"}
             </p>
+            <p className="mt-1 text-sm text-muted">
+              {iso.email} · {iso.status} · agreement {iso.agreementOnFile ? "on file" : "missing"} · W-9{" "}
+              {iso.w9OnFile ? "on file" : "missing"} · ACH {iso.achOnFile ? "on file" : "missing"}
+            </p>
             <IsoRateForm isoId={iso.id} />
+            <AdminIsoActions isoId={iso.id} status={iso.status} />
           </li>
         ))}
       </ul>

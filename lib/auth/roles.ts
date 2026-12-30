@@ -53,7 +53,9 @@ export function canAccessPath(role: AppRole, pathname: string): boolean {
     pathname.startsWith("/iso/resources") ||
     pathname.startsWith("/iso/statements") ||
     pathname.startsWith("/iso/files") ||
-    pathname.startsWith("/iso/leaderboard")
+    pathname.startsWith("/iso/leaderboard") ||
+    pathname.startsWith("/iso/onboarding") ||
+    pathname.startsWith("/iso/deals")
   ) {
     return role === "iso" || role === "admin" || role === "staff";
   }

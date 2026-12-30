@@ -13,6 +13,7 @@ export type IsoRecord = {
   agreementOnFile: boolean;
   w9OnFile: boolean;
   achOnFile: boolean;
+  status?: string;
 };
 
 export type QualificationOverride = {

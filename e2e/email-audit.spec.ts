@@ -15,6 +15,8 @@ const TEMPLATES: EmailTemplateKey[] = [
   "iso_statement_ready",
   "iso_level_up",
   "iso_badge_unlocked",
+  "iso_agreement_copy",
+  "iso_agreement_signed",
 ];
 
 test.describe("email and audit", () => {

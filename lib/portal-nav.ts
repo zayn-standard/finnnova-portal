@@ -1,5 +1,6 @@
 export const ISO_NAV = [
   { href: "/iso/dashboard", label: "Dashboard" },
+  { href: "/iso/deals/new", label: "Submit a deal" },
   { href: "/iso/commissions", label: "Commissions" },
   { href: "/iso/statements", label: "Statements" },
   { href: "/iso/resources", label: "Resources" },
@@ -20,6 +21,8 @@ export const ADMIN_NAV = [
   { href: "/admin/commissions", label: "Commissions" },
   { href: "/admin/overrides", label: "Overrides" },
   { href: "/admin/isos", label: "ISO rates" },
+  { href: "/admin/iso-agreements", label: "ISO agreements" },
+  { href: "/admin/videos", label: "Videos" },
   { href: "/admin/iso-game", label: "ISO game" },
   { href: "/admin/program", label: "Program settings" },
   { href: "/admin/state-review", label: "State review" },

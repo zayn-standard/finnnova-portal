@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
+import { destinationAfterAuth } from "@/lib/auth/iso-destination";
 import { getPortalSession } from "@/lib/auth/session";
-import { homeForRole } from "@/lib/auth/roles";
 
 export default async function PortalPage() {
   const session = await getPortalSession();
   if (!session) {
     redirect("/login");
   }
-  redirect(homeForRole(session.role));
+  redirect(await destinationAfterAuth({ role: session.role, userId: session.userId }));
 }

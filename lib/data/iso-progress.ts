@@ -218,23 +218,37 @@ export async function reevaluateIsoTier(isoId: string, actorId: string | null) {
 export async function listIsoAdminRows() {
   if (isDemoMode()) {
     const profile = await getDemoIsoProfile(null);
-    return profile ? [profile] : [];
+    return profile
+      ? [{
+          ...profile,
+          email: "iso-founding@example.com",
+          status: "active",
+          agreementOnFile: true,
+          w9OnFile: true,
+          achOnFile: true,
+        }]
+      : [];
   }
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("isos")
     .select(
-      "id, legal_name, tier_code, commission_rate, negotiated_starting_rate, founding_iso, training_completed, active_enrollment_count",
+      "id, legal_name, email, status, tier_code, commission_rate, negotiated_starting_rate, founding_iso, training_completed, active_enrollment_count, agreement_on_file, w9_on_file, ach_on_file",
     )
     .order("legal_name");
   return (data ?? []).map((iso) => ({
     id: iso.id,
     legalName: iso.legal_name,
+    email: iso.email,
+    status: iso.status,
     tierCode: iso.tier_code,
     commissionRate: Number(iso.commission_rate),
     negotiatedStartingRate: Number(iso.negotiated_starting_rate ?? iso.commission_rate),
     foundingIso: Boolean(iso.founding_iso),
     trainingCompleted: Boolean(iso.training_completed),
     activeEnrollmentCount: Number(iso.active_enrollment_count ?? 0),
+    agreementOnFile: Boolean(iso.agreement_on_file),
+    w9OnFile: Boolean(iso.w9_on_file),
+    achOnFile: Boolean(iso.ach_on_file),
   }));
 }

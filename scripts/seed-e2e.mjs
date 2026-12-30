@@ -102,6 +102,11 @@ const isoRows = [
     w9_on_file: true,
     ach_on_file: true,
     status: "active",
+    company_state: "FL",
+    onboarding_step: "done",
+    onboarding_completed_at: "2026-12-29T00:00:00.000Z",
+    paid_explainer_acked_at: "2026-12-29T00:00:00.000Z",
+    email_normalized: "iso@e2e.finnova.test",
   },
   {
     id: "22222222-2222-4222-8222-222222222222",
@@ -115,6 +120,7 @@ const isoRows = [
     w9_on_file: false,
     ach_on_file: false,
     status: "pending",
+    email_normalized: "iso-pending@e2e.finnova.test",
   },
   {
     id: "44444444-4444-4444-8444-444444444444",
@@ -131,6 +137,11 @@ const isoRows = [
     w9_on_file: true,
     ach_on_file: true,
     status: "active",
+    company_state: "FL",
+    onboarding_step: "done",
+    onboarding_completed_at: "2026-12-29T00:00:00.000Z",
+    paid_explainer_acked_at: "2026-12-29T00:00:00.000Z",
+    email_normalized: "iso-other@e2e.finnova.test",
   },
   {
     id: "66666666-6666-4666-8666-666666666661",
@@ -144,6 +155,7 @@ const isoRows = [
     w9_on_file: true,
     ach_on_file: true,
     status: "active",
+    email_normalized: "iso-no-agreement@e2e.finnova.test",
   },
   {
     id: "66666666-6666-4666-8666-666666666662",
@@ -157,6 +169,7 @@ const isoRows = [
     w9_on_file: false,
     ach_on_file: true,
     status: "active",
+    email_normalized: "iso-no-w9@e2e.finnova.test",
   },
   {
     id: "66666666-6666-4666-8666-666666666663",
@@ -170,6 +183,7 @@ const isoRows = [
     w9_on_file: true,
     ach_on_file: false,
     status: "active",
+    email_normalized: "iso-no-ach@e2e.finnova.test",
   },
 ];
 

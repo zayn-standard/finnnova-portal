@@ -13,9 +13,12 @@ test.describe("ISO", () => {
     const inactive = await page.request.get("/api/referral/PENDING1");
     expect(await inactive.json()).toMatchObject({ ok: false, status: "inactive" });
 
-    for (const code of ["NOAGREE1", "NOW91", "NOACH1"]) {
-      const gated = await page.request.get(`/api/referral/${code}`);
-      expect(await gated.json()).toMatchObject({ ok: false, status: "inactive" });
+    const noAgreement = await page.request.get("/api/referral/NOAGREE1");
+    expect(await noAgreement.json()).toMatchObject({ ok: false, status: "inactive" });
+
+    for (const code of ["NOW91", "NOACH1"]) {
+      const active = await page.request.get(`/api/referral/${code}`);
+      expect(await active.json()).toMatchObject({ ok: true, status: "active" });
     }
 
     await page.goto("/r/PENDING1");

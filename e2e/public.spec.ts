@@ -106,6 +106,7 @@ test.describe("public pages", () => {
     await page.goto("/login?as=iso");
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Forgot password" })).toBeVisible();
   });
 
   test("careers page offers the application form", async ({ page }) => {

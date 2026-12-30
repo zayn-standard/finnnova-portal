@@ -98,19 +98,23 @@ describe("ISO tiers and referral activation", () => {
     expect(expired.changed).toBe(true);
   });
 
-  it("keeps a referral link inactive until agreement, W-9, and ACH are on file", () => {
+  it("turns a referral link on after the agreement is signed and the ISO is active", () => {
     expect(
       isReferralLinkActive({
         agreementOnFile: true,
-        w9OnFile: true,
-        achOnFile: true,
+        status: "active",
       }),
     ).toBe(true);
     expect(
       isReferralLinkActive({
+        agreementOnFile: false,
+        status: "active",
+      }),
+    ).toBe(false);
+    expect(
+      isReferralLinkActive({
         agreementOnFile: true,
-        w9OnFile: false,
-        achOnFile: true,
+        status: "pending",
       }),
     ).toBe(false);
   });

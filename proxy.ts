@@ -11,6 +11,8 @@ const PROTECTED = [
   "/iso/statements",
   "/iso/files",
   "/iso/leaderboard",
+  "/iso/onboarding",
+  "/iso/deals",
   "/admin",
   "/negotiator",
   "/compliance",
@@ -19,7 +21,7 @@ const PROTECTED = [
   "/mfa",
 ];
 
-const PUBLIC_API = ["/api/qualify", "/api/auth", "/api/referral", "/api/booking", "/api/consent", "/api/careers"];
+const PUBLIC_API = ["/api/qualify", "/api/auth", "/api/referral", "/api/booking", "/api/consent", "/api/careers", "/api/iso/apply"];
 
 function redirectToLogin(request: NextRequest, pathname: string) {
   const login = new URL("/login", request.url);
@@ -145,6 +147,10 @@ export const config = {
     "/iso/statements/:path*",
     "/iso/files/:path*",
     "/iso/leaderboard/:path*",
+    "/iso/onboarding",
+    "/iso/onboarding/:path*",
+    "/iso/deals",
+    "/iso/deals/:path*",
     "/admin",
     "/admin/:path*",
     "/negotiator/:path*",

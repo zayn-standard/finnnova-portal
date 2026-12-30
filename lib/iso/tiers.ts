@@ -142,10 +142,9 @@ export function holdUntilIso(now: Date, graceDays: number): string {
 
 export function isReferralLinkActive(iso: {
   agreementOnFile: boolean;
-  w9OnFile: boolean;
-  achOnFile: boolean;
+  status?: string | null;
 }): boolean {
-  return iso.agreementOnFile && iso.w9OnFile && iso.achOnFile;
+  return iso.agreementOnFile && (iso.status ?? "active") === "active";
 }
 
 export function generateReferralCode(length = 8): string {

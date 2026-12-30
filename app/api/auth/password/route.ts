@@ -3,7 +3,8 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isDemoMode } from "@/lib/supabase/env";
 import { isAppRole, requiresStaffMfa } from "@/lib/auth/roles";
-import { destinationAfterAuth, isSafeRelativePath } from "@/lib/auth/callback";
+import { isSafeRelativePath } from "@/lib/auth/callback";
+import { destinationAfterAuth } from "@/lib/auth/iso-destination";
 import { isLoginDoor } from "@/lib/auth/login-doors";
 import { syncPortalAccount } from "@/lib/auth/account-link";
 import { logError } from "@/lib/logging";
@@ -78,8 +79,9 @@ export async function POST(request: Request) {
 
     const door = isLoginDoor(parsed.data.as) ? parsed.data.as : null;
     const next = isSafeRelativePath(parsed.data.next) ? parsed.data.next : null;
-    const destination = destinationAfterAuth({
+    const destination = await destinationAfterAuth({
       role: profile.role,
+      userId: user.id,
       door,
       next,
     });

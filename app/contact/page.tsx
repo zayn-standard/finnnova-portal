@@ -1,4 +1,3 @@
-import { BookingForm } from "@/components/booking-form";
 import { ButtonLink } from "@/components/ui";
 import { MarketingPage } from "@/components/marketing-page";
 import { pageMetadata } from "@/lib/marketing/metadata";
@@ -22,19 +21,20 @@ export default async function ContactPage({
       title={partner ? "Ask about the ISO partner program" : "Book a review call or ask about partnering"}
       lede={
         partner
-          ? "There is no public ISO self-signup. Send a note and a person will follow up about the partner program. Call and text consent is optional and starts unchecked."
+          ? "Create a partner account, sign the agreement, and start submitting deals. Washington, New Jersey, and Pennsylvania partners cannot enroll. Call and text consent is optional and starts unchecked."
           : "Book a 15-minute review call, or ask about the partner program. Call and text consent is optional and starts unchecked."
       }
       path="/contact"
     >
       {partner ? (
-        <div className="max-w-xl">
-          <BookingForm defaultNotes="ISO partner inquiry" />
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href="/iso/apply">Create a partner account</ButtonLink>
+          <ButtonLink href="/login?as=iso" variant="light">Partner login</ButtonLink>
         </div>
       ) : (
         <div className="flex flex-wrap gap-3">
           <ButtonLink href="/book">Book a 15-minute review call</ButtonLink>
-          <ButtonLink href="/contact?type=iso" variant="light">Become a partner</ButtonLink>
+          <ButtonLink href="/iso/apply" variant="light">Become a partner</ButtonLink>
         </div>
       )}
       <p className="mt-8 max-w-2xl text-muted">

@@ -28,6 +28,7 @@ const DEMO_ISOS: IsoRecord[] = [
     agreementOnFile: true,
     w9OnFile: true,
     achOnFile: true,
+    status: "active",
   },
   {
     id: "22222222-2222-4222-8222-222222222222",
@@ -39,6 +40,7 @@ const DEMO_ISOS: IsoRecord[] = [
     agreementOnFile: true,
     w9OnFile: false,
     achOnFile: false,
+    status: "pending",
   },
 ];
 
