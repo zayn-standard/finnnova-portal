@@ -9,7 +9,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={`rounded-[1.15rem] border border-line bg-card p-5 shadow-[var(--shadow)] ${className}`}>
+    <section className={`rounded-xl border border-line bg-card p-5 md:p-6 ${className}`}>
       {children}
     </section>
   );
@@ -30,7 +30,7 @@ export function Button({
   }[variant];
   return (
     <button
-      className={`inline-flex items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold transition ${styles} ${className}`}
+      className={`inline-flex items-center justify-center rounded-md px-4 py-2.5 text-sm font-semibold transition ${styles} ${className}`}
       {...props}
     >
       {children}
@@ -55,7 +55,7 @@ export function ButtonLink({
   return (
     <Link
       href={href}
-      className={`inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition ${styles}`}
+      className={`inline-flex items-center justify-center rounded-md px-4 py-2.5 text-sm font-semibold transition ${styles}`}
     >
       {children}
     </Link>
@@ -71,7 +71,7 @@ export function Eyebrow({
 }) {
   return (
     <p
-      className={`text-xs font-semibold tracking-[0.18em] uppercase ${
+      className={`text-xs font-semibold tracking-[0.16em] uppercase ${
         tone === "onDark" ? "text-[#9ee0cf]" : "text-emerald"
       }`}
     >
@@ -88,7 +88,7 @@ export function EmptyState({
   body: string;
 }) {
   return (
-    <div className="rounded-[1.15rem] border border-dashed border-line bg-cream/70 px-5 py-8 text-center">
+    <div className="rounded-xl border border-dashed border-line bg-card px-5 py-8 text-center">
       <p className="font-semibold text-ink">{title}</p>
       <p className="mt-2 text-sm text-muted">{body}</p>
     </div>
@@ -116,4 +116,4 @@ export function Disclaimer({
 }
 
 export const fieldClass =
-  "mt-1 w-full rounded-[0.85rem] border border-line bg-card px-3 py-2.5 text-base text-ink outline-none focus:border-emerald";
+  "mt-1 w-full rounded-md border border-line bg-card px-3 py-2.5 text-base text-ink outline-none focus:border-emerald";

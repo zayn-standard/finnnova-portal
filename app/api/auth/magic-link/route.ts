@@ -4,11 +4,15 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { listedAdminEmails } from "@/lib/auth/account-link";
+import { isLoginDoor } from "@/lib/auth/login-doors";
+import { magicLinkFailure, magicLinkRedirectTo } from "@/lib/auth/magic-link";
 import { sendPortalEmail } from "@/lib/email/send";
 import { logError } from "@/lib/logging";
 
 const schema = z.object({
   email: z.string().trim().email(),
+  as: z.string().trim().optional(),
+  next: z.string().trim().optional(),
 });
 
 export async function POST(request: Request) {
@@ -32,8 +36,8 @@ export async function POST(request: Request) {
 
   try {
     const supabase = await createClient();
-    const origin = new URL(request.url).origin;
     const email = parsed.data.email.trim().toLowerCase();
+    const door = isLoginDoor(parsed.data.as) ? parsed.data.as : null;
     let shouldCreateUser = listedAdminEmails().includes(email);
     if (!shouldCreateUser) {
       try {
@@ -56,24 +60,33 @@ export async function POST(request: Request) {
     const { error } = await supabase.auth.signInWithOtp({
       email: parsed.data.email,
       options: {
-        emailRedirectTo: `${origin}/auth/callback`,
+        emailRedirectTo: magicLinkRedirectTo(request, {
+          door,
+          next: parsed.data.next ?? null,
+        }),
         shouldCreateUser,
       },
     });
     if (error) {
-      logError("magic_link_failed", { message: error.message });
-      throw error;
+      logError("magic_link_failed", { message: error.message, code: error.code ?? "unknown" });
+      const failure = magicLinkFailure(error);
+      return NextResponse.json({ ok: false, error: failure.error }, { status: failure.status });
     }
     await sendPortalEmail({
       to: parsed.data.email,
       template: "magic_link",
       body: "A login link was requested for the FinNova portal.",
     });
-    return NextResponse.json({ ok: true });
-  } catch {
-    logError("magic_link_failed");
+    return NextResponse.json({
+      ok: true,
+      message: "Check your email for the login link.",
+    });
+  } catch (error) {
+    logError("magic_link_failed", {
+      message: error instanceof Error ? error.message : "unknown",
+    });
     return NextResponse.json(
-      { ok: false, error: "The login link could not be sent." },
+      { ok: false, error: "The login link could not be sent. Try again in a minute." },
       { status: 500 },
     );
   }

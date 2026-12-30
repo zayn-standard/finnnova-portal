@@ -1,40 +1,54 @@
-import { Card, Disclaimer, Eyebrow } from "@/components/ui";
-import { DraftBanner } from "@/components/draft-banner";
+import { Disclaimer } from "@/components/ui";
+import { JsonLd } from "@/components/json-ld";
+import { MarketingPage } from "@/components/marketing-page";
 import { EDUCATION, PROBLEM_CARDS } from "@/lib/marketing/copy";
+import { pageMetadata } from "@/lib/marketing/metadata";
 
-export const metadata = { title: "Understand MCAs" };
+export const metadata = pageMetadata({
+  title: "Understand MCAs",
+  description:
+    "Plain-English education on merchant cash advances, stacking, reconciliation, UCC liens, and collection pressure. Not legal advice.",
+  path: "/learn",
+});
 
 export default function LearnPage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-14 md:px-6">
-      <DraftBanner />
-      <div className="mt-6">
-        <Eyebrow>Education</Eyebrow>
-      </div>
-      <h1 className="mt-3 max-w-3xl text-4xl font-semibold">Understand the MCA problem before anyone talks about a program</h1>
-      <p className="mt-4 max-w-2xl text-muted">
-        FinNova’s role on this page is to explain the mechanics. This is not legal
-        advice, and it is not a promise about any funder.
-      </p>
-      <div className="mt-10 grid gap-4 md:grid-cols-2">
+    <MarketingPage
+      eyebrow="Education"
+      title="Understand the MCA problem before anyone talks about a program."
+      lede="FinNova’s role on this page is to explain the mechanics. This is not legal advice, and it is not a promise about any funder."
+      path="/learn"
+    >
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: EDUCATION.map((item) => ({
+            "@type": "Question",
+            name: item.title,
+            acceptedAnswer: { "@type": "Answer", text: item.body },
+          })),
+        }}
+      />
+      <div className="grid gap-8 md:grid-cols-2">
         {PROBLEM_CARDS.map((card) => (
-          <Card key={card.title}>
+          <article key={card.title}>
             <h2 className="text-xl font-semibold">{card.title}</h2>
-            <p className="mt-2 text-sm text-muted">{card.body}</p>
-          </Card>
+            <p className="mt-2 text-muted">{card.body}</p>
+          </article>
         ))}
       </div>
-      <div className="mt-6 grid gap-4">
+      <div className="mt-10 space-y-8">
         {EDUCATION.map((item) => (
-          <Card key={item.title}>
+          <article key={item.title}>
             <h2 className="text-xl font-semibold">{item.title}</h2>
             <p className="mt-2 text-muted">{item.body}</p>
-          </Card>
+          </article>
         ))}
       </div>
       <div className="mt-8">
         <Disclaimer />
       </div>
-    </main>
+    </MarketingPage>
   );
 }

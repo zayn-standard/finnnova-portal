@@ -7,7 +7,7 @@ import { learnNavLabel } from "@/lib/marketing/learn-label";
 export function LearnFooterLink() {
   const pathname = usePathname();
   return (
-    <Link href="/learn" className="block hover:text-white">
+    <Link href="/learn" className="block hover:text-ink">
       {learnNavLabel(pathname)}
     </Link>
   );

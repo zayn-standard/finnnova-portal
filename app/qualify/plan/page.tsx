@@ -27,9 +27,9 @@ export default async function PlanPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 md:px-6 md:py-12">
-      <p className="text-xs font-semibold tracking-[0.18em] text-emerald uppercase">Qualified file</p>
-      <h1 className="mt-2 text-4xl font-semibold tracking-tight text-ink">Review the plan and cost sheet</h1>
-      <p className="mt-3 text-muted">
+      <p className="text-xs font-semibold tracking-[0.16em] text-emerald uppercase">Qualified file</p>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">Review the plan and cost sheet</h1>
+      <p className="mt-3 text-sm leading-6 text-muted">
         After this review, enrollment continues with sales close, disclosures,
         recorded verbal yes, signer verification, Zoom onboarding, e-sign,
         Reliant account setup, optional add-ons, outstanding documents, and the

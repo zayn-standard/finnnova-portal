@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
   // Portal pages read cookies, headers, and form input at request time.
   cacheComponents: false,
   poweredByHeader: false,
+  async redirects() {
+    return [{ source: "/partners", destination: "/iso", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {

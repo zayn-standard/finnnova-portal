@@ -4,39 +4,37 @@ import { Disclaimer } from "@/components/ui";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-white/10 bg-navy-deep text-sm text-white/70">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-4 md:px-6">
+    <footer className="mt-auto border-t border-line bg-white text-sm text-muted">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-[1.1fr_1fr_1.2fr] md:px-6">
         <div>
-          <p className="text-base font-semibold text-white">FinNova LLC</p>
-          <p>d/b/a Finnova Relief</p>
+          <p className="text-sm font-semibold text-ink">FinNova LLC</p>
+          <p className="mt-2 leading-6">d/b/a Finnova Relief</p>
           <p>Florida business debt settlement</p>
           <p>finnnovarelief.com</p>
         </div>
-        <div className="space-y-2">
-          <p className="font-medium text-white">Learn</p>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2">
           <LearnFooterLink />
-          <Link href="/who-we-help" className="block hover:text-white">Who we help</Link>
-          <Link href="/fees-and-risks" className="block hover:text-white">Fees and risks</Link>
-          <Link href="/about" className="block hover:text-white">About</Link>
-          <Link href="/contact" className="block hover:text-white">Contact</Link>
-          <Link href="/privacy" className="block hover:text-white">Privacy</Link>
-          <Link href="/terms" className="block hover:text-white">Terms</Link>
-          <Link href="/sms-terms" className="block hover:text-white">SMS terms</Link>
-          <Link href="/how-it-works" className="block hover:text-white">How the program works</Link>
-          <Link href="/faq" className="block hover:text-white">FAQ</Link>
-          <Link href="/iso" className="block hover:text-white">Partners</Link>
+          <Link href="/who-we-help" className="hover:text-ink">Who we help</Link>
+          <Link href="/fees-and-risks" className="hover:text-ink">Fees and risks</Link>
+          <Link href="/how-it-works" className="hover:text-ink">How it works</Link>
+          <Link href="/iso" className="hover:text-ink">Partners</Link>
+          <Link href="/careers" className="hover:text-ink">Careers</Link>
+          <Link href="/about" className="hover:text-ink">About</Link>
+          <Link href="/contact" className="hover:text-ink">Contact</Link>
+          <Link href="/faq" className="hover:text-ink">FAQ</Link>
+          <Link href="/login" className="hover:text-ink">Log in</Link>
+          <Link href="/privacy" className="hover:text-ink">Privacy</Link>
+          <Link href="/terms" className="hover:text-ink">Terms</Link>
+          <Link href="/sms-terms" className="hover:text-ink">SMS terms</Link>
         </div>
         <div>
-          <p className="mb-2 font-medium text-white">Record keeping</p>
-          <p>
-            Merchant, ISO, and staff activity is retained in the portal with an
-            append-only audit trail. Identity documents and call recordings stay
-            in private storage.
+          <p className="font-medium text-ink">Important</p>
+          <div className="mt-2">
+            <Disclaimer compact />
+          </div>
+          <p className="mt-4 leading-6">
+            Merchant, ISO, and staff activity is retained with an append-only audit trail.
           </p>
-        </div>
-        <div>
-          <p className="mb-2 font-medium text-white">Important</p>
-          <Disclaimer compact tone="onDark" />
         </div>
       </div>
     </footer>

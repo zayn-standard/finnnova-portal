@@ -12,6 +12,9 @@ const MARKETING_PATHS = new Set([
   "/sms-terms",
   "/book",
   "/iso",
+  "/partners",
+  "/careers",
+  "/login",
 ]);
 
 /** MCA wording stays on public marketing pages. Onboarding and portal chrome use a neutral label. */

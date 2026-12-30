@@ -9,6 +9,7 @@ export default function PrivacyPage() {
       <h1 className="text-4xl font-semibold">Privacy</h1>
       <p>Qualification, booking, and portal records are stored so the file can be reviewed. Call and text consent, when given, is stored with a timestamp, IP address, and consent version.</p>
       <p>Identity documents and approval files stay in private storage. This draft is pending attorney review and is not a final privacy notice.</p>
+      <p>Careers applications, when the careers table is available, store the name, email, phone, role interest, resume link, and note submitted on the careers form.</p>
     </main>
   );
 }

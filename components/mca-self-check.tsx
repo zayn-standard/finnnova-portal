@@ -34,18 +34,18 @@ export function AdvanceSelfCheck() {
   );
 
   return (
-    <div className="rounded-[1.4rem] border border-line bg-card p-6 shadow-[var(--shadow)]">
+    <div className="border border-line bg-card p-5 md:p-6">
       <p className="text-xs font-semibold tracking-[0.18em] text-emerald uppercase">
         Self-check
       </p>
-      <h2 className="mt-2 text-2xl font-semibold text-ink">Do you have an MCA problem?</h2>
+      <h2 className="mt-2 text-2xl font-semibold text-ink">Which of these debits are hitting the account?</h2>
       <p className="mt-2 text-sm text-muted">
         This is an educational screen, not a qualification decision and not legal advice.
       </p>
       <ul className="mt-5 space-y-3">
         {QUESTIONS.map((question) => (
           <li key={question.id}>
-            <label className="flex items-start gap-3 rounded-2xl border border-line px-4 py-3 text-sm">
+            <label className="flex items-start gap-3 border-b border-line py-3 text-sm last:border-b-0">
               <input
                 type="checkbox"
                 className="mt-1"
@@ -62,7 +62,7 @@ export function AdvanceSelfCheck() {
           </li>
         ))}
       </ul>
-      <div className="mt-5 rounded-2xl bg-cream p-4">
+      <div className="mt-5 border-t border-line pt-4">
         <p className="font-medium text-ink">
           {score === 0
             ? "Check any statement that matches the business."

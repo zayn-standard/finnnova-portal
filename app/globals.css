@@ -1,51 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  --navy: #0b1f33;
-  --navy-deep: #071525;
-  --emerald: #0f7a62;
-  --emerald-bright: #14967a;
-  --gold: #0f7a62;
-  --gold-soft: #b7e4d6;
-  --cream: #f4f7f6;
-  --ink: #122033;
-  --muted: #5b6b7c;
-  --line: #d7e2de;
+  color-scheme: light;
+  --navy: #102033;
+  --navy-deep: #0b1726;
+  --emerald: #0c6b56;
+  --emerald-bright: #0f7d64;
+  --gold: #0c6b56;
+  --gold-soft: #d7efe8;
+  --cream: #f4f5f3;
+  --ink: #101820;
+  --muted: #4d5b68;
+  --line: #e2e5e1;
   --card: #ffffff;
   --danger: #9b2c2c;
-  --ok: #0f7a62;
-  --background: #f4f7f6;
-  --foreground: #122033;
-  --glass: rgba(255, 255, 255, 0.72);
-  --shadow: 0 18px 50px rgba(11, 31, 51, 0.08);
-  --radius: 1.15rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --navy: #d5e4f2;
-    --navy-deep: #071525;
-    --emerald: #3dbe9f;
-    --emerald-bright: #5ad0b3;
-    --gold: #3dbe9f;
-    --gold-soft: #b7e4d6;
-    --cream: #0c1824;
-    --ink: #e7eef5;
-    --muted: #9aabbc;
-    --line: #243444;
-    --card: #12202e;
-    --danger: #f0a0a0;
-    --ok: #3dbe9f;
-    --background: #0c1824;
-    --foreground: #e7eef5;
-    --glass: rgba(18, 32, 46, 0.78);
-    --shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
-  }
-
-  .bg-navy {
-    background-color: #0b1f33;
-    color: #f4f7f6;
-  }
+  --ok: #0c6b56;
+  --background: #f7f7f5;
+  --foreground: #101820;
+  --glass: rgba(255, 255, 255, 0.92);
+  --shadow: 0 1px 0 rgba(16, 24, 32, 0.04);
+  --radius: 0.75rem;
 }
 
 @theme inline {
@@ -64,8 +38,8 @@
   --color-card: var(--card);
   --color-danger: var(--danger);
   --color-ok: var(--ok);
-  --font-sans: var(--font-inter);
-  --font-serif: var(--font-inter);
+  --font-sans: var(--font-jakarta);
+  --font-serif: var(--font-jakarta);
   --shadow-card: var(--shadow);
   --radius-card: var(--radius);
 }
@@ -76,20 +50,18 @@ body {
 }
 
 body {
-  background:
-    radial-gradient(1200px 500px at 10% -10%, rgba(15, 122, 98, 0.12), transparent 55%),
-    radial-gradient(900px 420px at 100% 0%, rgba(11, 31, 51, 0.08), transparent 50%),
-    var(--background);
+  background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01" on, "cv11" on;
 }
 
 h1,
 h2,
 h3,
 .font-serif {
-  font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: -0.03em;
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.035em;
 }
 
 input,
@@ -101,7 +73,7 @@ textarea {
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 select,
 textarea {
-  border-radius: 0.85rem;
+  border-radius: 0.5rem;
   border-color: var(--line);
   background: var(--card);
   color: var(--ink);
@@ -119,17 +91,35 @@ a:focus-visible {
 
 .glass {
   background: rgba(255, 255, 255, 0.94);
-  color: #122033;
+  color: #101820;
   backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+}
+
+.marketing-hero {
+  position: relative;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.hover-lift {
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .skeleton {
   background: linear-gradient(90deg, var(--line), color-mix(in srgb, var(--card) 70%, var(--line)), var(--line));
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
-  border-radius: 0.75rem;
+  border-radius: 0.4rem;
 }
 
 @keyframes shimmer {
@@ -138,17 +128,40 @@ a:focus-visible {
 }
 
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
 
 .fade-in {
-  animation: fade-in 0.45s ease-out both;
+  animation: fade-in 0.3s ease-out both;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 0.75rem;
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton,
-  .fade-in {
+  .fade-in,
+  .reveal,
+  .hover-lift {
     animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
   }
 }

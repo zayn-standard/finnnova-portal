@@ -1,164 +1,187 @@
+import Link from "next/link";
 import { FadeIn } from "@/components/fade-in";
-import { ButtonLink, Card, Disclaimer, Eyebrow } from "@/components/ui";
+import { ButtonLink, Disclaimer } from "@/components/ui";
 import { AdvanceSelfCheck } from "@/components/mca-self-check";
 import { WeeklyExplainer } from "@/components/weekly-explainer";
 import { DraftBanner } from "@/components/draft-banner";
+import { IsoLadder } from "@/components/iso-ladder";
+import { Reveal } from "@/components/reveal";
 import { EDUCATION, FAQS, PROBLEM_CARDS, PROGRAM_STEPS } from "@/lib/marketing/copy";
+import { ISO_COMMISSION_LINE } from "@/lib/marketing/iso-public";
+import { pageMetadata } from "@/lib/marketing/metadata";
 import { loadProgramSettings } from "@/lib/data/config";
+
+export const metadata = pageMetadata({
+  title: "Business debt, explained before anyone asks you to sign",
+  description:
+    "FinNova Relief helps owners see daily and weekly MCA debits in plain English, then review whether a structured settlement program is a fit.",
+  path: "/",
+});
+
+const FIRST_SIGNS = [
+  "Debits land before the day’s deposits can be used.",
+  "A newer advance is covering an older one.",
+  "A UCC lien, demand letter, or lawsuit has entered the picture.",
+  "The books show sales, but the account still runs thin.",
+];
 
 export default async function HomePage() {
   const settings = await loadProgramSettings();
   return (
     <main>
-      <section className="relative overflow-hidden bg-navy-deep text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(20,150,122,0.28),transparent_42%)]" />
-        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-[1.15fr_0.85fr] md:px-6 md:py-24">
+      <section className="border-b border-line bg-white">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.15fr_0.85fr] md:px-6 md:py-16">
           <FadeIn>
-            <Eyebrow tone="onDark">Business debt, explained clearly</Eyebrow>
-            <h1 className="mt-4 max-w-3xl text-4xl leading-tight font-semibold tracking-tight md:text-6xl">
-              Daily and weekly MCA debits can choke the cash your business just earned.
+            <p className="text-sm font-medium text-emerald">For owners buried in daily and weekly debits</p>
+            <h1 className="mt-3 max-w-3xl text-[2.35rem] leading-[1.02] font-semibold tracking-[-0.045em] text-ink md:text-6xl">
+              The sale cleared. The MCA debit took the cash first.
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-white/75">
-              Stacked advances often pull from the same deposits. FinNova Relief
-              helps owners see the problem in plain English, then review whether a
-              structured settlement program is a fit. Results vary. This is not a loan.
+            <p className="mt-5 max-w-xl text-base leading-7 text-muted md:text-lg md:leading-8">
+              Daily and weekly pulls can empty the operating account before payroll,
+              rent, or vendors. FinNova Relief explains the debit picture in plain
+              English, then reviews whether a structured settlement program is a fit.
+              Results vary. This is not a loan.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap gap-3">
               <ButtonLink href="/book">Book a 15-minute review call</ButtonLink>
-              <ButtonLink href="/iso" variant="secondary">
-                Become a partner
+              <ButtonLink href="/iso" variant="light">
+                For ISOs & brokers
               </ButtonLink>
             </div>
-            <p className="mt-6 text-sm text-white/60">
+            <p className="mt-5 text-sm leading-6 text-muted">
               For businesses with $50,000+ in eligible business debt. Not available in WA, NJ, or PA. Other states stay in review until approved.
             </p>
           </FadeIn>
-          <FadeIn delay={0.08}>
-            <aside className="glass rounded-[1.5rem] p-6 text-ink">
-              <p className="text-xs font-semibold tracking-[0.18em] text-[#0f7a62] uppercase">
-                What owners usually feel first
-              </p>
-              <ul className="mt-4 space-y-4 text-sm">
-                <li>Debits land before the day’s deposits can be used.</li>
-                <li>A newer advance is covering an older one.</li>
-                <li>A UCC lien, demand letter, or lawsuit has entered the picture.</li>
-                <li>The books show sales, but the account still runs thin.</li>
+          <FadeIn delay={0.06}>
+            <aside className="border-t border-line pt-5 md:border-t-0 md:border-l md:pt-1 md:pl-8">
+              <p className="text-sm font-medium text-ink">What usually shows up first</p>
+              <ul className="mt-4 divide-y divide-line">
+                {FIRST_SIGNS.map((item) => (
+                  <li key={item} className="py-3 text-sm leading-6 text-muted">{item}</li>
+                ))}
               </ul>
             </aside>
           </FadeIn>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 pt-8 md:px-6">
+      <div className="mx-auto max-w-6xl px-4 pt-6 md:px-6">
         <DraftBanner />
       </div>
 
-      <section className="mx-auto grid max-w-6xl gap-4 px-4 py-16 md:grid-cols-2 md:px-6 lg:grid-cols-4">
-        {PROBLEM_CARDS.map((card) => (
-          <Card key={card.title}>
-            <h2 className="text-lg font-semibold text-ink">{card.title}</h2>
-            <p className="mt-2 text-sm text-muted">{card.body}</p>
-          </Card>
-        ))}
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 pb-16 md:px-6">
-        <AdvanceSelfCheck />
-      </section>
-
-      <section className="border-y border-line bg-card/70">
-        <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
-          <Eyebrow>Subject-matter briefing</Eyebrow>
-          <h2 className="mt-3 max-w-2xl text-3xl font-semibold">How MCAs, stacking, and collection pressure actually work</h2>
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
-            {EDUCATION.map((item) => (
-              <Card key={item.title}>
-                <h3 className="text-lg font-semibold">{item.title}</h3>
-                <p className="mt-2 text-sm text-muted">{item.body}</p>
-              </Card>
+      <section className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
+        <Reveal>
+          <h2 className="max-w-2xl text-3xl font-semibold">The pressure is specific. The explanation should be too.</h2>
+          <div className="mt-8 divide-y divide-line border-y border-line">
+            {PROBLEM_CARDS.map((card) => (
+              <article key={card.title} className="grid gap-2 py-5 md:grid-cols-[16rem_1fr] md:gap-8">
+                <h3 className="text-base font-semibold">{card.title}</h3>
+                <p className="text-sm leading-6 text-muted">{card.body}</p>
+              </article>
             ))}
           </div>
+        </Reveal>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-14 md:px-6 md:pb-16">
+        <Reveal>
+          <AdvanceSelfCheck />
+        </Reveal>
+      </section>
+
+      <section className="border-y border-line bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
+          <Reveal>
+            <p className="text-sm font-medium text-emerald">Understand MCAs</p>
+            <h2 className="mt-2 max-w-2xl text-3xl font-semibold">How stacking and collection pressure actually work</h2>
+            <div className="mt-8 divide-y divide-line border-y border-line">
+              {EDUCATION.map((item) => (
+                <article key={item.title} className="grid gap-2 py-5 md:grid-cols-[16rem_1fr] md:gap-8">
+                  <h3 className="text-base font-semibold">{item.title}</h3>
+                  <p className="text-sm leading-6 text-muted">{item.body}</p>
+                </article>
+              ))}
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-16 md:px-6">
-        <Eyebrow>Program path</Eyebrow>
-        <h2 className="mt-3 text-3xl font-semibold">How the program works</h2>
-        <ol className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-          {PROGRAM_STEPS.map((step, index) => (
-            <li key={step.title} className="rounded-[1.15rem] border border-line bg-card p-5">
-              <span className="text-xs font-semibold tracking-wide text-emerald uppercase">
-                Step {index + 1}
-              </span>
-              <p className="mt-2 font-semibold">{step.title}</p>
-              <p className="mt-2 text-sm text-muted">{step.body}</p>
-            </li>
-          ))}
-        </ol>
+      <section className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
+        <Reveal>
+          <p className="text-sm font-medium text-emerald">Program path</p>
+          <h2 className="mt-2 text-3xl font-semibold">A review first. Enrollment only if the file fits.</h2>
+          <ol className="mt-8 divide-y divide-line border-y border-line">
+            {PROGRAM_STEPS.map((step, index) => (
+              <li key={step.title} className="grid gap-2 py-5 md:grid-cols-[6rem_1fr] md:gap-6">
+                <span className="text-sm font-semibold text-emerald">Step {index + 1}</span>
+                <div>
+                  <p className="font-semibold">{step.title}</p>
+                  <p className="mt-1 text-sm leading-6 text-muted">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Reveal>
       </section>
 
-      <section className="border-y border-line bg-card/70">
-        <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
-          <Eyebrow>Program math</Eyebrow>
-          <h2 className="mt-3 text-3xl font-semibold">See what the weekly payment is made of</h2>
-          <p className="mt-3 max-w-2xl text-muted">
-            This explainer uses the live program settings: a 22% fee on enrolled
-            debt, collected at 33% of each cleared weekly payment when that state’s
-            fee gate is on, and the current weekly minimum. It does not estimate savings or a settlement result.
+      <section className="border-y border-line bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
+          <Reveal>
+            <p className="text-sm font-medium text-emerald">Program math</p>
+            <h2 className="mt-2 text-3xl font-semibold">See what the weekly payment is made of</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+              This explainer uses the live program settings: a 22% fee on enrolled
+              debt, collected at 33% of each cleared weekly payment when that state’s
+              fee gate is on, and the current weekly minimum. It does not estimate savings or a settlement result.
+            </p>
+            <div className="mt-8">
+              <WeeklyExplainer
+                programFeeRate={settings.programFeeRate}
+                weeklyFeeCollectionRate={settings.weeklyFeeCollectionRate}
+              />
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
+        <Reveal>
+          <p className="text-sm font-medium text-emerald">Partners</p>
+          <h2 className="mt-2 max-w-2xl text-3xl font-semibold">Grow with ISOs, with the rate ladder in the open</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+            Partners get a real-time view of submitted files, enrolled files, payments clearing, and commissions. {ISO_COMMISSION_LINE}
           </p>
           <div className="mt-8">
-            <WeeklyExplainer
-              programFeeRate={settings.programFeeRate}
-              weeklyFeeCollectionRate={settings.weeklyFeeCollectionRate}
-            />
+            <IsoLadder />
           </div>
-        </div>
+          <div className="mt-8">
+            <ButtonLink href="/iso" variant="light">Become a partner</ButtonLink>
+          </div>
+        </Reveal>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-6 px-4 py-16 md:grid-cols-2 md:px-6">
-        <Card>
-          <Eyebrow>Who it is for</Eyebrow>
-          <h2 className="mt-3 text-2xl font-semibold">Built for operating businesses with material unsecured debt</h2>
-          <ul className="mt-4 space-y-2 text-sm text-muted">
-            <li>At least $50,000 in eligible business debt</li>
-            <li>Owners who need the debit picture explained before any enrollment step</li>
-            <li>Not available in Washington, New Jersey, or Pennsylvania</li>
-          </ul>
-          <div className="mt-5">
-            <ButtonLink href="/who-we-help" variant="light">Who we help</ButtonLink>
+      <section className="mx-auto max-w-6xl px-4 pb-14 md:px-6 md:pb-16">
+        <Reveal>
+          <h2 className="text-3xl font-semibold">Questions owners ask first</h2>
+          <div className="mt-6 divide-y divide-line border-y border-line">
+            {FAQS.map((item) => (
+              <article key={item.q} className="py-5">
+                <h3 className="font-semibold">{item.q}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{item.a}</p>
+              </article>
+            ))}
           </div>
-        </Card>
-        <Card>
-          <Eyebrow>Partners</Eyebrow>
-          <h2 className="mt-3 text-2xl font-semibold">Become a partner</h2>
-          <p className="mt-3 text-sm text-muted">
-            ISO partners receive a unique referral link. Commission is based on
-            FinNova fees actually collected. Level-ups are described on the partner page.
+          <p className="mt-6 text-sm text-muted">
+            Looking for work? <Link href="/careers" className="text-emerald underline">Work at the shop</Link>.
           </p>
-          <div className="mt-5">
-            <ButtonLink href="/iso" variant="light">View the partner program</ButtonLink>
-          </div>
-        </Card>
+        </Reveal>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-16 md:px-6">
-        <Eyebrow>FAQ</Eyebrow>
-        <h2 className="mt-3 text-3xl font-semibold">Questions owners ask first</h2>
-        <div className="mt-8 space-y-3">
-          {FAQS.map((item) => (
-            <Card key={item.q}>
-              <h3 className="font-semibold">{item.q}</h3>
-              <p className="mt-2 text-sm text-muted">{item.a}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-navy-deep text-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 md:flex-row md:items-center md:justify-between md:px-6">
+      <section className="border-t border-line bg-navy text-white">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 md:flex-row md:items-center md:justify-between md:px-6">
           <div>
-            <h2 className="text-3xl font-semibold">Start with a 15-minute review call</h2>
-            <p className="mt-3 max-w-xl text-white/70">
+            <h2 className="text-3xl font-semibold text-white">Start with a 15-minute review call</h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-white/70">
               A review call is not an offer to settle any debt.
             </p>
             <div className="mt-4">

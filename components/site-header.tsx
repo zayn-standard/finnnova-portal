@@ -6,22 +6,18 @@ import { SiteNav } from "@/components/site-nav";
 export async function SiteHeader() {
   const session = await getPortalSession();
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-navy-deep/90 text-white backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-line bg-white/95 text-ink backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
-        <Link href="/" className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald text-sm font-semibold text-white">
-            FN
-          </span>
-          <span>
-            <span className="block text-base font-semibold leading-none tracking-tight">FinNova</span>
-            <span className="mt-1 block text-[11px] tracking-[0.18em] text-gold-soft uppercase">
-              Relief
-            </span>
+        <Link href="/" className="flex items-baseline gap-2">
+          <span className="text-[15px] font-semibold tracking-tight">FinNova</span>
+          <span className="text-[11px] font-medium tracking-[0.16em] text-emerald uppercase">
+            Relief
           </span>
         </Link>
         <SiteNav
           portalHref={session ? homeForRole(session.role) : "/login"}
-          portalLabel={session ? session.fullName : "Portal login"}
+          portalLabel={session ? session.fullName : "Log in"}
+          signedIn={Boolean(session)}
         />
       </div>
     </header>

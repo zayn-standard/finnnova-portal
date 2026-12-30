@@ -80,7 +80,7 @@ export default async function StaffMerchantPage({
         <p className="text-sm">Pending lawsuit flagged. Citadel tier choice is still an open decision.</p>
       ) : null}
       <section>
-        <h2 className="mb-4 font-semibold text-2xl text-navy">Enrollment steps</h2>
+        <h2 className="mb-4 text-xl font-semibold text-ink">Enrollment steps</h2>
         <EnrollmentTracker
           merchantId={merchant.id}
           completed={merchant.completedSteps}
@@ -89,8 +89,8 @@ export default async function StaffMerchantPage({
           wirePosition={wirePosition}
         />
       </section>
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="font-semibold text-2xl text-navy">Weekly payment ledger</h2>
+      <section className="border border-line bg-card p-5">
+        <h2 className="text-xl font-semibold text-ink">Weekly payment ledger</h2>
         <table className="mt-4 w-full text-left text-sm">
           <thead>
             <tr className="text-muted">

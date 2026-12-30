@@ -1,31 +1,32 @@
-import { ButtonLink, Card, Disclaimer, Eyebrow } from "@/components/ui";
+import { ButtonLink, Disclaimer } from "@/components/ui";
 import { WeeklyExplainer } from "@/components/weekly-explainer";
+import { MarketingPage } from "@/components/marketing-page";
 import { PROGRAM_STEPS } from "@/lib/marketing/copy";
-import { DraftBanner } from "@/components/draft-banner";
+import { pageMetadata } from "@/lib/marketing/metadata";
 import { loadProgramSettings } from "@/lib/data/config";
 
-export const metadata = { title: "How the program works" };
+export const metadata = pageMetadata({
+  title: "How the program works",
+  description:
+    "Qualify, review the cost sheet, make one weekly payment through Reliant, and negotiate with funders. Settlements happen only when an offer is approved.",
+  path: "/how-it-works",
+});
 
 export default async function HowItWorksPage() {
   const settings = await loadProgramSettings();
   return (
-    <main className="mx-auto max-w-6xl px-4 py-14 md:px-6">
-      <DraftBanner />
-      <Eyebrow>Program</Eyebrow>
-      <h1 className="mt-3 text-4xl font-semibold">How the FinNova program works</h1>
-      <p className="mt-4 max-w-2xl text-muted">
-        The path is qualify, review, one weekly payment through a dedicated
-        Reliant account, negotiation with funders, and settlements only when an
-        offer is approved. Results vary.
-      </p>
-      <ol className="mt-10 grid gap-4 md:grid-cols-2">
+    <MarketingPage
+      eyebrow="Program"
+      title="How the FinNova program works"
+      lede="The path is qualify, review, one weekly payment through a dedicated Reliant account, negotiation with funders, and settlements only when an offer is approved. Results vary."
+      path="/how-it-works"
+    >
+      <ol className="space-y-6">
         {PROGRAM_STEPS.map((step, index) => (
           <li key={step.title}>
-            <Card>
-              <p className="text-xs font-semibold tracking-wide text-emerald uppercase">Step {index + 1}</p>
-              <h2 className="mt-2 text-xl font-semibold">{step.title}</h2>
-              <p className="mt-2 text-sm text-muted">{step.body}</p>
-            </Card>
+            <p className="text-sm font-semibold text-emerald">Step {index + 1}</p>
+            <h2 className="mt-1 text-xl font-semibold">{step.title}</h2>
+            <p className="mt-2 text-muted">{step.body}</p>
           </li>
         ))}
       </ol>
@@ -42,6 +43,6 @@ export default async function HowItWorksPage() {
         <ButtonLink href="/qualify">Start qualification</ButtonLink>
         <Disclaimer compact />
       </div>
-    </main>
+    </MarketingPage>
   );
 }
