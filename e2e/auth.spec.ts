@@ -31,6 +31,12 @@ test.describe("auth", () => {
     await expect(page.getByText("error=missing")).toHaveCount(0);
   });
 
+  test("root ?code= is forwarded to the auth callback", async ({ request }) => {
+    const response = await request.get("/?code=expired-code", { maxRedirects: 0 });
+    expect([307, 308]).toContain(response.status());
+    expect(response.headers().location).toMatch(/\/auth\/callback\?code=expired-code/);
+  });
+
   test("cleared session cannot reopen a protected route", async ({ page }) => {
     await loginWithMagicLink(page, EMAILS.admin);
     await page.context().clearCookies();

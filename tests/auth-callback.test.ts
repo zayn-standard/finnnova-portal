@@ -25,6 +25,12 @@ describe("auth callback params", () => {
     expect(emailOtpType("recovery")).toBe("recovery");
   });
 
+  it("forwards a root ?code= visit to /auth/callback", () => {
+    const root = authCallbackForwardUrl(new URL("https://finnnovarelief.com/?code=pkce-code-123"));
+    expect(root?.pathname).toBe("/auth/callback");
+    expect(root?.searchParams.get("code")).toBe("pkce-code-123");
+  });
+
   it("forwards root and login requests that still carry auth query params", () => {
     const root = authCallbackForwardUrl(
       new URL("https://finnnovarelief.com/?token_hash=abc&type=magiclink"),

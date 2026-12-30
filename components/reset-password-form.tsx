@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getPublicSupabaseEnv } from "@/lib/supabase/env";
-import { homeForRole, isAppRole, requiresStaffMfa } from "@/lib/auth/roles";
+import { isAppRole } from "@/lib/auth/roles";
 
 export function ResetPasswordForm() {
   const router = useRouter();
@@ -60,16 +60,7 @@ export function ResetPasswordForm() {
         router.replace("/login?error=role");
         return;
       }
-      const home = homeForRole(profile.role);
-      if (requiresStaffMfa(profile.role)) {
-        const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (assurance?.currentLevel !== "aal2") {
-          router.replace(`/mfa?next=${encodeURIComponent(home)}`);
-          router.refresh();
-          return;
-        }
-      }
-      router.replace(home);
+      router.replace("/portal");
       router.refresh();
     } catch {
       setMessage("The new password could not be saved. Request a new reset email from the login page.");
