@@ -18,8 +18,8 @@ export function loginErrorMessage(code: string | null | undefined): string | nul
 }
 
 const LOGIN_NOTICES: Record<string, string> = {
-  confirmed:
-    "Your email is confirmed. Sign in with the password you created to pick up where you left off.",
+  other_browser:
+    "That link could not finish here. It may be invalid or expired, or it was opened in a different browser than the one you signed up in. If you already created a password, sign in with it. Otherwise request a new link.",
 };
 
 export function loginNoticeMessage(code: string | null | undefined): string | null {

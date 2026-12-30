@@ -99,7 +99,7 @@ describe("email redirect", () => {
 });
 
 describe("authExchangeFailureRedirect", () => {
-  it("sends a confirmed-elsewhere signup to sign in with a notice, keeping door and next", async () => {
+  it("sends a link opened in another browser to sign in with a notice, keeping door and next", async () => {
     const { authExchangeFailureRedirect } = await import("@/lib/auth/callback");
     const result = authExchangeFailureRedirect(
       { name: "AuthPKCECodeVerifierMissingError", message: "Code verifier could not be found" },
@@ -107,7 +107,7 @@ describe("authExchangeFailureRedirect", () => {
     );
     expect(result).toEqual({
       path: "/login",
-      params: { as: "iso", next: "/iso/onboarding/company", notice: "confirmed" },
+      params: { as: "iso", next: "/iso/onboarding/company", notice: "other_browser" },
     });
   });
 
@@ -120,7 +120,7 @@ describe("authExchangeFailureRedirect", () => {
     expect(result).toEqual({ path: "/login", params: { error: "expired" } });
   });
 
-  it("never shows the confirmed notice for a password recovery link", async () => {
+  it("never shows the other-browser notice for a password recovery link", async () => {
     const { authExchangeFailureRedirect } = await import("@/lib/auth/callback");
     const result = authExchangeFailureRedirect(
       { name: "AuthPKCECodeVerifierMissingError", message: "Code verifier could not be found" },
@@ -133,7 +133,7 @@ describe("authExchangeFailureRedirect", () => {
 describe("loginNoticeMessage", () => {
   it("returns copy only for known notices", async () => {
     const { loginNoticeMessage } = await import("@/lib/auth/login-errors");
-    expect(loginNoticeMessage("confirmed")).toMatch(/email is confirmed/i);
+    expect(loginNoticeMessage("other_browser")).toMatch(/different browser/i);
     expect(loginNoticeMessage("bogus")).toBeNull();
     expect(loginNoticeMessage(undefined)).toBeNull();
   });
