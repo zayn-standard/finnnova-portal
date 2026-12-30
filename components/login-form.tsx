@@ -3,21 +3,43 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { homeForRole, type AppRole } from "@/lib/auth/roles";
+import type { LoginDoor } from "@/lib/auth/login-doors";
 
-export function LoginForm({ demoMode }: { demoMode: boolean }) {
+export function LoginForm({
+  demoMode,
+  door,
+  nextPath,
+}: {
+  demoMode: boolean;
+  door: LoginDoor | null;
+  nextPath: string | null;
+}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   async function sendLink(event: FormEvent) {
     event.preventDefault();
-    const response = await fetch("/api/auth/magic-link", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    const data = (await response.json()) as { ok: boolean; message?: string; error?: string };
-    setMessage(data.message || data.error || (data.ok ? "Check your email for the login link." : "Unable to send link."));
+    setPending(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, as: door, next: nextPath }),
+      });
+      const data = (await response.json()) as { ok: boolean; message?: string; error?: string };
+      setMessage(
+        data.message ||
+          data.error ||
+          (data.ok ? "Check your email for the login link." : "The login link could not be sent."),
+      );
+    } catch {
+      setMessage("The login link could not be sent. Try again in a minute.");
+    } finally {
+      setPending(false);
+    }
   }
 
   async function demoLogin(role: AppRole) {
@@ -45,8 +67,12 @@ export function LoginForm({ demoMode }: { demoMode: boolean }) {
             required
           />
         </label>
-        <button className="rounded-full bg-emerald px-4 py-2 text-sm text-white" type="submit">
-          Send magic link
+        <button
+          className="rounded-full bg-emerald px-4 py-2 text-sm text-white disabled:opacity-60"
+          type="submit"
+          disabled={pending}
+        >
+          {pending ? "Sending…" : "Send magic link"}
         </button>
       </form>
       {demoMode ? (

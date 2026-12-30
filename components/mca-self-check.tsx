@@ -38,7 +38,7 @@ export function AdvanceSelfCheck() {
       <p className="text-xs font-semibold tracking-[0.18em] text-emerald uppercase">
         Self-check
       </p>
-      <h2 className="mt-2 text-2xl font-semibold text-ink">Do you have an MCA problem?</h2>
+      <h2 className="mt-2 text-2xl font-semibold text-ink">Which of these debits are hitting the account?</h2>
       <p className="mt-2 text-sm text-muted">
         This is an educational screen, not a qualification decision and not legal advice.
       </p>

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const PUBLIC_PAGES = ["/", "/learn", "/how-it-works", "/faq", "/qualify", "/iso", "/login", "/book", "/who-we-help", "/fees-and-risks", "/about", "/contact", "/privacy", "/terms", "/sms-terms"];
+const PUBLIC_PAGES = ["/", "/learn", "/how-it-works", "/faq", "/qualify", "/iso", "/login", "/book", "/who-we-help", "/fees-and-risks", "/about", "/contact", "/careers", "/privacy", "/terms", "/sms-terms", "/llms.txt"];
 
 test.describe("public pages", () => {
   for (const path of PUBLIC_PAGES) {
@@ -95,6 +95,22 @@ test.describe("public pages", () => {
       const options = (await page.locator("option").allTextContents()).join("\n");
       expect(`${text}\n${options}`, path).not.toMatch(/\bCitadel\b/);
     }
+  });
+
+  test("login hub lists each door", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("link", { name: /Admin login/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Partner \(ISO\) login/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Staff login/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Merchant login/ })).toBeVisible();
+    await page.goto("/login?as=iso");
+    await expect(page.getByRole("heading", { name: "Send a login link" })).toBeVisible();
+  });
+
+  test("careers page offers the application form", async ({ page }) => {
+    await page.goto("/careers");
+    await expect(page.getByRole("heading", { name: "Work at the shop." })).toBeVisible();
+    await expect(page.getByLabel("Role interested in")).toBeVisible();
   });
 
   test("home page has no serious accessibility violations", async ({ page }) => {

@@ -1,27 +1,67 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
+import { JsonLd } from "@/components/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { LEGAL_NAME, SITE_NAME, SITE_URL } from "@/lib/marketing/site";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "FinNova Relief",
     template: "%s · FinNova Relief",
   },
   description:
     "FinNova LLC d/b/a Finnova Relief helps business owners understand stacked merchant cash advances and review a structured settlement program.",
+  alternates: { canonical: SITE_URL },
+  openGraph: {
+    siteName: SITE_NAME,
+    type: "website",
+    locale: "en_US",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="en" className={`${jakarta.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-cream text-ink">
+        <JsonLd
+          data={[
+            {
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: LEGAL_NAME,
+              alternateName: SITE_NAME,
+              url: SITE_URL,
+              email: "zayn@finnnovarelief.com",
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "FinancialService",
+              name: SITE_NAME,
+              url: SITE_URL,
+              areaServed: "US",
+              address: {
+                "@type": "PostalAddress",
+                addressRegion: "FL",
+                addressCountry: "US",
+              },
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: SITE_NAME,
+              url: SITE_URL,
+            },
+          ]}
+        />
         <SiteHeader />
         <div className="flex-1">{children}</div>
         <SiteFooter />

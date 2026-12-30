@@ -1,54 +1,72 @@
-import Link from "next/link";
-import { ButtonLink, Card, Disclaimer, Eyebrow } from "@/components/ui";
+import { ButtonLink, Disclaimer } from "@/components/ui";
+import { MarketingPage } from "@/components/marketing-page";
+import { Reveal } from "@/components/reveal";
+import {
+  ISO_COMMISSION_LINE,
+  ISO_MONTHLY_ENROLLED_DEBT_THRESHOLDS,
+  ISO_PUBLIC_TIERS,
+} from "@/lib/marketing/iso-public";
+import { pageMetadata } from "@/lib/marketing/metadata";
 
-export const metadata = {
-  title: "ISO partners",
-};
+export const metadata = pageMetadata({
+  title: "ISO and broker partners",
+  description:
+    "FinNova Relief partner program for ISOs and brokers. Starting commission 15%, up to 20%, with level-ups at 10 and 20 active files. Commissions paid only on cleared merchant payments.",
+  path: "/iso",
+});
 
 export default function IsoPage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-14 md:px-6">
-      <Eyebrow>ISO partners</Eyebrow>
-      <h1 className="mt-3 max-w-3xl text-4xl font-semibold">Refer merchants into a program that starts by explaining the debt</h1>
-      <p className="mt-4 max-w-2xl text-muted">
-        The public program advertises a 15% standard commission on FinNova fees
-        actually collected. Each ISO receives a unique referral URL. The link
-        stays inactive until the agreement, W-9, and ACH information are on file.
-      </p>
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        <Card>
-          <h2 className="text-xl font-semibold">Advertised rate</h2>
-          <p className="mt-2 text-4xl font-semibold text-emerald">15%</p>
-          <p className="mt-2 text-sm text-muted">Public standard rate. Negotiated starting offers are admin-only and not advertised here.</p>
-        </Card>
-        <Card>
-          <h2 className="text-xl font-semibold">What ISOs see</h2>
+    <MarketingPage
+      eyebrow="ISO and broker partners"
+      title="A partner program that grows with the files you actually place."
+      lede="FinNova works with ISOs and brokers who want a clear debit conversation for the merchant, a live file view, and a commission ladder that is written down. Spiffs and bonuses are covered on the partner call."
+      path="/iso"
+    >
+      <Reveal>
+        <ol className="grid gap-4 md:grid-cols-4">
+          {ISO_PUBLIC_TIERS.map((tier, index) => (
+            <li key={tier.rate} className="hover-lift rounded-[1.8rem] bg-white p-6 shadow-[var(--shadow)]">
+              <p className="text-sm text-muted">Step {index + 1}</p>
+              <p className="mt-3 text-4xl font-semibold tracking-tight text-emerald">{tier.rate}</p>
+              <h2 className="mt-3 text-xl font-semibold">{tier.name}</h2>
+              <p className="mt-2 text-sm leading-6 text-muted">{tier.unlock}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-6 text-sm text-muted">{ISO_COMMISSION_LINE}</p>
+        {ISO_MONTHLY_ENROLLED_DEBT_THRESHOLDS.levelUp25 === null ? (
           <p className="mt-2 text-sm text-muted">
-            Business name, stage, enrolled debt, and program fee. Bank details,
-            debt schedules, and identity documents stay hidden.
+            Monthly enrolled-debt thresholds are not published. Ask on the partner call.
           </p>
-        </Card>
-        <Card>
-          <h2 className="text-xl font-semibold">Portal</h2>
-          <p className="mt-2 text-sm text-muted">
-            After login, ISOs can review referred files, commissions, statements,
-            training, and the level dashboard.
+        ) : null}
+      </Reveal>
+
+      <Reveal className="mt-16 grid gap-10 md:grid-cols-2">
+        <div>
+          <h2 className="text-2xl font-semibold">What the dashboard shows</h2>
+          <ul className="mt-4 space-y-3 text-muted">
+            <li>Files submitted</li>
+            <li>Files enrolled</li>
+            <li>Payments clearing</li>
+            <li>Commissions</li>
+          </ul>
+        </div>
+        <div>
+          <h2 className="text-2xl font-semibold">What stays private</h2>
+          <p className="mt-4 text-muted">
+            Bank details, debt schedules, and identity documents stay hidden. A partner can opt in to a public spotlight. That directory is optional.
           </p>
-        </Card>
+        </div>
+      </Reveal>
+
+      <div className="mt-12 flex flex-wrap gap-3">
+        <ButtonLink href="/contact?type=iso">Become a partner</ButtonLink>
+        <ButtonLink href="/login?as=iso" variant="light">Partner login</ButtonLink>
       </div>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <ButtonLink href="/login">ISO portal login</ButtonLink>
-        <ButtonLink href="/qualify" variant="light">Merchant qualification</ButtonLink>
-      </div>
-      <p className="mt-8 text-sm text-muted">
-        Local demo codes (when Supabase is not configured): active{" "}
-        <Link href="/r/FOUNDING1" className="text-emerald underline">/r/FOUNDING1</Link>
-        , inactive{" "}
-        <Link href="/r/PENDING1" className="text-emerald underline">/r/PENDING1</Link>.
-      </p>
-      <div className="mt-6">
+      <div className="mt-8">
         <Disclaimer />
       </div>
-    </main>
+    </MarketingPage>
   );
 }
