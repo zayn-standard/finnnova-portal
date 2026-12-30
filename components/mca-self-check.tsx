@@ -34,7 +34,7 @@ export function AdvanceSelfCheck() {
   );
 
   return (
-    <div className="border border-line bg-card p-5 md:p-6">
+    <div className="rounded-3xl border border-line bg-card p-6 md:p-8">
       <p className="text-xs font-semibold tracking-[0.18em] text-emerald uppercase">
         Self-check
       </p>

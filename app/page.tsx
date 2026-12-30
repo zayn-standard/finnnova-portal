@@ -2,10 +2,13 @@ import Link from "next/link";
 import { FadeIn } from "@/components/fade-in";
 import { ButtonLink, Disclaimer } from "@/components/ui";
 import { AdvanceSelfCheck } from "@/components/mca-self-check";
-import { WeeklyExplainer } from "@/components/weekly-explainer";
-import { IsoLadder } from "@/components/iso-ladder";
 import { Reveal } from "@/components/reveal";
-import { EDUCATION, FAQS, PROBLEM_CARDS, PROGRAM_STEPS } from "@/lib/marketing/copy";
+import { WeeklySplitChart } from "@/components/charts/weekly-split-chart";
+import { StackingScroll } from "@/components/charts/stacking-scroll";
+import { ProgramFacts } from "@/components/charts/program-facts";
+import { IsoLadderChart } from "@/components/charts/iso-ladder-chart";
+import { ProgramPath } from "@/components/charts/program-path";
+import { EDUCATION, FAQS, PROBLEM_CARDS } from "@/lib/marketing/copy";
 import { ISO_COMMISSION_LINE } from "@/lib/marketing/iso-public";
 import { pageMetadata } from "@/lib/marketing/metadata";
 import { loadProgramSettings } from "@/lib/data/config";
@@ -30,11 +33,12 @@ export default async function HomePage() {
   return (
     <main>
       <AuthHashHandler />
-      <section className="border-b border-line bg-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.15fr_0.85fr] md:px-6 md:py-16">
+
+      <section className="hero-wash relative overflow-hidden border-b border-line">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 pt-14 pb-12 md:px-6 md:pt-20 md:pb-16 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-12">
           <FadeIn>
             <p className="text-sm font-medium text-emerald">For owners with daily and weekly business-debt debits</p>
-            <h1 className="mt-3 max-w-3xl text-[2.35rem] leading-[1.02] font-semibold tracking-[-0.045em] text-ink md:text-6xl">
+            <h1 className="mt-3 max-w-2xl text-[2.35rem] leading-[1.02] font-semibold tracking-[-0.045em] text-ink md:text-6xl">
               The 22% fee is written down. Weekly payments go into an account you own.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-muted md:text-lg md:leading-8">
@@ -54,34 +58,57 @@ export default async function HomePage() {
               For businesses with $50,000 or more in eligible business debt. Not available in WA, NJ, or PA. Other states stay in review until approved.
             </p>
           </FadeIn>
-          <FadeIn delay={0.06}>
-            <aside className="border-t border-line pt-5 md:border-t-0 md:border-l md:pt-1 md:pl-8">
-              <p className="text-sm font-medium text-ink">What usually shows up first</p>
-              <ul className="mt-4 divide-y divide-line">
-                {FIRST_SIGNS.map((item) => (
-                  <li key={item} className="py-3 text-sm leading-6 text-muted">{item}</li>
-                ))}
-              </ul>
-            </aside>
+          <FadeIn delay={0.08}>
+            <WeeklySplitChart
+              programFeeRate={settings.programFeeRate}
+              weeklyFeeCollectionRate={settings.weeklyFeeCollectionRate}
+            />
           </FadeIn>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
         <Reveal>
-          <h2 className="max-w-2xl text-3xl font-semibold">Daily and weekly debits hit the same deposits</h2>
-          <div className="mt-8 divide-y divide-line border-y border-line">
-            {PROBLEM_CARDS.map((card) => (
-              <article key={card.title} className="grid gap-2 py-5 md:grid-cols-[16rem_1fr] md:gap-8">
-                <h3 className="text-base font-semibold">{card.title}</h3>
-                <p className="text-sm leading-6 text-muted">{card.body}</p>
-              </article>
-            ))}
+          <p className="text-sm font-medium text-emerald">Program terms</p>
+          <h2 className="mt-2 max-w-2xl text-3xl font-semibold md:text-4xl">Four numbers, and none of them move</h2>
+          <div className="mt-8">
+            <ProgramFacts />
           </div>
         </Reveal>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-14 md:px-6 md:pb-16">
+        <Reveal>
+          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <p className="text-sm font-medium text-emerald">What usually shows up first</p>
+              <h2 className="mt-2 text-3xl font-semibold md:text-4xl">Daily and weekly debits hit the same deposits</h2>
+              <ul className="mt-6 space-y-3">
+                {FIRST_SIGNS.map((item) => (
+                  <li key={item} className="flex gap-3 text-sm leading-6 text-muted">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald" aria-hidden />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {PROBLEM_CARDS.map((card) => (
+                <article key={card.title} className="card-soft p-6">
+                  <h3 className="text-base font-semibold text-ink">{card.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-muted">{card.body}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
+      <section className="surface-deep text-white">
+        <StackingScroll />
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
         <Reveal>
           <AdvanceSelfCheck />
         </Reveal>
@@ -91,12 +118,12 @@ export default async function HomePage() {
         <div className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
           <Reveal>
             <p className="text-sm font-medium text-emerald">Understand MCAs</p>
-            <h2 className="mt-2 max-w-2xl text-3xl font-semibold">How stacking and collection pressure work</h2>
-            <div className="mt-8 divide-y divide-line border-y border-line">
+            <h2 className="mt-2 max-w-2xl text-3xl font-semibold md:text-4xl">The terms owners run into</h2>
+            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {EDUCATION.map((item) => (
-                <article key={item.title} className="grid gap-2 py-5 md:grid-cols-[16rem_1fr] md:gap-8">
-                  <h3 className="text-base font-semibold">{item.title}</h3>
-                  <p className="text-sm leading-6 text-muted">{item.body}</p>
+                <article key={item.title} className="rounded-3xl bg-cream p-6">
+                  <h3 className="text-base font-semibold text-ink">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-muted">{item.body}</p>
                 </article>
               ))}
             </div>
@@ -104,39 +131,31 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
+      <section className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-20">
         <Reveal>
           <p className="text-sm font-medium text-emerald">Program path</p>
-          <h2 className="mt-2 text-3xl font-semibold">The file is reviewed before anyone enrolls</h2>
-          <ol className="mt-8 divide-y divide-line border-y border-line">
-            {PROGRAM_STEPS.map((step, index) => (
-              <li key={step.title} className="grid gap-2 py-5 md:grid-cols-[6rem_1fr] md:gap-6">
-                <span className="text-sm font-semibold text-emerald">Step {index + 1}</span>
-                <div>
-                  <p className="font-semibold">{step.title}</p>
-                  <p className="mt-1 text-sm leading-6 text-muted">{step.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <h2 className="mt-2 text-3xl font-semibold md:text-4xl">The file is reviewed before anyone enrolls</h2>
+          <div className="mt-10">
+            <ProgramPath />
+          </div>
         </Reveal>
       </section>
 
       <section className="border-y border-line bg-white">
         <div className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
           <Reveal>
-            <p className="text-sm font-medium text-emerald">Program math</p>
-            <h2 className="mt-2 text-3xl font-semibold">See what each weekly payment covers</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-              This explainer uses the live program settings: a 22% fee on enrolled
-              debt, collected at 33% of each cleared weekly payment when fee
-              collection is on for that state, and the current weekly minimum. It does not estimate savings or a settlement result.
-            </p>
-            <div className="mt-8">
-              <WeeklyExplainer
-                programFeeRate={settings.programFeeRate}
-                weeklyFeeCollectionRate={settings.weeklyFeeCollectionRate}
-              />
+            <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+              <div>
+                <p className="text-sm font-medium text-emerald">Partners</p>
+                <h2 className="mt-2 text-3xl font-semibold md:text-4xl">ISO commission starts at 15% and climbs with active files</h2>
+                <p className="mt-3 text-sm leading-6 text-muted">
+                  Partners see submitted files, enrolled files, payments clearing, and commissions. {ISO_COMMISSION_LINE}
+                </p>
+                <div className="mt-6">
+                  <ButtonLink href="/iso" variant="light">Become a partner</ButtonLink>
+                </div>
+              </div>
+              <IsoLadderChart />
             </div>
           </Reveal>
         </div>
@@ -144,27 +163,11 @@ export default async function HomePage() {
 
       <section className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
         <Reveal>
-          <p className="text-sm font-medium text-emerald">Partners</p>
-          <h2 className="mt-2 max-w-2xl text-3xl font-semibold">ISO commission starts at 15% and is paid on cleared payments</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            Partners see submitted files, enrolled files, payments clearing, and commissions. {ISO_COMMISSION_LINE}
-          </p>
-          <div className="mt-8">
-            <IsoLadder />
-          </div>
-          <div className="mt-8">
-            <ButtonLink href="/iso" variant="light">Become a partner</ButtonLink>
-          </div>
-        </Reveal>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 pb-14 md:px-6 md:pb-16">
-        <Reveal>
-          <h2 className="text-3xl font-semibold">Questions owners ask first</h2>
-          <div className="mt-6 divide-y divide-line border-y border-line">
+          <h2 className="text-3xl font-semibold md:text-4xl">Questions owners ask first</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
             {FAQS.map((item) => (
-              <article key={item.q} className="py-5">
-                <h3 className="font-semibold">{item.q}</h3>
+              <article key={item.q} className="card-soft p-6">
+                <h3 className="font-semibold text-ink">{item.q}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">{item.a}</p>
               </article>
             ))}
@@ -175,11 +178,11 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
-      <section className="border-t border-line bg-navy text-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 md:flex-row md:items-center md:justify-between md:px-6">
+      <section className="surface-deep text-white">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 md:flex-row md:items-center md:justify-between md:px-6 md:py-16">
           <div>
-            <h2 className="text-3xl font-semibold text-white">Book a 15-minute review call</h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-white/70">
+            <h2 className="text-3xl font-semibold text-white md:text-4xl">Book a 15-minute review call</h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-white/75">
               A review call is not an offer to settle any debt.
             </p>
             <div className="mt-4">

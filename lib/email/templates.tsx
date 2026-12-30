@@ -28,7 +28,8 @@ export type EmailTemplateKey =
   | "esign_completed"
   | "esign_declined"
   | "esign_voided"
-  | "esign_sender_signed";
+  | "esign_sender_signed"
+  | "lead_booking_received";
 
 const SUBJECTS: Record<EmailTemplateKey, string> = {
   magic_link: "Your FinNova Relief login link",
@@ -51,6 +52,7 @@ const SUBJECTS: Record<EmailTemplateKey, string> = {
   esign_declined: "A signer declined a FinNova Relief document",
   esign_voided: "A FinNova Relief document was voided",
   esign_sender_signed: "A signer completed a FinNova Relief document",
+  lead_booking_received: "New review call request on finnnovarelief.com",
 };
 
 export function subjectForTemplate(template: EmailTemplateKey): string {
