@@ -29,6 +29,14 @@ function redirectToLogin(request: NextRequest, pathname: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const code = request.nextUrl.searchParams.get("code");
+  const tokenHash = request.nextUrl.searchParams.get("token_hash");
+  if ((code || tokenHash) && pathname !== "/auth/callback" && !pathname.startsWith("/api/")) {
+    const callback = request.nextUrl.clone();
+    callback.pathname = "/auth/callback";
+    return NextResponse.redirect(callback);
+  }
+
   const isApi = pathname.startsWith("/api/");
   const publicApi = PUBLIC_API.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const needsAuth =
@@ -127,6 +135,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)",
     "/staff/:path*",
     "/merchant/:path*",
     "/iso/dashboard/:path*",
@@ -135,6 +145,7 @@ export const config = {
     "/iso/statements/:path*",
     "/iso/files/:path*",
     "/iso/leaderboard/:path*",
+    "/admin",
     "/admin/:path*",
     "/negotiator/:path*",
     "/compliance/:path*",

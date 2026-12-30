@@ -10,6 +10,7 @@ import { EDUCATION, FAQS, PROBLEM_CARDS, PROGRAM_STEPS } from "@/lib/marketing/c
 import { ISO_COMMISSION_LINE } from "@/lib/marketing/iso-public";
 import { pageMetadata } from "@/lib/marketing/metadata";
 import { loadProgramSettings } from "@/lib/data/config";
+import { AuthHashHandler } from "@/components/auth-hash-handler";
 
 export const metadata = pageMetadata({
   title: "Business debt, explained before anyone asks you to sign",
@@ -29,6 +30,7 @@ export default async function HomePage() {
   const settings = await loadProgramSettings();
   return (
     <main>
+      <AuthHashHandler />
       <section className="border-b border-line bg-white">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.15fr_0.85fr] md:px-6 md:py-16">
           <FadeIn>

@@ -28,6 +28,7 @@ export function requiresStaffMfa(role: AppRole): boolean {
 }
 
 export function homeForRole(role: AppRole): string {
+  if (role === "admin") return "/admin";
   if (role === "iso") return "/iso/dashboard";
   if (role === "merchant") return "/merchant";
   if (role === "negotiator") return "/negotiator";

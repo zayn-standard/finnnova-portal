@@ -5,7 +5,7 @@ import { requiresStaffMfa } from "@/lib/auth/roles";
 
 describe("login hub", () => {
   it("lands each matching door on that role's dashboard", () => {
-    expect(destinationAfterLogin("admin", "admin")).toBe("/staff");
+    expect(destinationAfterLogin("admin", "admin")).toBe("/admin");
     expect(destinationAfterLogin("iso", "iso")).toBe("/iso/dashboard");
     expect(destinationAfterLogin("merchant", "merchant")).toBe("/merchant");
     expect(destinationAfterLogin("negotiator", "staff")).toBe("/negotiator");
@@ -39,6 +39,9 @@ describe("magic link", () => {
     });
     expect(magicLinkRedirectTo(request, { door: "iso" })).toBe(
       "https://finnnovarelief.com/auth/callback?as=iso",
+    );
+    expect(magicLinkRedirectTo(request, { next: "/reset-password" })).toBe(
+      "https://finnnovarelief.com/auth/callback?next=%2Freset-password",
     );
   });
 

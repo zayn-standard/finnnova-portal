@@ -16,29 +16,95 @@ export function LoginForm({
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"password" | "link" | "reset" | null>(null);
 
-  async function sendLink(event: FormEvent) {
+  async function signInWithPassword(event: FormEvent) {
     event.preventDefault();
-    setPending(true);
+    setPending("password");
+    setMessage(null);
+    try {
+      const response = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          password,
+          ...(door ? { as: door } : {}),
+          ...(nextPath ? { next: nextPath } : {}),
+        }),
+      });
+      const data = (await response.json()) as {
+        ok: boolean;
+        redirect?: string;
+        error?: string;
+      };
+      if (!response.ok || !data.ok || !data.redirect) {
+        setMessage(
+          data.error ||
+            "That email or password did not match. Try again, or use Forgot password to set a new one.",
+        );
+        return;
+      }
+      router.push(data.redirect);
+      router.refresh();
+    } catch {
+      setMessage("Sign-in could not finish. Check your connection, then try again.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function sendLink() {
+    setPending("link");
     setMessage(null);
     try {
       const response = await fetch("/api/auth/magic-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, as: door, next: nextPath }),
+        body: JSON.stringify({
+          email,
+          ...(door ? { as: door } : {}),
+          ...(nextPath ? { next: nextPath } : {}),
+        }),
       });
       const data = (await response.json()) as { ok: boolean; message?: string; error?: string };
       setMessage(
         data.message ||
           data.error ||
-          (data.ok ? "Check your email for the login link." : "The login link could not be sent."),
+          (data.ok
+            ? "Check your email for the sign-in link. Open it on this same device."
+            : "The sign-in link could not be sent. Try again in a minute."),
       );
     } catch {
-      setMessage("The login link could not be sent. Try again in a minute.");
+      setMessage("The sign-in link could not be sent. Try again in a minute.");
     } finally {
-      setPending(false);
+      setPending(null);
+    }
+  }
+
+  async function sendReset() {
+    setPending("reset");
+    setMessage(null);
+    try {
+      const response = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = (await response.json()) as { ok: boolean; message?: string; error?: string };
+      setMessage(
+        data.message ||
+          data.error ||
+          (data.ok
+            ? "If that email has a portal account, a reset link is on the way. Open it, then choose a new password."
+            : "The password reset email could not be sent. Wait a minute, then try again."),
+      );
+    } catch {
+      setMessage("The password reset email could not be sent. Wait a minute, then try again.");
+    } finally {
+      setPending(null);
     }
   }
 
@@ -56,25 +122,64 @@ export function LoginForm({
 
   return (
     <div className="space-y-6">
-      <form onSubmit={(event) => void sendLink(event)} className="space-y-3">
-        <label className="block text-sm">
-          <span className="mb-1 block text-muted">Email</span>
-          <input
-            className="w-full rounded-md border border-line px-3 py-2"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-        </label>
-        <button
-          className="rounded-md bg-emerald px-4 py-2 text-sm text-white disabled:opacity-60"
-          type="submit"
-          disabled={pending}
-        >
-          {pending ? "Sending…" : "Send magic link"}
-        </button>
-      </form>
+      {demoMode ? (
+        <p className="text-sm text-muted">
+          Local demo mode is on. Use a role button below. Password and email links need Supabase
+          configured.
+        </p>
+      ) : (
+        <>
+          <form onSubmit={(event) => void signInWithPassword(event)} className="space-y-3">
+            <label className="block text-sm">
+              <span className="mb-1 block text-muted">Email</span>
+              <input
+                className="w-full rounded-md border border-line px-3 py-2"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1 block text-muted">Password</span>
+              <input
+                className="w-full rounded-md border border-line px-3 py-2"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </label>
+            <button
+              className="rounded-md bg-emerald px-4 py-2 text-sm text-white disabled:opacity-60"
+              type="submit"
+              disabled={pending !== null}
+            >
+              {pending === "password" ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+          <div className="flex flex-wrap gap-3">
+            <button
+              className="rounded-md border border-line px-4 py-2 text-sm disabled:opacity-60"
+              type="button"
+              disabled={pending !== null || !email}
+              onClick={() => void sendLink()}
+            >
+              {pending === "link" ? "Sending…" : "Email me a sign-in link"}
+            </button>
+            <button
+              className="text-sm text-emerald underline disabled:opacity-60"
+              type="button"
+              disabled={pending !== null || !email}
+              onClick={() => void sendReset()}
+            >
+              {pending === "reset" ? "Sending reset…" : "Forgot password"}
+            </button>
+          </div>
+        </>
+      )}
       {demoMode ? (
         <div>
           <p className="text-sm text-muted">Local demo roles</p>

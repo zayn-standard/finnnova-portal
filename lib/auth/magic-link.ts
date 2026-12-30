@@ -25,7 +25,8 @@ export function authCallbackOrigin(request: Request): string {
     return `${proto}://${host}`;
   }
   if (PRODUCTION_HOSTS.has(hostname) || process.env.VERCEL_ENV === "production") {
-    return SITE_URL;
+    const site = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+    return site || SITE_URL;
   }
   return `${proto}://${host}`;
 }
