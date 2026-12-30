@@ -7,6 +7,7 @@ import { isSafeRelativePath } from "@/lib/auth/callback";
 import { destinationAfterAuth } from "@/lib/auth/iso-destination";
 import { isLoginDoor } from "@/lib/auth/login-doors";
 import { syncPortalAccount } from "@/lib/auth/account-link";
+import { sendEmailConfirmationLink } from "@/lib/auth/email-confirmation";
 import { logError } from "@/lib/logging";
 
 const schema = z.object({
@@ -38,6 +39,28 @@ export async function POST(request: Request) {
       password: parsed.data.password,
     });
     if (error) {
+      if (error.code === "email_not_confirmed") {
+        // Supabase checks the password before the confirmation flag, so the
+        // person typed the right password. Send a fresh link rather than
+        // telling them the password was wrong.
+        const door = isLoginDoor(parsed.data.as) ? parsed.data.as : null;
+        const sent = await sendEmailConfirmationLink({
+          request,
+          email: parsed.data.email.toLowerCase(),
+          next: isSafeRelativePath(parsed.data.next) ? parsed.data.next : null,
+          door,
+        });
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              sent === "sent"
+                ? "This email is not confirmed yet. We just sent a fresh confirmation link. Open it on any device and you will be signed in."
+                : "This email is not confirmed yet and a new link could not be sent. Try again in a minute.",
+          },
+          { status: 403 },
+        );
+      }
       return NextResponse.json(
         {
           ok: false,

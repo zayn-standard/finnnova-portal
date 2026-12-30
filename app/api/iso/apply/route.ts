@@ -4,11 +4,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isDemoMode } from "@/lib/supabase/env";
 import { passwordIsAcceptable, passwordIssues } from "@/lib/auth/password";
-import { magicLinkRedirectTo } from "@/lib/auth/magic-link";
+import { sendEmailConfirmationLink } from "@/lib/auth/email-confirmation";
 import { botCheckFailed } from "@/lib/iso/bot-check";
 import { rateLimitExceeded } from "@/lib/iso/rate-limit";
 import { uniqueReferralCode, writeIsoAudit } from "@/lib/data/iso-onboarding";
-import { sendPortalEmail } from "@/lib/email/send";
 import { getRequestAuditMeta } from "@/lib/request-meta";
 import { logError } from "@/lib/logging";
 
@@ -94,28 +93,15 @@ export async function POST(request: Request) {
       password: parsed.data.password,
     });
     if (!signedIn.session) {
-      const redirectTo = magicLinkRedirectTo(request, { next: "/iso/onboarding/company" });
-      const resent = await supabase.auth.resend({
-        type: "signup",
+      // Email confirmation is on, so the password sign-in is refused until the
+      // email is verified. Send our own link: it works on any device and signs
+      // the partner in at the next onboarding step.
+      await sendEmailConfirmationLink({
+        request,
         email,
-        options: { emailRedirectTo: redirectTo },
+        next: "/iso/onboarding/company",
+        door: "iso",
       });
-      if (resent.error) {
-        const generated = await admin.auth.admin.generateLink({
-          type: "signup",
-          email,
-          password: parsed.data.password,
-          options: { redirectTo },
-        });
-        const actionLink = generated.data.properties?.action_link;
-        if (actionLink) {
-          await sendPortalEmail({
-            to: email,
-            template: "iso_email_confirm",
-            body: `Confirm your email to continue partner onboarding:\n${actionLink}`,
-          });
-        }
-      }
     }
 
     await writeIsoAudit({
