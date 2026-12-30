@@ -23,9 +23,9 @@ type MerchantOption = {
   legalName: string;
 };
 
-const SAMPLE_DEBTS: DealDebtLine[] = [
-  { funder: "Funder A", balance: 60000 },
-  { funder: "Funder B", balance: 40000 },
+const STARTING_DEBTS: DealDebtLine[] = [
+  { funder: "", balance: 60000 },
+  { funder: "", balance: 40000 },
 ];
 
 export function DealCalculator({
@@ -49,7 +49,7 @@ export function DealCalculator({
   initialWeeklyPayment?: number;
   merchantId?: string;
 }) {
-  const startingDebts = initialDebts?.length ? initialDebts : SAMPLE_DEBTS;
+  const startingDebts = initialDebts?.length ? initialDebts : STARTING_DEBTS;
   const [debts, setDebts] = useState<DealDebtLine[]>(startingDebts);
   const [state, setState] = useState(initialState);
   const [weeklyPayment, setWeeklyPayment] = useState(() => {
@@ -164,7 +164,7 @@ export function DealCalculator({
     quote.flags.stateNeedsReview ? `${state.trim().toUpperCase()} still needs review before enrollment can continue.` : null,
     quote.flags.feeBeyond26Weeks ? "Fee collection takes more than 26 weeks at this payment." : null,
     quote.flags.belowWeeklyMinimum ? `Weekly payment is below the ${formatUsd(quote.minimumWeeklyPayment)} minimum.` : null,
-    stateRule && !stateRule.feeCollectionEnabled ? "Fee collection is off for this state until counsel approves it." : null,
+    stateRule && !stateRule.feeCollectionEnabled ? "Fee collection is off for this state until attorney approval is recorded." : null,
   ].filter(Boolean);
 
   return (
@@ -289,7 +289,7 @@ export function DealCalculator({
           </label>
           <label className="mt-2 flex items-center gap-2 text-sm text-muted">
             <input type="radio" disabled />
-            {formatPercent(PENDING_FEE_COLLECTION_RATE)} pending counsel + Reliant
+            {formatPercent(PENDING_FEE_COLLECTION_RATE)} of each cleared payment is not available
           </label>
         </fieldset>
       </section>
@@ -321,7 +321,7 @@ export function DealCalculator({
             ))}
           </ul>
         ) : (
-          <p className="mt-4 text-sm text-ok">No calculator flags on this quote.</p>
+          <p className="mt-4 text-sm text-ok">This quote has no calculator flags.</p>
         )}
 
         <dl className="mt-5 divide-y divide-line border-y border-line text-sm">
@@ -334,12 +334,12 @@ export function DealCalculator({
             label="Fee collected each cleared payment"
             value={`${formatUsd(quote.weeklyFeeShare)} (${formatPercent(quote.weeklyFeeCollectionRate)})`}
           />
-          <Row label="Savings accrual per week after the fee" value={formatUsd(quote.weeklyRemainderAfterFee)} />
+          <Row label="Amount to settlement savings each week after the fee" value={formatUsd(quote.weeklyRemainderAfterFee)} />
           <Row
             label="Weeks to collect the fee"
             value={
               quote.weeksToCollectFee == null
-                ? "n/a"
+                ? "not available"
                 : `${quote.weeksToCollectFee}${quote.within26Weeks ? " · within 26 weeks" : " · more than 26 weeks"}`
             }
           />
@@ -354,15 +354,15 @@ export function DealCalculator({
                 value={`${formatUsd(quote.isoCommissionPerPayment)} at ${formatPercent(quote.isoCommissionRate)}`}
               />
               <Row label="ISO commission per month" value={`${formatUsd(quote.isoCommissionPerMonth)} across 4 cleared payments`} />
-              <Row label="FinNova net per payment" value={formatUsd(quote.finnovaNetPerPayment)} />
-              <Row label="FinNova net on the full fee" value={formatUsd(quote.finnovaNetTotal)} />
+              <Row label="FinNova Relief net per payment" value={formatUsd(quote.finnovaNetPerPayment)} />
+              <Row label="FinNova Relief net on the full fee" value={formatUsd(quote.finnovaNetTotal)} />
             </>
           ) : null}
           <Row
-            label="Add-on cost passthrough"
+            label="Add-on cost pass-through"
             value={
               quote.addOnSelected
-                ? `${formatUsd(quote.addOnEnrollmentFee)} enrollment + ${formatUsd(quote.addOnMonthlyFee)} monthly · FinNova earns ${formatUsd(0)}`
+                ? `${formatUsd(quote.addOnEnrollmentFee)} enrollment + ${formatUsd(quote.addOnMonthlyFee)} monthly · FinNova Relief earns ${formatUsd(0)}`
                 : "None selected"
             }
           />
@@ -394,7 +394,7 @@ export function DealCalculator({
                 </p>
                 {audience === "staff" ? (
                   <p className="mt-1 text-muted">
-                    ISO {formatUsd(row.isoCommission)} · FinNova {formatUsd(row.finnovaNet)}
+                    ISO {formatUsd(row.isoCommission)} · FinNova Relief {formatUsd(row.finnovaNet)}
                   </p>
                 ) : null}
               </li>
@@ -409,7 +409,7 @@ export function DealCalculator({
                 <th className="font-medium">After fee</th>
                 <th className="font-medium">Fee left</th>
                 {audience === "staff" ? <th className="font-medium">ISO</th> : null}
-                {audience === "staff" ? <th className="font-medium">FinNova</th> : null}
+                {audience === "staff" ? <th className="font-medium">FinNova Relief</th> : null}
               </tr>
             </thead>
             <tbody>

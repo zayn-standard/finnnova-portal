@@ -9,6 +9,10 @@ import { getMerchantFile } from "@/lib/data/phase2-store";
 import { writeEnrollmentStep } from "@/lib/data/portal-writes";
 import { sendPortalEmail } from "@/lib/email/send";
 import { getRequestAuditMeta } from "@/lib/request-meta";
+import {
+  DISCLOSURE_ADDRESS_ERROR,
+  configuredMailingAddress,
+} from "@/lib/enrollment/disclosures";
 
 export async function POST(request: Request) {
   const session = await getPortalSession();
@@ -35,14 +39,14 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
-  if (
-    (parsed.data.step === "disclosures" || parsed.data.step === "esign") &&
-    session.role !== "merchant"
-  ) {
+  if (parsed.data.step === "disclosures" && session.role !== "merchant") {
     return NextResponse.json(
-      { ok: false, error: "Only the merchant can complete disclosures or e-sign." },
+      { ok: false, error: "Only the merchant can complete disclosures." },
       { status: 403 },
     );
+  }
+  if (parsed.data.step === "disclosures" && !configuredMailingAddress()) {
+    return NextResponse.json({ ok: false, error: DISCLOSURE_ADDRESS_ERROR }, { status: 400 });
   }
 
   const meta = await getRequestAuditMeta();
@@ -62,14 +66,14 @@ export async function POST(request: Request) {
     await sendPortalEmail({
       to: session.email,
       template: "disclosure_copy",
-      body: "A copy of the current DRAFT disclosure was recorded with the enrollment file.",
+      body: "A copy of the enrollment disclosure was recorded with the enrollment file.",
     });
   }
   if (parsed.data.step === "esign") {
     await sendPortalEmail({
       to: session.email,
       template: "esign_ready",
-      body: "The enrollment packet covering FinNova, Reliant ACH, and Citadel if selected is ready.",
+      body: "The enrollment packet covering FinNova Relief, Reliant ACH, and the optional add-on if selected is ready.",
     });
   }
   const after = await getMerchantFile(parsed.data.merchantId);

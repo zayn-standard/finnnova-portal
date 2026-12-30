@@ -1,3 +1,4 @@
+import { ComplianceNote } from "@/components/compliance-note";
 import { formatPercent, formatUsd } from "@/lib/format";
 import type { CostSheet } from "@/lib/cost-sheet/calculate";
 import { evaluateProgramPayment } from "@/lib/cost-sheet/program-payment";
@@ -17,10 +18,11 @@ export function CostSheetDisplay({
     <section className="border border-line bg-card p-5 md:p-6">
       <h2 className="text-xl font-semibold text-ink">Plan and cost sheet</h2>
       <p className="mt-2 text-sm text-muted">
-        This sheet shows the program fee, the weekly collection split, and the{" "}
+        This sheet shows the 22% program fee, the weekly collection split, and the{" "}
         {publicCopy ? "optional add-on price" : "optional Citadel price"}. It does not show projected savings or settlement
-        percentages.
+        percentages. You may cancel within 5 business days of signing for a full refund.
       </p>
+      <ComplianceNote className="mt-3" />
       <dl className="mt-5 grid gap-0 border-y border-line md:grid-cols-2">
         <div className="border-b border-line py-3 md:pr-6">
           <dt className="text-xs tracking-wide text-muted uppercase">Enrolled debt</dt>
@@ -53,7 +55,7 @@ export function CostSheetDisplay({
       </dl>
       <p className="mt-4 text-sm text-muted">
         Minimum weekly payment {formatUsd(paymentCheck.minimumWeeklyPayment)} ·
-        weeks to collect the fee {paymentCheck.weeksToCollect ?? "n/a"}.
+        weeks to collect the fee {paymentCheck.weeksToCollect ?? "not available"}.
         {paymentCheck.belowMinimum
           ? " This payment is below the configured floor and needs a written admin exception."
           : ""}

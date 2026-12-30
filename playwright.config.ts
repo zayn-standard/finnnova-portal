@@ -32,6 +32,9 @@ export default defineConfig({
           ...process.env,
           FINNOVA_ADMIN_EMAILS:
             process.env.FINNOVA_ADMIN_EMAILS || "bootstrap-admin@e2e.finnova.test",
+          NEXT_PUBLIC_FINNOVA_MAILING_ADDRESS:
+            process.env.NEXT_PUBLIC_FINNOVA_MAILING_ADDRESS ||
+            "Business mailing address configured for enrollment",
         },
       },
 });

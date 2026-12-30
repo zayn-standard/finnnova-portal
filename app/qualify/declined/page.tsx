@@ -12,36 +12,36 @@ function declineCopy(reasons: string[]): { title: string; body: string } {
   if (reasons.includes("other_program")) {
     return {
       title: "Another program is already on file",
-      body: "FinNova does not dual-enroll. Written cancellation of the other program is required before this file can proceed.",
+      body: "FinNova Relief does not enroll a business that is already in another program. Written cancellation of the other program is required before this file can proceed.",
     };
   }
   if (reasons.includes("ineligible_debt")) {
     return {
       title: "This file lists debt the program cannot enroll",
-      body: "The current setting rejects a file that includes secured, consumer, or personal debt. Whether mixed files should instead strip those debts is still an open owner decision.",
+      body: "The current setting rejects a file that includes secured, consumer, or personal debt. Contact FinNova Relief staff if you believe this file was classified in error.",
     };
   }
   if (reasons.includes("prior_decline")) {
     return {
       title: "This file was already declined",
-      body: "A previous qualification for this business or owner was declined. The decision stays on file, and a new submission cannot be used to get around it. If you believe this is an error, contact FinNova staff. Only an admin can override a decline, and that override is recorded.",
+      body: "A previous qualification for this business or owner was declined. The decision stays on file, and a new submission cannot be used to get around it. If you believe this is an error, contact FinNova Relief staff. Only an admin can override a decline, and that override is recorded.",
     };
   }
   if (reasons.includes("restricted_state") && reasons.includes("minimum_debt")) {
     return {
       title: "We are unable to offer a program at this time",
-      body: "Based on the information provided, this file does not meet FinNova’s current qualification requirements. We appreciate you taking the time to apply. This decision is final unless an admin records an override.",
+      body: "This file does not meet the current FinNova Relief qualification requirements. This decision is final unless an admin records an override.",
     };
   }
   if (reasons.includes("minimum_debt")) {
     return {
       title: "We are unable to offer a program at this time",
-      body: "The total unsecured business debt listed on this file is below the current minimum required to qualify. We appreciate you taking the time to apply. This decision is kept on file and cannot be reversed by submitting the form again.",
+      body: "The total unsecured business debt listed on this file is below the $50,000 minimum. This decision is kept on file and cannot be reversed by submitting the form again.",
     };
   }
   return {
     title: "We are unable to offer a program at this time",
-    body: "Based on the information provided, FinNova cannot enroll this business. We appreciate you taking the time to apply. This decision is kept on file and cannot be reversed by submitting the form again.",
+    body: "FinNova Relief cannot enroll this business based on the information provided. This decision is kept on file and cannot be reversed by submitting the form again.",
   };
 }
 

@@ -15,8 +15,8 @@ export default function LearnPage() {
   return (
     <MarketingPage
       eyebrow="Education"
-      title="Understand the MCA problem before anyone talks about a program."
-      lede="FinNova’s role on this page is to explain the mechanics. This is not legal advice, and it is not a promise about any funder."
+      title="How MCA debits, stacking, liens, and lawsuits work"
+      lede="This page explains the mechanics. It is not legal advice, and it is not a promise about any funder."
       path="/learn"
     >
       <JsonLd

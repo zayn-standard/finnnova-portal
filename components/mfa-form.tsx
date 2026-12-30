@@ -31,7 +31,7 @@ export function MfaForm() {
           await supabase.auth.mfa.unenroll({ factorId: factor.id });
         }
       }
-      const enrolled = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "FinNova staff" });
+      const enrolled = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "FinNova Relief staff" });
       if (enrolled.error || !enrolled.data) {
         setError(enrolled.error?.message || "Authenticator enrollment could not start.");
         return;
@@ -69,7 +69,7 @@ export function MfaForm() {
     <form onSubmit={onSubmit} className="mx-auto mt-10 max-w-md space-y-4 rounded-2xl border border-line bg-card p-6">
       <h1 className="text-2xl font-semibold text-ink">Staff authenticator</h1>
       <p className="text-sm text-muted">
-        Admin, staff, compliance, negotiator, attorney, and team lead accounts must confirm a TOTP code before opening staff files.
+        Admin, staff, compliance, negotiator, attorney, and team lead accounts must confirm an authenticator code before opening staff files.
       </p>
       {mode === "enroll" && secret ? (
         <p className="text-sm">

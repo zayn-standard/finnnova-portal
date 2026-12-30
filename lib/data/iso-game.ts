@@ -182,7 +182,7 @@ async function syncDemo(isoId: string): Promise<DemoGameStore> {
       id: randomUUID(),
       isoId,
       kind: "badge",
-      title: `Badge unlocked: ${badge.name}`,
+      title: `Badge earned: ${badge.name}`,
       body: badge.rewardText ?? badge.description,
       createdAt: new Date().toISOString(),
       readAt: null,
@@ -197,7 +197,7 @@ async function syncDemo(isoId: string): Promise<DemoGameStore> {
     await sendPortalEmail({
       to: "iso-founding@example.com",
       template: "iso_badge_unlocked",
-      body: `${displayName} unlocked ${badge.name}.`,
+      body: `${displayName} earned ${badge.name}.`,
     });
   }
   await writeDemoGame(game);
@@ -315,7 +315,7 @@ export async function loadIsoGame(isoId: string | null): Promise<IsoGameSnapshot
       await supabase.from("iso_notifications").insert({
         iso_id: isoId,
         kind: "badge",
-        title: `Badge unlocked: ${badge.name}`,
+        title: `Badge earned: ${badge.name}`,
         body: badge.rewardText ?? badge.description,
       });
       await supabase.from("audit_logs").insert({
@@ -328,7 +328,7 @@ export async function loadIsoGame(isoId: string | null): Promise<IsoGameSnapshot
         await sendPortalEmail({
           to: iso.email,
           template: "iso_badge_unlocked",
-          body: `You unlocked ${badge.name}.`,
+          body: `You earned ${badge.name}.`,
         });
       }
       awardedCodes.push(badge.code);
@@ -518,7 +518,7 @@ export async function awardIsoBadge(options: {
       id: randomUUID(),
       isoId: options.isoId,
       kind: "badge",
-      title: `Badge unlocked: ${badge?.name ?? options.badgeCode}`,
+      title: `Badge earned: ${badge?.name ?? options.badgeCode}`,
       body: options.reason,
       createdAt: new Date().toISOString(),
       readAt: null,

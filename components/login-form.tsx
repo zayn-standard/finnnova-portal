@@ -74,11 +74,11 @@ export function LoginForm({
         data.message ||
           data.error ||
           (data.ok
-            ? "Check your email for the sign-in link. Open it on this same device."
-            : "The sign-in link could not be sent. Try again in a minute."),
+            ? "Check your email for the login link. Open it on this same device."
+            : "The login link could not be sent. Try again in a minute."),
       );
     } catch {
-      setMessage("The sign-in link could not be sent. Try again in a minute.");
+      setMessage("The login link could not be sent. Try again in a minute.");
     } finally {
       setPending(null);
     }
@@ -157,7 +157,7 @@ export function LoginForm({
               type="submit"
               disabled={pending !== null}
             >
-              {pending === "password" ? "Signing in…" : "Sign in"}
+              {pending === "password" ? "Signing in" : "Sign in"}
             </button>
           </form>
           <div className="flex flex-wrap gap-3">
@@ -167,7 +167,7 @@ export function LoginForm({
               disabled={pending !== null || !email}
               onClick={() => void sendLink()}
             >
-              {pending === "link" ? "Sending…" : "Email me a sign-in link"}
+              {pending === "link" ? "Sending" : "Email me a login link"}
             </button>
             <button
               className="text-sm text-emerald underline disabled:opacity-60"
@@ -175,7 +175,7 @@ export function LoginForm({
               disabled={pending !== null || !email}
               onClick={() => void sendReset()}
             >
-              {pending === "reset" ? "Sending reset…" : "Forgot password"}
+              {pending === "reset" ? "Sending reset" : "Forgot password"}
             </button>
           </div>
         </>

@@ -22,7 +22,7 @@ export default async function IsoCommissionsPage() {
     .reduce((sum, payout) => sum + payout.amount, 0);
 
   return (
-    <PortalShell eyebrow="ISO commissions" title="Earned, pending, and paid" nav={ISO_NAV}>
+    <PortalShell eyebrow="ISO commissions" title="Commission totals" nav={ISO_NAV}>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-line bg-card p-4">
           <p className="text-xs text-muted uppercase">Earned</p>

@@ -111,7 +111,7 @@ describe("tier logic and step gating", () => {
         merchantId: "33333333-3333-4333-8333-333333333333",
         step: "disclosures",
         disclosureAccepted: false,
-        disclosureVersionId: "draft-2026-12-29",
+        disclosureVersionId: "v1.0",
       }).ok,
     ).toBe(false);
     expect(
@@ -119,7 +119,7 @@ describe("tier logic and step gating", () => {
         merchantId: "33333333-3333-4333-8333-333333333333",
         step: "disclosures",
         disclosureAccepted: true,
-        disclosureVersionId: "draft-2026-12-29",
+        disclosureVersionId: "v1.0",
       }).ok,
     ).toBe(true);
   });

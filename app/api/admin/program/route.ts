@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       demo: true,
-      message: "Demo mode keeps owner defaults. Connect Supabase to persist admin edits.",
+      message: "Local storage keeps owner defaults. Connect Supabase to persist admin edits.",
     });
   }
 

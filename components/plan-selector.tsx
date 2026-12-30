@@ -86,13 +86,13 @@ export function PlanSelector({
             >
               {tiers.map((tier) => (
                 <option key={tier.code} value={tier.code}>
-                  {publicAddOnLabel(tier.label)} — ${tier.enrollmentFee} enrollment + ${tier.monthlyFee}/mo
+                  {publicAddOnLabel(tier.label)}, ${tier.enrollmentFee} enrollment + ${tier.monthlyFee}/mo
                 </option>
               ))}
             </select>
           </label>
         ) : null}
-        {pending ? <p className="mt-3 text-sm text-muted">Updating sheet…</p> : null}
+        {pending ? <p className="mt-3 text-sm text-muted">Updating the cost sheet.</p> : null}
         {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
       </section>
     </div>

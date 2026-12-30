@@ -4,14 +4,14 @@ import { pageMetadata } from "@/lib/marketing/metadata";
 
 export const metadata = pageMetadata({
   title: "Careers",
-  description: "Work at the shop. FinNova Relief is hiring for negotiator, back office, ISO partner, and sales roles.",
+  description: "Open roles at FinNova Relief: negotiator, back office, ISO partner manager, and sales.",
   path: "/careers",
 });
 
 const ROLES = [
   {
     title: "Negotiator",
-    body: "Work enrolled files with funders. The job is the conversation and the file, not a promised settlement.",
+    body: "Work enrolled files with funders. The job is the conversation and the file. No settlement is promised.",
   },
   {
     title: "Back office / onboarding",
@@ -23,7 +23,7 @@ const ROLES = [
   },
   {
     title: "Sales",
-    body: "Talk with owners who asked for a review. The first job is a clear explanation, not a close at any cost.",
+    body: "Talk with owners who asked for a review. Explain the file first. Do not close at any cost.",
   },
 ];
 
@@ -31,8 +31,8 @@ export default function CareersPage() {
   return (
     <MarketingPage
       eyebrow="Careers"
-      title="Work at the shop."
-      lede="FinNova Relief is a small Florida shop that explains business debt before anyone talks about a program. If that pace fits, send a short note."
+      title="Open roles at FinNova Relief"
+      lede="FinNova Relief is a small Florida shop. We explain the debt file before anyone talks about a program. If that pace fits, send a short note."
       path="/careers"
     >
       <div className="grid gap-12 lg:grid-cols-[1fr_24rem] lg:items-start">
@@ -47,7 +47,7 @@ export default function CareersPage() {
         <div className="border border-line bg-white p-6">
           <h2 className="text-xl font-semibold">Apply</h2>
           <p className="mt-2 text-sm leading-6 text-muted">
-            No salary or benefits are listed here. If the form cannot store the application, email zayn@finnnovarelief.com.
+            Salary and benefits are not listed here. If the form cannot store the application, email zayn@finnnovarelief.com.
           </p>
           <div className="mt-6">
             <CareersForm />

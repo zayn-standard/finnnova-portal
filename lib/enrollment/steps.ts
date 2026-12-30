@@ -42,7 +42,7 @@ export const ENROLLMENT_STEP_LABELS: Record<EnrollmentStep, string> = {
   zoom_onboarding: "Zoom onboarding call",
   esign: "E-sign packet",
   reliant_handoff: "Reliant account setup",
-  citadel_setup: "Citadel setup",
+  citadel_setup: "Optional add-on setup",
   outstanding_documents: "Outstanding documents",
   weekly_draw: "Weekly draw setup",
   wire: "Historical wire record",

@@ -56,7 +56,7 @@ export function AdminOverrideDesk({
           onClick={() => void startDemoAdmin()}
           className="rounded-full bg-emerald px-4 py-2 text-sm text-white"
         >
-          Start local demo admin session
+          Start local admin session
         </button>
       ) : null}
       {message ? <p className="text-sm text-navy">{message}</p> : null}

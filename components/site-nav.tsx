@@ -7,7 +7,7 @@ import { LOGIN_DOOR_COPY, LOGIN_DOORS } from "@/lib/auth/login-doors";
 import { learnNavLabel } from "@/lib/marketing/learn-label";
 
 const LINKS = [
-  { href: "/learn", label: "learn" },
+  { href: "/learn", label: "Learn" },
   { href: "/who-we-help", label: "Who we help" },
   { href: "/fees-and-risks", label: "Fees and risks" },
   { href: "/iso", label: "Partners" },

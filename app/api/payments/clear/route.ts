@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getPortalSession } from "@/lib/auth/session";
 import { writeClearPayment, writeReturnPayment } from "@/lib/data/portal-writes";
 import { sendPortalEmail } from "@/lib/email/send";
+import { isDemoMode } from "@/lib/supabase/env";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const schema = z.object({
   paymentId: z.string().min(1),
@@ -23,11 +25,37 @@ export async function POST(request: Request) {
       ? await writeClearPayment(parsed.data.paymentId, session.role)
       : await writeReturnPayment(parsed.data.paymentId, session.role);
   if (result.ok && parsed.data.action === "return") {
-    await sendPortalEmail({
-      to: "merchant@example.com",
-      template: "missed_payment",
-      body: "A weekly payment was returned. Staff will follow up on the next debit.",
-    });
+    const email = await merchantEmailForPayment(parsed.data.paymentId);
+    if (email) {
+      await sendPortalEmail({
+        to: email,
+        template: "missed_payment",
+        body: "A weekly payment was returned. Staff will follow up on the next debit.",
+      });
+    }
   }
   return NextResponse.json(result, { status: result.ok ? 200 : 400 });
+}
+
+async function merchantEmailForPayment(paymentId: string): Promise<string | null> {
+  if (isDemoMode()) {
+    const { getPhase2Store } = await import("@/lib/data/phase2-store");
+    const store = await getPhase2Store();
+    const payment = store.payments.find((item) => item.id === paymentId);
+    if (!payment) return null;
+    return null;
+  }
+  const admin = createAdminClient();
+  const { data: payment } = await admin
+    .from("weekly_payments")
+    .select("merchant_id")
+    .eq("id", paymentId)
+    .maybeSingle();
+  if (!payment?.merchant_id) return null;
+  const { data: merchant } = await admin
+    .from("merchants")
+    .select("business_email")
+    .eq("id", payment.merchant_id)
+    .maybeSingle();
+  return merchant?.business_email ?? null;
 }

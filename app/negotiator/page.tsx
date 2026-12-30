@@ -37,7 +37,7 @@ export default async function NegotiatorDeskPage() {
       <ul className="space-y-3">
         {files.length === 0 ? (
           <li>
-            <EmptyState title="No assigned files in negotiation" body="Files appear here after outreach unlocks and a debt is assigned." />
+            <EmptyState title="No assigned files in negotiation" body="Files appear here after outreach can start and a debt is assigned." />
           </li>
         ) : null}
         {files.map((merchant) => (

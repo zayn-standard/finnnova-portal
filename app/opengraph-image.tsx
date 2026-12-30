@@ -21,7 +21,7 @@ export default function OpenGraphImage() {
       >
         <div style={{ fontSize: 28, letterSpacing: -0.5 }}>FinNova Relief</div>
         <div style={{ fontSize: 68, lineHeight: 1.05, letterSpacing: -2, maxWidth: 900 }}>
-          A calm read on daily and weekly business debits.
+          22% program fee. Weekly payments into an account you own.
         </div>
         <div style={{ fontSize: 28, color: "#3d5166" }}>Florida business debt settlement</div>
       </div>

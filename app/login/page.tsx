@@ -8,7 +8,7 @@ import { isDemoMode } from "@/lib/supabase/env";
 
 export const metadata = pageMetadata({
   title: "Log in",
-  description: "Sign in to the FinNova portal with email and password, or an email link.",
+  description: "Sign in to the FinNova Relief portal with email and password, or a login link.",
   path: "/login",
 });
 
@@ -28,8 +28,8 @@ export default async function LoginPage({
       <p className="text-sm font-medium text-emerald">Portal</p>
       <h1 className="mt-2 text-4xl font-semibold tracking-tight">Log in</h1>
       <p className="mt-3 max-w-xl text-sm leading-6 text-muted md:text-base">
-        Sign in with your email and password. If you do not know the password, use Forgot password
-        or ask for an email sign-in link. Staff and admin still complete two-factor authentication
+        Sign in with your email and password. If you do not have the password, use Forgot password
+        or ask for a login link. Staff and admin still complete two-factor authentication
         after sign-in.
       </p>
       {error ? <p className="mt-4 text-sm text-danger">{error}</p> : null}
@@ -67,7 +67,7 @@ export default async function LoginPage({
       {door ? (
         <p className="mt-6 text-sm">
           <Link href="/login" className="text-emerald underline">
-            Choose a different door
+            Choose a different login
           </Link>
         </p>
       ) : null}

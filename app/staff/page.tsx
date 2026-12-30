@@ -20,12 +20,12 @@ export default async function StaffDashboardPage() {
     <PortalShell
       eyebrow="Staff"
       title="Merchant upkeep"
-      description={`Signed in as ${session.fullName}. Staff can complete enrollment on a merchant's behalf and manage the weekly ledger after activation.`}
+      description={`Signed in as ${session.fullName}. Staff complete enrollment steps and manage the weekly ledger after activation.`}
       nav={session.role === "admin" ? ADMIN_NAV : STAFF_NAV}
     >
       <div className="grid gap-4">
         {store.merchants.length === 0 ? (
-          <EmptyState title="No merchant files yet" body="Qualified files appear here after intake and enrollment begins." />
+          <EmptyState title="No merchant files yet" body="Qualified files appear here after intake." />
         ) : null}
         {store.merchants.map((merchant) => (
           <Link

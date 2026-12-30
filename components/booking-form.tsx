@@ -40,8 +40,8 @@ export function BookingForm({ defaultNotes = "" }: { defaultNotes?: string }) {
       <label className="block text-sm">Business name<input className="mt-1 w-full rounded-md border border-line px-3 py-2" name="businessName" /></label>
       <label className="block text-sm">Preferred times<textarea className="mt-1 w-full rounded-md border border-line px-3 py-2" name="preferredTimes" required /></label>
       <label className="block text-sm">Notes<textarea className="mt-1 w-full rounded-md border border-line px-3 py-2" name="notes" defaultValue={defaultNotes} /></label>
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="callConsent" /><span>I agree to a call about this request. Unchecked by default.</span></label>
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="textConsent" /><span>I agree to a text about this request. Unchecked by default.</span></label>
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="callConsent" /><span>I agree to a call about this request. This box starts unchecked.</span></label>
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="textConsent" /><span>I agree to a text about this request. This box starts unchecked.</span></label>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {message ? <p className="text-sm">{message}</p> : null}
       <button className="rounded-md bg-emerald px-4 py-2 text-sm font-semibold text-white" type="submit">Request the call</button>

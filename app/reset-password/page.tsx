@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/marketing/metadata";
 
 export const metadata = pageMetadata({
   title: "Reset password",
-  description: "Choose a new FinNova portal password.",
+  description: "Choose a new FinNova Relief portal password.",
   path: "/reset-password",
 });
 

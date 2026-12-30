@@ -29,7 +29,7 @@ export default async function IsoStatementPage() {
   });
 
   return (
-    <PortalShell eyebrow="December 2026" title="Monthly ISO commission statement" nav={ISO_NAV}>
+    <PortalShell eyebrow="ISO portal" title="Monthly ISO commission statement" nav={ISO_NAV}>
       <div className="overflow-x-auto">
       <table className="w-full min-w-[32rem] text-left text-sm">
         <thead>

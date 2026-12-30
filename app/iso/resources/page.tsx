@@ -20,7 +20,7 @@ export default async function IsoResourcesPage() {
     <PortalShell
       eyebrow="ISO portal"
       title="ISO resources"
-      description="Scripts, guides, and marketing materials. Admin uploads; ISOs download through signed URLs."
+      description="Scripts, guides, and marketing materials. Admin uploads them. ISOs download through signed links."
       nav={ISO_NAV}
     >
       <ul className="space-y-3">

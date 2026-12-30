@@ -291,7 +291,7 @@ export async function writeCancellation(options: {
 }) {
   const merchant = await getMerchantFile(options.merchantId);
   if (!merchant) {
-    return { ok: false, error: "Merchant not found" };
+    return { ok: false, error: "Merchant not found." };
   }
   const signedAt = merchant.signedAt ? new Date(merchant.signedAt) : null;
   const windowDays = (await loadProgramSettings()).cancellationWindowBusinessDays ?? 5;
@@ -358,7 +358,7 @@ export async function writeProgramPayment(options: {
 }) {
   const merchant = await getMerchantFile(options.merchantId);
   if (!merchant) {
-    return { ok: false, error: "Merchant not found" };
+    return { ok: false, error: "Merchant not found." };
   }
   const check = evaluateProgramPayment({
     enrolledDebt: merchant.enrolledDebt,

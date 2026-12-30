@@ -108,7 +108,7 @@ export function Disclaimer({
 }) {
   return (
     <p className={`${tone === "onDark" ? "text-white/70" : "text-muted"} ${compact ? "text-xs" : "text-sm"}`}>
-      Results vary. FinNova is not a loan, not a law firm, and not a government
+      Results vary. FinNova Relief is not a loan, not a law firm, and not a government
       program. Settlement outcomes depend on funder agreement and are not
       guaranteed. Not available in WA, NJ, or PA.
     </p>

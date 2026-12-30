@@ -6,6 +6,7 @@ import { DealCalculator } from "@/components/deal-calculator";
 import { loadDealCalculatorContext } from "@/lib/deal-calculator/load";
 import { getQualificationSession } from "@/lib/data/qualification";
 import { QUALIFICATION_COOKIE } from "@/lib/session-cookie";
+import { ComplianceNote } from "@/components/compliance-note";
 
 export const metadata = {
   title: "Plan and cost sheet",
@@ -41,9 +42,11 @@ export default async function PlanPage() {
         recorded verbal yes, signer verification, Zoom onboarding, e-sign,
         Reliant account setup, optional add-ons, outstanding documents, and the
         weekly draw. The first payment is the first scheduled Reliant deposit
-        after signing. This sheet shows only the program fee, the weekly split,
-        and the optional add-on price.
+        after signing. This sheet shows the 22% program fee, the weekly split,
+        and the optional add-on price. You may cancel within 5 business days of
+        signing for a full refund.
       </p>
+      <ComplianceNote className="mt-3" />
       {session.override ? (
         <p className="mt-4 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-navy">
           This file proceeded after an admin override recorded on{" "}

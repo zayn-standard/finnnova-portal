@@ -74,7 +74,7 @@ export function nextMilestoneTeasers(
         return {
           code: rule.code,
           name: rule.name,
-          remainingLabel: `${Math.max(0, threshold - stats.activeEnrollmentCount)} active to go`,
+          remainingLabel: `${Math.max(0, threshold - stats.activeEnrollmentCount)} active files remaining`,
         };
       }
       return { code: rule.code, name: rule.name, remainingLabel: rule.description };

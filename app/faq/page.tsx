@@ -6,7 +6,7 @@ import { pageMetadata } from "@/lib/marketing/metadata";
 
 export const metadata = pageMetadata({
   title: "FAQ",
-  description: "Plain answers about the FinNova Relief program, fees, eligibility, and what qualification does not decide.",
+  description: "Plain answers about the FinNova Relief program, the 22% fee, eligibility, cancellation, and what qualification does not decide.",
   path: "/faq",
 });
 
@@ -14,7 +14,7 @@ export default function FaqPage() {
   return (
     <MarketingPage
       eyebrow="FAQ"
-      title="Plain answers, without promised outcomes"
+      title="Program rules, fees, and what qualification does not decide"
       lede="These answers describe the program rules. They are not an offer to settle any debt."
       path="/faq"
     >

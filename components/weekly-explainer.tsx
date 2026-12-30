@@ -103,7 +103,7 @@ export function WeeklyExplainer({
         <div className="border-t border-line py-3 sm:col-span-2">
           <dt className="text-xs tracking-wide text-muted uppercase">Illustrative weeks to collect the program fee</dt>
           <dd className="mt-1 text-2xl font-semibold text-ink">
-            {sheet.weeks ?? "n/a"}
+            {sheet.weeks ?? "not available"}
             {sheet.belowMinimum ? (
               <span className="mt-2 block text-sm font-normal text-danger">
                 This weekly amount is below the configured minimum.

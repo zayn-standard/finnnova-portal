@@ -7,12 +7,28 @@ import { reevaluateIsoTier } from "@/lib/data/iso-progress";
 import type { EnrollmentCompleteInput } from "@/lib/enrollment/validate-step";
 import { collectFeeFromClearedPayment, reverseClearedPayment } from "@/lib/ledger/fees";
 import { accrueCommission, reverseCommission } from "@/lib/commissions/accrual";
-import { getEsignProvider } from "@/lib/esign/provider";
-import { getReliantClient } from "@/lib/reliant/client";
+import {
+  ACTIVE_DISCLOSURE_VERSION,
+  ACTIVE_VERBAL_SCRIPT_VERSION,
+  DISCLOSURE_ADDRESS_ERROR,
+  configuredMailingAddress,
+} from "@/lib/enrollment/disclosures";
 import { outreachUnlocked } from "@/lib/settlements/approval";
 import { canAcceptSettlement } from "@/lib/settlements/approval";
 import { withinRefundWindow } from "@/lib/compliance/clocks";
 import { loadProgramSettings } from "@/lib/data/config";
+
+async function storedObjectExists(bucket: string, path: string) {
+  if (!path.includes("/")) {
+    return false;
+  }
+  const admin = createAdminClient();
+  const slash = path.lastIndexOf("/");
+  const folder = path.slice(0, slash);
+  const name = path.slice(slash + 1);
+  const listed = await admin.storage.from(bucket).list(folder, { search: name });
+  return (listed.data ?? []).some((item) => item.name === name);
+}
 
 async function completedSteps(merchantId: string) {
   const supabase = await createClient();
@@ -54,14 +70,19 @@ export async function persistEnrollmentStep(
   const done = await completedSteps(input.merchantId);
   const wirePosition = await loadWireStepPosition();
   if (!canCompleteStep(input.step as EnrollmentStep, done, wirePosition)) {
-    return { ok: false, error: "Previous enrollment step is not complete" };
+    return { ok: false, error: "Previous enrollment step is not complete." };
   }
 
   if (input.step === "disclosures") {
+    if (!configuredMailingAddress()) {
+      return { ok: false, error: DISCLOSURE_ADDRESS_ERROR };
+    }
     const { data: version } = await supabase
       .from("disclosure_versions")
       .select("id")
-      .eq("version", input.disclosureVersionId || "draft-2026-12-29")
+      .eq("disclosure_key", "enrollment")
+      .eq("version", input.disclosureVersionId || ACTIVE_DISCLOSURE_VERSION)
+      .is("retired_at", null)
       .maybeSingle();
     if (!version) {
       return { ok: false, error: "Disclosure version is not on file." };
@@ -79,11 +100,20 @@ export async function persistEnrollmentStep(
   }
 
   if (input.step === "verbal_yes") {
+    if (!(await storedObjectExists("call-recordings", input.recordingStoragePath || ""))) {
+      return { ok: false, error: "The call recording upload was not found." };
+    }
+    const { data: script } = await supabase
+      .from("verbal_script_versions")
+      .select("id")
+      .eq("version", ACTIVE_VERBAL_SCRIPT_VERSION)
+      .is("retired_at", null)
+      .maybeSingle();
     const { error } = await supabase.from("verbal_yes_records").insert({
       merchant_id: input.merchantId,
       zoom_link: input.zoomLink ?? null,
-      recording_storage_path: input.recordingFileName ?? null,
-      provider_recording_id: input.providerRecordingId ?? null,
+      recording_storage_path: input.recordingStoragePath ?? null,
+      script_version_id: script?.id ?? null,
       attested_script_read: true,
       staff_profile_id: input.actorId,
     });
@@ -94,15 +124,21 @@ export async function persistEnrollmentStep(
   }
 
   if (input.step === "signer_verification") {
+    if (!(await storedObjectExists("id-documents", input.idDocumentStoragePath || ""))) {
+      return { ok: false, error: "The signer ID upload was not found." };
+    }
+    const attestedAt = new Date().toISOString();
     const { error } = await supabase.from("signer_verifications").insert({
       merchant_id: input.merchantId,
       signer_full_name: input.signerFullName,
       signer_title: input.signerTitle ?? null,
       ownership_percent: input.ownershipPercent ?? null,
-      id_document_storage_path: input.idFileName ?? null,
+      id_document_storage_path: input.idDocumentStoragePath ?? null,
       notes: input.signerNotes ?? null,
-      verified_at: new Date().toISOString(),
+      verified_at: attestedAt,
       verified_by: input.actorId,
+      attested_name: input.staffAttestName ?? null,
+      attested_at: attestedAt,
       status: "verified",
     });
     if (error) {
@@ -112,65 +148,55 @@ export async function persistEnrollmentStep(
   }
 
   if (input.step === "esign") {
-    const provider = getEsignProvider();
-    const packet = await provider.createPacket({
-      merchantId: input.merchantId,
-      includesCitadel: false,
-    });
-    const completed = await provider.markCompleted(packet.envelopeId);
-    const signed = completed.status === "completed";
+    if (!(await storedObjectExists("signed-packets", input.signedPacketPath || ""))) {
+      return { ok: false, error: "The signed packet upload was not found." };
+    }
+    const { data: sheet } = await supabase
+      .from("plan_cost_sheets")
+      .select("citadel_selected")
+      .eq("merchant_id", input.merchantId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const signedAt = new Date().toISOString();
     const { error } = await supabase.from("esign_packets").insert({
       merchant_id: input.merchantId,
-      provider: signed ? "mock" : "pending",
-      provider_envelope_id: completed.envelopeId,
-      status: signed ? "completed" : "pending",
-      completed_at: signed ? new Date().toISOString() : null,
-      includes_citadel: false,
+      provider: input.esignProvider,
+      provider_envelope_id: input.esignEnvelopeId,
+      status: "signed",
+      sent_at: signedAt,
+      completed_at: signedAt,
+      storage_path: input.signedPacketPath,
+      includes_citadel: Boolean(sheet?.citadel_selected),
     });
     if (error) {
       logError("esign_write_failed");
       return { ok: false, error: "E-sign packet could not be saved." };
     }
-    if (!signed) {
-      return {
-        ok: false,
-        error: "E-sign is pending. A signing provider is not configured for production.",
-      };
-    }
     const admin = createAdminClient();
     await admin
       .from("merchants")
-      .update({ enrolled_at: new Date().toISOString() })
+      .update({ enrolled_at: signedAt })
       .eq("id", input.merchantId);
   }
 
   if (input.step === "reliant_handoff") {
-    const client = getReliantClient();
-    const created = await client.createAccount({
-      merchantId: input.merchantId,
-      weeklyAmount: input.weeklyAmount ?? 0,
-      achDay: input.achDay ?? "Monday",
-    });
-    const confirmed = await client.confirmAccount(created.accountId);
-    const confirmedNow = confirmed.status === "confirmed";
+    const openedAt = new Date().toISOString();
     const { error } = await supabase.from("reliant_accounts").upsert({
       merchant_id: input.merchantId,
-      reliant_account_id: confirmed.accountId,
-      ach_authorized: confirmedNow,
-      status: confirmed.status,
-      confirmed_at: confirmedNow ? new Date().toISOString() : null,
-      last_handoff_at: new Date().toISOString(),
-      last_handoff_status: confirmed.status,
+      reliant_account_id: input.reliantAccountId,
+      reliant_client_id: input.reliantClientId ?? input.reliantAccountId,
+      first_ach_date: input.firstAchDate,
+      weekly_debit_amount: input.weeklyAmount ?? null,
+      ach_authorized: true,
+      status: "opened",
+      confirmed_at: openedAt,
+      last_handoff_at: openedAt,
+      last_handoff_status: "opened",
     });
     if (error) {
       logError("reliant_write_failed");
       return { ok: false, error: "Reliant handoff could not be saved." };
-    }
-    if (!confirmedNow) {
-      return {
-        ok: false,
-        error: "Reliant handoff is pending. Reliant credentials are not configured for production.",
-      };
     }
   }
 
@@ -274,7 +300,7 @@ export async function persistEnrollmentStep(
   if (
     enrollmentIsActive({
       completed: nextDone,
-      reliantConfirmed: reliant?.status === "confirmed",
+      reliantConfirmed: reliant?.status === "confirmed" || reliant?.status === "opened",
       wirePosition,
     })
   ) {
@@ -408,7 +434,7 @@ export async function persistClearPayment(paymentId: string) {
     .eq("id", paymentId)
     .maybeSingle();
   if (!payment || payment.status !== "scheduled") {
-    return { ok: false, error: "Payment cannot be cleared" };
+    return { ok: false, error: "Payment cannot be cleared." };
   }
   const ledger = await merchantLedger(payment.merchant_id);
   const admin = createAdminClient();
@@ -460,7 +486,7 @@ export async function persistClearPayment(paymentId: string) {
     })
     .eq("id", paymentId);
   if (error) {
-    return { ok: false, error: "Payment could not be cleared" };
+    return { ok: false, error: "Payment could not be cleared." };
   }
   if (ledger.merchant?.iso_id) {
     const { data: iso } = await supabase
@@ -492,7 +518,7 @@ export async function persistReturnPayment(paymentId: string) {
     .eq("id", paymentId)
     .maybeSingle();
   if (!payment || payment.status !== "cleared") {
-    return { ok: false, error: "Only a cleared payment can be returned" };
+    return { ok: false, error: "Only a cleared payment can be returned." };
   }
   const ledger = await merchantLedger(payment.merchant_id);
   reverseClearedPayment({
@@ -510,7 +536,7 @@ export async function persistReturnPayment(paymentId: string) {
     })
     .eq("id", paymentId);
   if (error) {
-    return { ok: false, error: "Payment could not be returned" };
+    return { ok: false, error: "Payment could not be returned." };
   }
   const { data: original } = await supabase
     .from("commission_ledger")
@@ -583,7 +609,7 @@ export async function persistMerchantStatus(options: {
     .eq("id", options.merchantId)
     .maybeSingle();
   if (!merchant) {
-    return { ok: false, error: "Merchant not found" };
+    return { ok: false, error: "Merchant not found." };
   }
   let next =
     options.action === "hold"
@@ -813,7 +839,7 @@ export async function persistPresentOffer(offerId: string) {
     .select("id")
     .maybeSingle();
   if (error || !data) {
-    return { ok: false, error: "Only a draft offer can be presented." };
+    return { ok: false, error: "Only an unpresented offer can be presented." };
   }
   return { ok: true };
 }

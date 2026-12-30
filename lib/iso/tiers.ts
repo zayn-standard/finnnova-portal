@@ -98,7 +98,7 @@ export function evaluateIsoLevelUp(options: {
   );
   const progressLabel = nextRule
     ? `${options.activeEnrollmentCount} of ${nextRule.activeEnrollmentThreshold} active to ${nextRule.displayName ?? isoLevelName(nextRule.code)}`
-    : `${options.activeEnrollmentCount} active · current maximum tier`;
+    : `${options.activeEnrollmentCount} active. This is the current maximum tier.`;
 
   const now = options.now ?? new Date();
   const droppedBelowCurrentTier = options.currentRate > targetRate;

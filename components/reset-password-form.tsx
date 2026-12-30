@@ -79,7 +79,7 @@ export function ResetPasswordForm() {
   }
 
   if (!ready) {
-    return <p className="text-sm text-muted">Checking your reset link…</p>;
+    return <p className="text-sm text-muted">Checking your reset link.</p>;
   }
   if (!hasSession) {
     return (
@@ -120,7 +120,7 @@ export function ResetPasswordForm() {
         type="submit"
         disabled={pending}
       >
-        {pending ? "Saving…" : "Save password"}
+        {pending ? "Saving" : "Save password"}
       </button>
     </form>
   );

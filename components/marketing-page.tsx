@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { DraftBanner } from "@/components/draft-banner";
 import { JsonLd } from "@/components/json-ld";
 import { absoluteUrl } from "@/lib/marketing/site";
 
@@ -30,8 +29,7 @@ export function MarketingPage({
       />
       <section className="border-b border-line bg-white">
         <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
-          <DraftBanner />
-          <p className="mt-8 text-sm font-medium text-emerald">{eyebrow}</p>
+          <p className="text-sm font-medium text-emerald">{eyebrow}</p>
           <h1 className="mt-3 max-w-3xl text-4xl leading-[1.05] font-semibold tracking-[-0.04em] text-ink md:text-5xl">
             {title}
           </h1>
