@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { submitQualification } from "@/lib/data/qualification";
 import { logError } from "@/lib/logging";
 import { getRequestAuditMeta } from "@/lib/request-meta";
+import { merchantIsoEmail } from "@/lib/email/contacts";
+import { emitEmailEvent } from "@/lib/email/dispatch";
 import {
   QUALIFICATION_COOKIE,
   REFERRAL_COOKIE,
@@ -44,6 +46,22 @@ export async function POST(request: Request) {
         ...cookieBase,
         maxAge: 60 * 60 * 24 * 7,
       });
+    }
+
+    if (!session.reusedExisting) {
+      await emitEmailEvent({
+        event: "merchant.qualification_received",
+        recipient: session.form.businessEmail || session.form.ownerEmail,
+        relatedId: session.merchantId,
+      });
+      const isoEmail = await merchantIsoEmail(session.merchantId);
+      if (isoEmail) {
+        await emitEmailEvent({
+          event: "iso.merchant_stage",
+          recipient: isoEmail,
+          relatedId: session.merchantId,
+        });
+      }
     }
 
     return NextResponse.json({
