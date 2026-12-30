@@ -80,19 +80,19 @@ test.describe("ISO self-serve signup", () => {
     await expect(page.getByText("Founding $171.60 per week")).toBeVisible();
     await page.getByRole("button", { name: "Got it" }).click();
     await page.waitForURL("**/iso/onboarding/done");
-    await expect(page.getByText("Your referral link is ready.")).toBeVisible();
+    await expect(page.getByText("Your referral link is live")).toBeVisible();
 
-    await page.getByRole("link", { name: "Submit your first deal" }).click();
+    await page.getByRole("link", { name: "Structure your first deal" }).click();
     await page.waitForURL("**/iso/deals/new");
-    await page.getByPlaceholder("Business name").fill(`Deal Co ${stamp}`);
-    await page.getByPlaceholder("Owner").fill("Morgan Owner");
-    await page.getByPlaceholder("Phone").fill("3055550188");
-    await page.getByPlaceholder("Email").fill(`deal-${stamp}@e2e.finnova.test`);
+    await page.locator("input[name=businessName]").fill(`Deal Co ${stamp}`);
+    await page.locator("input[name=ownerName]").fill("Morgan Owner");
+    await page.locator("input[name=phone]").fill("3055550188");
+    await page.locator("input[name=email]").fill(`deal-${stamp}@e2e.finnova.test`);
     await page.locator("select[name=state]").selectOption("FL");
-    await page.getByPlaceholder("Estimated unsecured business debt").fill("80000");
+    await page.locator("input[name=estimatedDebt]").fill("80000");
     await page.waitForTimeout(900);
-    await page.getByRole("button", { name: "Submit a deal" }).click();
-    await expect(page.getByText("Deal submitted. The merchant will get a link to start.")).toBeVisible();
+    await page.getByRole("button", { name: "Submit the deal" }).click();
+    await expect(page.getByText("Deal submitted. The merchant gets a link to start")).toBeVisible();
 
     const admin = adminClient();
     const { data: iso } = await admin
@@ -109,7 +109,7 @@ test.describe("ISO self-serve signup", () => {
     expect(await referral.json()).toMatchObject({ ok: true, status: "active" });
 
     await page.goto("/iso/dashboard");
-    await expect(page.getByRole("heading", { name: "Partner dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Welcome back/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Submit a deal" }).first()).toBeVisible();
   });
 });

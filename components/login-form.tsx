@@ -131,9 +131,9 @@ export function LoginForm({
         <>
           <form onSubmit={(event) => void signInWithPassword(event)} className="space-y-3">
             <label className="block text-sm">
-              <span className="mb-1 block text-muted">Email</span>
+              <span className="mb-1 block font-medium text-ink">Email</span>
               <input
-                className="w-full rounded-md border border-line px-3 py-2"
+                className="w-full rounded-xl border border-line px-3 py-2.5"
                 type="email"
                 autoComplete="username"
                 value={email}
@@ -142,9 +142,9 @@ export function LoginForm({
               />
             </label>
             <label className="block text-sm">
-              <span className="mb-1 block text-muted">Password</span>
+              <span className="mb-1 block font-medium text-ink">Password</span>
               <input
-                className="w-full rounded-md border border-line px-3 py-2"
+                className="w-full rounded-xl border border-line px-3 py-2.5"
                 type="password"
                 autoComplete="current-password"
                 value={password}
@@ -153,7 +153,7 @@ export function LoginForm({
               />
             </label>
             <button
-              className="rounded-md bg-emerald px-4 py-2 text-sm text-white disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center rounded-full bg-emerald px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-bright disabled:opacity-60"
               type="submit"
               disabled={pending !== null}
             >
@@ -162,7 +162,7 @@ export function LoginForm({
           </form>
           <div className="flex flex-wrap gap-3">
             <button
-              className="rounded-md border border-line px-4 py-2 text-sm disabled:opacity-60"
+              className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition hover:bg-cream disabled:opacity-60"
               type="button"
               disabled={pending !== null || !email}
               onClick={() => void sendLink()}
@@ -188,7 +188,7 @@ export function LoginForm({
               <button
                 key={role}
                 type="button"
-                className="rounded-md border border-line px-3 py-2 text-sm capitalize"
+                className="rounded-full border border-line px-3 py-2 text-sm font-semibold capitalize transition hover:bg-cream"
                 onClick={() => void demoLogin(role)}
               >
                 {role === "staff" ? "staff (Kiana)" : role}

@@ -310,23 +310,47 @@ export function IsoDealForm() {
     router.refresh();
   }
   return (
-    <form onSubmit={(event) => void submit(event)} className="space-y-3">
-      <input className="w-full rounded-md border border-line px-3 py-2" name="businessName" placeholder="Business name" required />
-      <input className="w-full rounded-md border border-line px-3 py-2" name="ownerName" placeholder="Owner" required />
-      <input className="w-full rounded-md border border-line px-3 py-2" name="phone" placeholder="Phone" required />
-      <input className="w-full rounded-md border border-line px-3 py-2" name="email" type="email" placeholder="Email" required />
-      <select className="w-full rounded-md border border-line px-3 py-2" name="state" required defaultValue="">
-        <option value="" disabled>State</option>
-        {US_STATES.map((state) => (
-          <option key={state.code} value={state.code}>{state.name}</option>
-        ))}
-      </select>
-      <input className="w-full rounded-md border border-line px-3 py-2" name="estimatedDebt" type="number" placeholder="Estimated unsecured business debt" required />
-      <textarea className="w-full rounded-md border border-line px-3 py-2" name="notes" placeholder="Notes" />
+    <form onSubmit={(event) => void submit(event)} className="grid gap-4 sm:grid-cols-2">
+      <label className="text-sm sm:col-span-2">
+        <span className="mb-1 block font-medium text-ink">Business name</span>
+        <input className="w-full rounded-xl border border-line px-3 py-2.5" name="businessName" required />
+      </label>
+      <label className="text-sm">
+        <span className="mb-1 block font-medium text-ink">Owner</span>
+        <input className="w-full rounded-xl border border-line px-3 py-2.5" name="ownerName" required />
+      </label>
+      <label className="text-sm">
+        <span className="mb-1 block font-medium text-ink">Phone</span>
+        <input className="w-full rounded-xl border border-line px-3 py-2.5" name="phone" type="tel" required />
+      </label>
+      <label className="text-sm">
+        <span className="mb-1 block font-medium text-ink">Email</span>
+        <input className="w-full rounded-xl border border-line px-3 py-2.5" name="email" type="email" required />
+      </label>
+      <label className="text-sm">
+        <span className="mb-1 block font-medium text-ink">State</span>
+        <select className="w-full rounded-xl border border-line px-3 py-2.5" name="state" required defaultValue="">
+          <option value="" disabled>Choose a state</option>
+          {US_STATES.map((state) => (
+            <option key={state.code} value={state.code}>{state.name}</option>
+          ))}
+        </select>
+      </label>
+      <label className="text-sm sm:col-span-2">
+        <span className="mb-1 block font-medium text-ink">Estimated unsecured business debt</span>
+        <input className="w-full rounded-xl border border-line px-3 py-2.5" name="estimatedDebt" type="number" min={50000} step={1000} placeholder="50000" required />
+        <span className="mt-1 block text-xs text-muted">Minimum $50,000. Round numbers are fine; the merchant confirms the exact balances.</span>
+      </label>
+      <label className="text-sm sm:col-span-2">
+        <span className="mb-1 block font-medium text-ink">Notes for the review team</span>
+        <textarea className="w-full rounded-xl border border-line px-3 py-2.5" name="notes" rows={3} />
+      </label>
       <input className="hidden" name="company_website" tabIndex={-1} autoComplete="off" />
-      <button className="rounded-md bg-emerald px-4 py-2 text-sm text-white" type="submit">Submit a deal</button>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-      {ok ? <p className="text-sm text-emerald">Deal submitted. The merchant will get a link to start.</p> : null}
+      <div className="sm:col-span-2">
+        <button className="inline-flex items-center justify-center rounded-full bg-emerald px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-bright" type="submit">Submit the deal</button>
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+        {ok ? <p className="mt-3 text-sm font-semibold text-emerald">Deal submitted. The merchant gets a link to start, and the file shows under Files.</p> : null}
+      </div>
     </form>
   );
 }

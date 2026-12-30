@@ -76,12 +76,27 @@ export default async function IsoOnboardingStepPage({
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10 md:px-6">
-      <p className="text-sm text-emerald">Step {index + 1} of {ISO_ONBOARDING_STEPS.length}</p>
-      <div className="mt-2 h-2 rounded-full bg-line">
-        <div className="h-2 rounded-full bg-emerald" style={{ width: `${((index + 1) / ISO_ONBOARDING_STEPS.length) * 100}%` }} />
-      </div>
-      <h1 className="mt-6 text-3xl font-semibold">{ISO_ONBOARDING_LABELS[step as IsoOnboardingStep]}</h1>
+    <main className="mx-auto max-w-5xl px-4 py-8 md:px-6 md:py-10">
+      <section className="felt overflow-hidden rounded-3xl p-6 text-white md:p-8">
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-coin uppercase">Partner onboarding</p>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{ISO_ONBOARDING_LABELS[step as IsoOnboardingStep]}</h1>
+          <p className="text-sm text-white/70">
+            Step {index + 1} of {ISO_ONBOARDING_STEPS.length}
+          </p>
+        </div>
+        <ol className="mt-5 grid grid-cols-7 gap-1.5">
+          {ISO_ONBOARDING_STEPS.map((item, itemIndex) => (
+            <li key={item} className="min-w-0">
+              <div className={`h-1.5 rounded-full ${itemIndex < index ? "bg-emerald-bright" : itemIndex === index ? "bg-coin" : "bg-white/15"}`} />
+              <p className={`mt-1.5 hidden truncate text-[11px] sm:block ${itemIndex === index ? "font-semibold text-white" : "text-white/50"}`}>
+                {ISO_ONBOARDING_LABELS[item]}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <div className="stage mt-6 rounded-3xl border border-line bg-card p-6 md:p-8">
       {step === "company" ? (
         <>
           <VideoEmbed url={welcome} title="ISO welcome" />
@@ -100,19 +115,23 @@ export default async function IsoOnboardingStepPage({
       ) : null}
       {step === "done" ? (
         <div className="mt-6 space-y-4">
-          <p>Your referral link is ready.</p>
-          <p className="font-medium">/r/{iso.referralCode}</p>
-          <Link className="inline-flex rounded-md bg-emerald px-5 py-3 text-sm font-semibold text-white" href="/iso/deals/new">
-            Submit your first deal
+          <div className="felt rounded-2xl p-6 text-white">
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-coin uppercase">You are on the floor</p>
+            <p className="coin-shimmer mt-2 text-3xl font-semibold tracking-tight">Your referral link is live</p>
+            <p className="mt-2 text-sm text-white/80">/r/{iso.referralCode}</p>
+          </div>
+          <Link className="inline-flex rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-bright" href="/iso/deals/new">
+            Structure your first deal
           </Link>
           <section className="rounded-2xl border border-line bg-card p-5 text-sm leading-6">
             <h2 className="text-lg font-semibold">Quick start</h2>
             <p className="mt-2">What qualifies: unsecured business debt, $50,000 minimum, no Washington, New Jersey, or Pennsylvania.</p>
             <p className="mt-2">What not to say: no promised savings or results, never tell merchants to stop paying creditors, say short-term working capital, never mention Citadel.</p>
           </section>
-          <Link className="text-emerald underline" href="/iso/dashboard">Open the ISO dashboard</Link>
+          <Link className="font-semibold text-emerald hover:underline" href="/iso/dashboard">Open the partner floor</Link>
         </div>
       ) : null}
+      </div>
     </main>
   );
 }

@@ -1,28 +1,78 @@
 import { redirect } from "next/navigation";
 import { IsoDealForm } from "@/components/iso-onboarding-forms";
+import { IsoEarningsCalculator } from "@/components/iso-earnings-calculator";
 import { VideoEmbed } from "@/components/video-embed";
+import { IsoShell } from "@/components/iso-shell";
 import { getPortalSession } from "@/lib/auth/session";
 import { loadIsoOnboarding } from "@/lib/data/iso-onboarding";
+import { loadIsoGame } from "@/lib/data/iso-game";
 import { loadSiteVideo } from "@/lib/data/site-videos";
+import { PROGRAM_FEE_RATE } from "@/lib/iso/earnings";
 
-export const metadata = { title: "Submit a deal" };
+export const metadata = { title: "Structure a deal" };
+
+const STEPS = [
+  ["Submit", "You enter the business, the owner, and the unsecured debt total. The merchant gets a link to start."],
+  ["Qualify", "The merchant answers the qualifier. FinNova reviews the file and the state rules."],
+  ["Enroll", "Agreement, cost sheet, and the weekly draw are set with the merchant. The file goes active."],
+  ["Collect", "Each cleared weekly payment collects part of the program fee. Your commission posts on that fee."],
+] as const;
 
 export default async function IsoDealPage() {
   const session = await getPortalSession();
   if (!session || session.role !== "iso" || !session.isoId) redirect("/login?as=iso");
-  const iso = await loadIsoOnboarding(session.isoId);
+  const [iso, game, submitVideo] = await Promise.all([
+    loadIsoOnboarding(session.isoId),
+    loadIsoGame(session.isoId),
+    loadSiteVideo("iso_submit_deal"),
+  ]);
   if (!iso?.agreementOnFile) redirect("/iso/onboarding/agreement");
-  const submitVideo = await loadSiteVideo("iso_submit_deal");
+  const rate = game?.commissionRate ?? iso.commissionRate;
   return (
-    <main className="mx-auto max-w-xl px-4 py-12 md:px-6">
-      <h1 className="text-3xl font-semibold">Submit a deal</h1>
-      <p className="mt-3 text-sm text-muted">
-        FinNova takes one product: business debt settlement for unsecured business debt. Minimum $50,000. Not available in WA, NJ, or PA.
-      </p>
-      <VideoEmbed url={submitVideo} title="How to submit a deal" />
-      <div className="mt-6">
-        <IsoDealForm />
+    <IsoShell
+      eyebrow="Structure a deal"
+      title="Structure a deal"
+      description={`One product: business debt settlement for unsecured business debt. Minimum $50,000. Not available in WA, NJ, or PA. The program fee is ${Math.round(PROGRAM_FEE_RATE * 100)}% of enrolled debt and your commission is ${Math.round(rate * 100)}% of the fee as it is collected.`}
+      level={game ? { name: game.levelName, rate } : { name: "Partner", rate }}
+      action={null}
+    >
+      <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+        <section className="rounded-3xl border border-line bg-card p-6">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">Submit the file</h2>
+          <p className="mt-1 text-sm text-muted">Fill in what you know. The merchant finishes the rest from their link.</p>
+          <div className="mt-5">
+            <IsoDealForm />
+          </div>
+        </section>
+        <div className="space-y-5">
+          <section className="felt rounded-3xl p-6 text-white">
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-coin uppercase">Run the numbers</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight">What this file pays you</h2>
+            <p className="mt-1 text-sm text-white/70">Move the sliders. Illustration only, on your current rate. Commission posts only on fees that actually clear.</p>
+            <IsoEarningsCalculator isoRate={rate} tone="dark" />
+          </section>
+          <section className="rounded-3xl border border-line bg-card p-6">
+            <h2 className="text-xl font-semibold tracking-tight text-ink">How a file moves</h2>
+            <ol className="mt-4 space-y-3">
+              {STEPS.map(([title, body], index) => (
+                <li key={title} className="flex gap-3">
+                  <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-felt text-xs font-bold text-coin">{index + 1}</span>
+                  <div>
+                    <p className="font-semibold text-ink">{title}</p>
+                    <p className="text-sm text-muted">{body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+          {submitVideo ? (
+            <section className="rounded-3xl border border-line bg-card p-6">
+              <h2 className="text-xl font-semibold tracking-tight text-ink">Watch it done</h2>
+              <VideoEmbed url={submitVideo} title="How to submit a deal" />
+            </section>
+          ) : null}
+        </div>
       </div>
-    </main>
+    </IsoShell>
   );
 }

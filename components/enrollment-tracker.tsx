@@ -58,7 +58,7 @@ export function EnrollmentTracker({
 
   return (
     <ol className="space-y-3">
-      <li className="border border-line bg-white px-4 py-3 text-sm text-muted">
+      <li className="rounded-xl bg-cream px-4 py-3 text-sm text-muted">
         The first payment is the first scheduled deposit into the Reliant account after signing.
       </li>
       {order.map((step, index) => {
@@ -72,10 +72,24 @@ export function EnrollmentTracker({
           !done &&
           (!staffOnly || staff) &&
           (!merchantOnly || role === "merchant");
+        const current = !done && unlocked;
         return (
-          <li key={step} className="border border-line bg-card p-4">
-            <p className="text-xs font-semibold tracking-wide text-emerald uppercase">Step {index + 1}</p>
-            <p className="font-medium text-ink">{ENROLLMENT_STEP_LABELS[step]}</p>
+          <li
+            key={step}
+            className={`flex gap-4 rounded-2xl border p-4 transition ${
+              done ? "border-emerald/30 bg-emerald-50/60" : current ? "border-coin bg-white shadow-[0_18px_40px_-30px_rgba(10,26,43,0.5)]" : "border-line bg-card opacity-70"
+            }`}
+          >
+            <span
+              className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                done ? "bg-emerald text-white" : current ? "bg-felt text-coin" : "bg-cream text-muted"
+              }`}
+              aria-hidden="true"
+            >
+              {done ? "✓" : index + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+            <p className="font-semibold text-ink">{ENROLLMENT_STEP_LABELS[step]}</p>
             <p className="text-sm text-muted">
               {done
                 ? "Completed"
@@ -91,7 +105,7 @@ export function EnrollmentTracker({
               <div className="mt-3 space-y-3">
                 <p className="font-medium text-navy">{ACTIVE_DISCLOSURE_TITLE}</p>
                 {disclosureBody ? (
-                  <pre className="whitespace-pre-wrap border border-line bg-cream p-3 text-xs">{disclosureBody}</pre>
+                  <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-cream p-3 text-xs">{disclosureBody}</pre>
                 ) : (
                   <p className="text-sm text-danger">{DISCLOSURE_ADDRESS_ERROR}</p>
                 )}
@@ -106,6 +120,7 @@ export function EnrollmentTracker({
                 onError={setError}
               />
             ) : null}
+            </div>
           </li>
         );
       })}
