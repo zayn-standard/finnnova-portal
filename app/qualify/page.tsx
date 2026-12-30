@@ -25,7 +25,7 @@ export default async function QualifyPage() {
         information. A declined file cannot proceed and cannot be resubmitted
         to get around the decision. This review is not an offer to settle any debt.
       </p>
-      <div className="mt-6 border border-line bg-card p-5 md:p-7">
+      <div className="mt-6 rounded-3xl border border-line bg-card p-5 md:p-7">
         <QualificationForm
           referralCode={referralCode}
           referralActive={referralActive}

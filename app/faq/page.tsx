@@ -1,6 +1,7 @@
-import { Disclaimer } from "@/components/ui";
+import { ButtonLink, Disclaimer } from "@/components/ui";
 import { JsonLd } from "@/components/json-ld";
 import { MarketingPage } from "@/components/marketing-page";
+import { Reveal } from "@/components/reveal";
 import { FAQS } from "@/lib/marketing/copy";
 import { pageMetadata } from "@/lib/marketing/metadata";
 
@@ -29,13 +30,19 @@ export default function FaqPage() {
           })),
         }}
       />
-      <div className="max-w-3xl space-y-6">
-        {FAQS.map((item) => (
-          <article key={item.q}>
-            <h2 className="font-semibold">{item.q}</h2>
-            <p className="mt-2 text-muted">{item.a}</p>
-          </article>
-        ))}
+      <Reveal>
+        <div className="grid gap-4 md:grid-cols-2">
+          {FAQS.map((item) => (
+            <article key={item.q} className="card-soft p-6">
+              <h2 className="font-semibold text-ink">{item.q}</h2>
+              <p className="mt-2 text-sm leading-6 text-muted">{item.a}</p>
+            </article>
+          ))}
+        </div>
+      </Reveal>
+      <div className="mt-10 flex flex-wrap items-center gap-4">
+        <ButtonLink href="/book">Book a 15-minute review call</ButtonLink>
+        <ButtonLink href="/fees-and-risks" variant="light">Fees and risks</ButtonLink>
       </div>
       <div className="mt-8">
         <Disclaimer />

@@ -36,15 +36,15 @@ export default function CareersPage() {
       path="/careers"
     >
       <div className="grid gap-12 lg:grid-cols-[1fr_24rem] lg:items-start">
-        <ol className="divide-y divide-line border-y border-line">
+        <ol className="grid gap-4 sm:grid-cols-2">
           {ROLES.map((role) => (
-            <li key={role.title} className="py-5">
+            <li key={role.title} className="card-soft p-6">
               <h2 className="text-lg font-semibold">{role.title}</h2>
               <p className="mt-1 text-sm leading-6 text-muted">{role.body}</p>
             </li>
           ))}
         </ol>
-        <div className="border border-line bg-white p-6">
+        <div className="rounded-3xl border border-line bg-white p-6 md:p-8">
           <h2 className="text-xl font-semibold">Apply</h2>
           <p className="mt-2 text-sm leading-6 text-muted">
             Salary and benefits are not listed here. If the form cannot store the application, email zayn@finnnovarelief.com.

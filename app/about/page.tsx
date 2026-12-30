@@ -15,11 +15,20 @@ export default function AboutPage() {
       lede="FinNova Relief reviews unsecured business debt files. When a file fits the program rules, the company administers the settlement process."
       path="/about"
     >
-      <p className="max-w-3xl text-muted">
-        FinNova Relief is not a law firm, not a lender, and not a government program. This page does not list staff names.
-      </p>
-      <p className="mt-4 max-w-3xl text-sm text-muted">
-        FinNova LLC d/b/a Finnova Relief · finnnovarelief.com
+      <div className="grid gap-4 md:grid-cols-3">
+        {[
+          { title: "Not a law firm", body: "FinNova Relief explains the operating picture. Lawsuits, liens, and confessions of judgment are legal matters for licensed counsel." },
+          { title: "Not a lender", body: "The program is not a loan. One weekly payment goes into a Reliant account the merchant owns." },
+          { title: "Not a government program", body: "FinNova Relief is a private Florida company. The 22% program fee is written on the cost sheet before anything is signed." },
+        ].map((item) => (
+          <article key={item.title} className="card-soft p-6">
+            <h2 className="font-semibold text-ink">{item.title}</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">{item.body}</p>
+          </article>
+        ))}
+      </div>
+      <p className="mt-8 max-w-3xl text-sm text-muted">
+        FinNova LLC d/b/a Finnova Relief · finnnovarelief.com. This page does not list staff names.
       </p>
     </MarketingPage>
   );
