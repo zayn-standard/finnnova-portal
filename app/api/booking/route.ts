@@ -4,6 +4,10 @@ import { isDemoMode } from "@/lib/supabase/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRequestAuditMeta } from "@/lib/request-meta";
 import { emitEmailEvent } from "@/lib/email/dispatch";
+import { sendPortalEmail } from "@/lib/email/send";
+import { formatLeadNotification, leadNotifyRecipients, normalizeLeadSource } from "@/lib/leads/notify";
+import { SITE_URL } from "@/lib/marketing/site";
+import { logError } from "@/lib/logging";
 
 const schema = z.object({
   fullName: z.string().trim().min(1).max(200),
@@ -14,14 +18,38 @@ const schema = z.object({
   notes: z.string().trim().max(2000).optional().or(z.literal("")),
   callConsent: z.boolean().optional(),
   textConsent: z.boolean().optional(),
+  source: z.string().trim().max(40).optional().or(z.literal("")),
 });
+
+async function notifyTeam(lead: Parameters<typeof formatLeadNotification>[0]) {
+  const body = formatLeadNotification(lead, SITE_URL);
+  const results = await Promise.allSettled(
+    leadNotifyRecipients().map((to) => sendPortalEmail({ to, template: "lead_booking_received", body })),
+  );
+  for (const result of results) {
+    if (result.status === "rejected") logError("lead_notify_failed", {});
+  }
+}
 
 export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Please review the booking request." }, { status: 400 });
   }
+  const source = normalizeLeadSource(parsed.data.source);
+  const lead = {
+    fullName: parsed.data.fullName,
+    email: parsed.data.email,
+    phone: parsed.data.phone || null,
+    businessName: parsed.data.businessName || null,
+    preferredTimes: parsed.data.preferredTimes,
+    notes: parsed.data.notes || null,
+    callConsent: Boolean(parsed.data.callConsent),
+    textConsent: Boolean(parsed.data.textConsent),
+    source,
+  };
   if (isDemoMode()) {
+    await notifyTeam(lead);
     return NextResponse.json({ ok: true, demo: true });
   }
   const meta = await getRequestAuditMeta();
@@ -45,7 +73,7 @@ export async function POST(request: Request) {
     phone: parsed.data.phone || null,
     business_name: parsed.data.businessName || null,
     preferred_times: parsed.data.preferredTimes,
-    notes: parsed.data.notes || null,
+    notes: [parsed.data.notes || null, source ? `[source: ${source}]` : null].filter(Boolean).join("\n") || null,
     call_consent: Boolean(parsed.data.callConsent),
     text_consent: Boolean(parsed.data.textConsent),
     consent_version: consentVersion,
@@ -68,5 +96,6 @@ export async function POST(request: Request) {
     event: partnerInquiry ? "iso.application_received" : "merchant.review_call_booked",
     recipient: parsed.data.email,
   });
+  await notifyTeam(lead);
   return NextResponse.json({ ok: true });
 }

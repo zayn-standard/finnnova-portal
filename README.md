@@ -57,6 +57,7 @@ Demo referral codes:
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only | Server writes, audit inserts, and admin lookups |
 | `RESEND_API_KEY` | Server only | Resend API key. Leave empty to log emails instead of sending |
 | `RESEND_FROM_EMAIL` | Server only | From address on `finnnovarelief.com` |
+| `LEAD_NOTIFY_EMAILS` | Server only | Comma-separated team addresses that get every `/book` request. Defaults to zayn@ and jana@finnnovarelief.com |
 | `FINNOVA_DEMO_MODE` | Server | Optional. `true` forces local demo mode |
 
 Never commit real values. `.env.example` is the only env file in git.
