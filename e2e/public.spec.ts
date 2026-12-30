@@ -70,7 +70,7 @@ test.describe("public pages", () => {
     await debt.fill("50000");
     await expect(page.getByText("22% of enrolled debt")).toBeVisible();
     await expect(page.locator("dd").filter({ hasText: "$11,000.00" })).toBeVisible();
-    await expect(page.locator("dd").filter({ hasText: "$1,282.00" })).toBeVisible();
+    await expect(page.locator("dd").filter({ hasText: "$1,282.06" })).toBeVisible();
 
     await debt.fill("49999");
     await expect(page.locator("dd").filter({ hasText: "$10,999.78" })).toBeVisible();
@@ -80,7 +80,7 @@ test.describe("public pages", () => {
 
     await debt.fill("1000000");
     await expect(page.locator("dd").filter({ hasText: "$220,000.00" })).toBeVisible();
-    await expect(page.locator("dd").filter({ hasText: "$25,640.00" })).toBeVisible();
+    await expect(page.locator("dd").filter({ hasText: "$25,641.03" })).toBeVisible();
 
     await weekly.fill("1000");
     await expect(page.getByText("33% of the weekly payment")).toBeVisible();

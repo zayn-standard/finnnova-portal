@@ -10,9 +10,11 @@ import { enrollmentStepOrder } from "@/lib/enrollment/steps";
 import { resolveProgramFeeRate, DEFAULT_STATE_PROGRAM_RULES } from "@/lib/data/config";
 
 describe("program payment minimum", () => {
-  it("defaults the floor to 2564 per 100k and requires an exception below it", () => {
-    expect(minimumWeeklyPayment(100000)).toBe(2564);
-    expect(minimumWeeklyPayment(50000)).toBe(1282);
+  it("rounds the weekly floor up so the fee clears in 26 weeks", () => {
+    expect(minimumWeeklyPayment(100000)).toBe(2564.11);
+    expect(minimumWeeklyPayment(50000)).toBe(1282.06);
+    expect(weeksToCollectFee(100000, 2564.11)).toBe(26);
+    expect(weeksToCollectFee(100000, 2564)).toBe(27);
     const blocked = evaluateProgramPayment({
       enrolledDebt: 100000,
       programWeeklyPayment: 2200,

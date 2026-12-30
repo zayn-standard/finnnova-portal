@@ -66,7 +66,7 @@ Never commit real values. `.env.example` is the only env file in git.
 - Phase 2 reads and writes go to Supabase when env is configured; demo mode stays the fallback
 - Negotiator and compliance roles, assigned-file desk, creditor contacts, CSV import, outreach, offers, settlement gate, legal events
 - Intake flags for secured/consumer debt, lawsuits, other programs, and affordability
-- Program weekly payment with a configurable per-$100K minimum (default 2564) and admin exception
+- Program weekly payment with a minimum rounded up to the cent so the 22% fee clears in 26 weeks ($2,564.11 per $100,000) and an admin exception below that floor
 - Complaint clocks, cancellation/refund/clawback requests, retention and legal hold
 - ISO tiers from admin-editable database settings: public 15%, negotiated starting offer default 20%, level-ups at 10 active / 25% and 20 active / 30%, training gate, 90-day grace hold
 - Per-state program rules; WA/NJ/PA remain hard-blocked until compliance confirms state rules
