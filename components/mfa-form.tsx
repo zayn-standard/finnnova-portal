@@ -3,6 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import {
+  MFA_CODE_ERROR,
+  createMfaSubmitGate,
+  mfaPortalPath,
+  roleFromProfile,
+  verifyStaffMfaCode,
+} from "@/lib/auth/mfa-submit";
 
 export function MfaForm() {
   const router = useRouter();
@@ -12,61 +19,103 @@ export function MfaForm() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"enroll" | "challenge">("challenge");
+  const [pending, setPending] = useState(false);
+  const [ready, setReady] = useState(false);
   const started = useRef(false);
+  const submitGate = useRef(createMfaSubmitGate());
+  const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
+
+  function supabase() {
+    if (!clientRef.current) {
+      clientRef.current = createClient();
+    }
+    return clientRef.current;
+  }
+
+  async function destinationAfterMfa() {
+    const client = supabase();
+    const {
+      data: { user },
+    } = await client.auth.getUser();
+    let role = null;
+    if (user) {
+      const { data: profile } = await client.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      role = roleFromProfile(profile?.role);
+    }
+    return mfaPortalPath(role, search.get("next"));
+  }
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const supabase = createClient();
+    const client = supabase();
     void (async () => {
-      const factors = await supabase.auth.mfa.listFactors();
+      const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assurance.data?.currentLevel === "aal2") {
+        router.replace(await destinationAfterMfa());
+        router.refresh();
+        return;
+      }
+
+      const factors = await client.auth.mfa.listFactors();
       const verified = factors.data?.totp.find((factor) => factor.status === "verified");
       if (verified) {
         setFactorId(verified.id);
         setMode("challenge");
+        setReady(true);
         return;
       }
       for (const factor of factors.data?.totp ?? []) {
         if (factor.status !== "verified") {
-          await supabase.auth.mfa.unenroll({ factorId: factor.id });
+          await client.auth.mfa.unenroll({ factorId: factor.id });
         }
       }
-      const enrolled = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "FinNova Relief staff" });
+      const enrolled = await client.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: "FinNova Relief staff",
+      });
       if (enrolled.error || !enrolled.data) {
-        setError(enrolled.error?.message || "Authenticator enrollment could not start.");
+        setError("Authenticator enrollment could not start. Refresh this page and try again.");
+        setReady(true);
         return;
       }
       setFactorId(enrolled.data.id);
       setSecret(enrolled.data.totp.secret);
       setMode("enroll");
+      setReady(true);
     })();
+    // Mount once: listing factors or enrolling again would start extra MFA work.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!factorId) return;
+    if (!factorId || pending || submitGate.current.pending()) return;
+    setPending(true);
     setError(null);
-    const supabase = createClient();
-    const challenge = await supabase.auth.mfa.challenge({ factorId });
-    if (challenge.error || !challenge.data) {
-      setError(challenge.error?.message || "The authenticator challenge failed.");
+    const result = await submitGate.current.run(() =>
+      verifyStaffMfaCode(supabase(), { factorId, code }),
+    );
+    if (!result.ok) {
+      setError(result.error || MFA_CODE_ERROR);
+      setPending(false);
       return;
     }
-    const verified = await supabase.auth.mfa.verify({
-      factorId,
-      challengeId: challenge.data.id,
-      code: code.trim(),
-    });
-    if (verified.error) {
-      setError(verified.error.message);
-      return;
-    }
-    router.replace(search.get("next") || "/portal");
+    router.replace(await destinationAfterMfa());
     router.refresh();
   }
 
+  if (!ready) {
+    return (
+      <div className="mx-auto mt-10 max-w-md rounded-2xl border border-line bg-card p-6">
+        <h1 className="text-2xl font-semibold text-ink">Staff authenticator</h1>
+        <p className="mt-3 text-sm text-muted">Checking your authenticator…</p>
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={onSubmit} className="mx-auto mt-10 max-w-md space-y-4 rounded-2xl border border-line bg-card p-6">
+    <form onSubmit={(event) => void onSubmit(event)} className="mx-auto mt-10 max-w-md space-y-4 rounded-2xl border border-line bg-card p-6">
       <h1 className="text-2xl font-semibold text-ink">Staff authenticator</h1>
       <p className="text-sm text-muted">
         Admin, staff, compliance, negotiator, attorney, and team lead accounts must confirm an authenticator code before opening staff files.
@@ -85,12 +134,17 @@ export function MfaForm() {
           autoComplete="one-time-code"
           value={code}
           onChange={(event) => setCode(event.target.value)}
+          disabled={pending || !factorId}
           required
         />
       </label>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
-      <button className="rounded-full bg-emerald px-4 py-2 text-sm font-semibold text-white" type="submit">
-        Verify
+      <button
+        className="rounded-full bg-emerald px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+        type="submit"
+        disabled={pending || !factorId}
+      >
+        {pending ? "Verifying…" : "Verify"}
       </button>
     </form>
   );
