@@ -76,8 +76,8 @@ test.describe("ISO self-serve signup", () => {
     await page.getByRole("button", { name: "Save payout details" }).click();
     await page.waitForURL("**/iso/onboarding/paid");
 
-    await expect(page.getByText("How you get paid")).toBeVisible();
-    await expect(page.getByText("$171.60")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "How you get paid" })).toBeVisible();
+    await expect(page.getByText("Founding $171.60 per week")).toBeVisible();
     await page.getByRole("button", { name: "Got it" }).click();
     await page.waitForURL("**/iso/onboarding/done");
     await expect(page.getByText("Your referral link is ready.")).toBeVisible();
@@ -109,7 +109,7 @@ test.describe("ISO self-serve signup", () => {
     expect(await referral.json()).toMatchObject({ ok: true, status: "active" });
 
     await page.goto("/iso/dashboard");
-    await expect(page.getByText("Partner dashboard")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Partner dashboard" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Submit a deal" }).first()).toBeVisible();
   });
 });

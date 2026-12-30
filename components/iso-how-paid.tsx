@@ -11,7 +11,6 @@ export function IsoHowPaid({
   const founding = isoRate >= 0.2;
   return (
     <section className="rounded-2xl border border-line bg-card p-5">
-      <h2 className="text-2xl font-semibold">How you get paid</h2>
       <VideoEmbed url={videoUrl} title="How you get paid" />
       <div className="mt-4 space-y-3 text-sm leading-6 text-muted">
         <p>
