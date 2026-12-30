@@ -1,11 +1,10 @@
 export const ISO_NAV = [
-  { href: "/iso/dashboard", label: "Dashboard" },
-  { href: "/iso/deals/new", label: "Submit a deal" },
-  { href: "/iso/commissions", label: "Commissions" },
-  { href: "/iso/statements", label: "Statements" },
-  { href: "/iso/resources", label: "Resources" },
+  { href: "/iso/dashboard", label: "Floor" },
   { href: "/iso/files", label: "Files" },
+  { href: "/iso/deals/new", label: "Structure a deal" },
+  { href: "/iso/commissions", label: "Payouts" },
   { href: "/iso/leaderboard", label: "Leaderboard" },
+  { href: "/iso/resources", label: "Resources" },
 ];
 
 export const STAFF_NAV = [

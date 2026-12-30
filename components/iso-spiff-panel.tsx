@@ -47,10 +47,10 @@ export function IsoSpiffPanel({ spiffs }: { spiffs: IsoSpiffSnapshot }) {
   const pending = spiffs.pendingCelebration;
 
   return (
-    <section className="mt-6 overflow-hidden rounded-3xl border border-line bg-navy text-white">
+    <section className="felt overflow-hidden rounded-3xl text-white">
       <div className="grid gap-6 p-6 md:grid-cols-[1.2fr_0.8fr] md:p-8">
         <div>
-          <p className="text-xs font-semibold tracking-[0.16em] text-emerald-bright uppercase">
+          <p className="text-xs font-semibold tracking-[0.16em] text-coin uppercase">
             {monthLabel(spiffs.periodMonth)} spiff
           </p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
@@ -75,7 +75,7 @@ export function IsoSpiffPanel({ spiffs }: { spiffs: IsoSpiffSnapshot }) {
               <motion.span
                 key={index}
                 className={`flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm font-semibold ${
-                  lit ? "border-emerald-bright bg-emerald-bright text-navy" : "border-white/25 text-white/50"
+                  lit ? "border-coin bg-coin text-felt" : "border-white/25 text-white/50"
                 }`}
                 initial={reduced ? false : { scale: 0.6, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -120,7 +120,7 @@ export function IsoSpiffPanel({ spiffs }: { spiffs: IsoSpiffSnapshot }) {
       <AnimatePresence>
         {celebrating && pending ? (
           <motion.div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-navy-deep/95 px-6 text-center text-white"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-felt/95 px-6 text-center text-white"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -133,7 +133,7 @@ export function IsoSpiffPanel({ spiffs }: { spiffs: IsoSpiffSnapshot }) {
                 {coins.map((coin) => (
                   <motion.span
                     key={coin}
-                    className="absolute left-1/2 text-2xl text-emerald-bright"
+                    className="absolute left-1/2 text-2xl text-coin"
                     initial={{ y: -40, x: (coin - 14) * 16, opacity: 0, rotate: 0 }}
                     animate={{ y: 220, opacity: [0, 1, 1, 0], rotate: 360 }}
                     transition={{ duration: 1.6, delay: (coin % 7) * 0.12, ease: "easeIn" }}
@@ -154,7 +154,7 @@ export function IsoSpiffPanel({ spiffs }: { spiffs: IsoSpiffSnapshot }) {
                   </motion.span>
                 ))}
               </div>
-              <p className="mt-6 text-xs font-semibold tracking-[0.2em] text-emerald-bright uppercase">Spiff earned</p>
+              <p className="mt-6 text-xs font-semibold tracking-[0.2em] text-coin uppercase">Spiff earned</p>
               <p id="spiff-title" className="mt-2 text-6xl font-semibold tracking-tight">
                 <PrizeCounter value={pending.amount} reduced={reduced} />
               </p>
@@ -162,7 +162,7 @@ export function IsoSpiffPanel({ spiffs }: { spiffs: IsoSpiffSnapshot }) {
                 {pending.qualifyingCount} {pending.qualifyingCount === 1 ? "file" : "files"} enrolled in {monthLabel(pending.periodMonth)}. An admin reviews it, then it pays with your next statement.
               </p>
               <button
-                className="mt-8 rounded-full bg-emerald-bright px-6 py-3 font-semibold text-navy"
+                className="mt-8 rounded-full bg-coin px-6 py-3 font-semibold text-felt"
                 type="button"
                 onClick={() => void dismiss()}
               >
