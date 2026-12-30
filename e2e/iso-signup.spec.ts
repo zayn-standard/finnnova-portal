@@ -57,15 +57,15 @@ test.describe("ISO self-serve signup", () => {
     await page.getByRole("button", { name: "I agree and sign" }).click();
     await page.waitForURL("**/iso/onboarding/w9");
 
-    await page.getByPlaceholder("Name").fill("Pat Partner");
-    await page.getByPlaceholder("Entity type").fill("LLC");
-    await page.getByPlaceholder("Address").fill("100 Main St");
-    await page.getByPlaceholder("City").fill("Miami");
-    await page.getByPlaceholder("State").fill("FL");
-    await page.getByPlaceholder("ZIP").fill("33101");
-    await page.getByPlaceholder("TIN").fill("123456789");
+    await page.getByLabel("Name", { exact: true }).fill("Pat Partner");
+    await page.getByLabel("Entity type").fill("LLC");
+    await page.getByLabel("Address", { exact: true }).fill("100 Main St");
+    await page.getByLabel("City").fill("Miami");
+    await page.getByLabel("State", { exact: true }).fill("FL");
+    await page.getByLabel("ZIP").fill("33101");
+    await page.getByLabel("TIN").fill("123456789");
     await page.getByLabel("I certify the W-9 information under penalties of perjury.").check();
-    await page.getByPlaceholder("Type your signature").fill("Pat Partner");
+    await page.getByLabel("Type your signature").fill("Pat Partner");
     await page.getByRole("button", { name: "Save W-9" }).click();
     await page.waitForURL("**/iso/onboarding/payout");
 

@@ -178,20 +178,47 @@ export function IsoW9Form() {
   return (
     <div className="space-y-6">
       <form onSubmit={(event) => void submit(event)} className="space-y-3">
-        <input className="w-full rounded-md border border-line px-3 py-2" name="legalName" placeholder="Name" required />
-        <input className="w-full rounded-md border border-line px-3 py-2" name="businessName" placeholder="Business name" />
-        <input className="w-full rounded-md border border-line px-3 py-2" name="entityType" placeholder="Entity type" required />
-        <input className="w-full rounded-md border border-line px-3 py-2" name="addressLine1" placeholder="Address" required />
-        <input className="w-full rounded-md border border-line px-3 py-2" name="city" placeholder="City" required />
-        <input className="w-full rounded-md border border-line px-3 py-2" name="state" placeholder="State" required />
-        <input className="w-full rounded-md border border-line px-3 py-2" name="zip" placeholder="ZIP" required />
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">Name</span>
+          <input className="w-full rounded-md border border-line px-3 py-2" name="legalName" required />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">Business name</span>
+          <input className="w-full rounded-md border border-line px-3 py-2" name="businessName" />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">Entity type</span>
+          <input className="w-full rounded-md border border-line px-3 py-2" name="entityType" required />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">Address</span>
+          <input className="w-full rounded-md border border-line px-3 py-2" name="addressLine1" required />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">City</span>
+          <input className="w-full rounded-md border border-line px-3 py-2" name="city" required />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">State</span>
+          <input className="w-full rounded-md border border-line px-3 py-2" name="state" required />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">ZIP</span>
+          <input className="w-full rounded-md border border-line px-3 py-2" name="zip" required />
+        </label>
         <div className="flex gap-3 text-sm">
           <label><input type="radio" checked={tinKind === "ein"} onChange={() => setTinKind("ein")} /> EIN</label>
           <label><input type="radio" checked={tinKind === "ssn"} onChange={() => setTinKind("ssn")} /> SSN</label>
         </div>
-        <input className="w-full rounded-md border border-line px-3 py-2" name="tin" placeholder="TIN" required />
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">TIN</span>
+          <input className="w-full rounded-md border border-line px-3 py-2" name="tin" required />
+        </label>
         <label className="flex gap-2 text-sm"><input type="checkbox" name="certified" required /> I certify the W-9 information under penalties of perjury.</label>
-        <input className="w-full rounded-md border border-line px-3 py-2" name="typedSignature" placeholder="Type your signature" required />
+        <label className="block text-sm">
+          <span className="mb-1 block text-muted">Type your signature</span>
+          <input className="w-full rounded-md border border-line px-3 py-2" name="typedSignature" required />
+        </label>
         <button className="rounded-md bg-emerald px-4 py-2 text-sm text-white" type="submit">Save W-9</button>
       </form>
       <form onSubmit={(event) => void upload(event)} className="space-y-3">
