@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { adminClient } from "./helpers";
+import { adminClient, confirmIsoSignup } from "./helpers";
 
 const PASSWORD = "FinnovaE2E!2026";
 
@@ -17,7 +17,7 @@ test.describe("ISO self-serve signup", () => {
   test("Washington partners cannot finish company onboarding", async ({ page }) => {
     const email = `iso-wa-${Date.now()}@e2e.finnova.test`;
     await fillApply(page, email);
-    await page.waitForURL("**/iso/onboarding/company");
+    await confirmIsoSignup(page, email, PASSWORD);
     await page.getByPlaceholder("Legal company name").fill("WA Desk LLC");
     await page.getByPlaceholder("Entity type").fill("LLC");
     await page.locator("select[name=state]").selectOption("WA");
@@ -34,7 +34,7 @@ test.describe("ISO self-serve signup", () => {
     const stamp = Date.now();
     const email = `iso-ok-${stamp}@e2e.finnova.test`;
     await fillApply(page, email);
-    await page.waitForURL("**/iso/onboarding/company");
+    await confirmIsoSignup(page, email, PASSWORD);
 
     await page.getByPlaceholder("Legal company name").fill("Harbor Desk LLC");
     await page.getByPlaceholder("Entity type").fill("LLC");
@@ -45,7 +45,7 @@ test.describe("ISO self-serve signup", () => {
     await page.getByRole("button", { name: "Save and continue" }).click();
     await page.waitForURL("**/iso/onboarding/book");
 
-    await page.getByLabel("MCA / short-term working capital").check();
+    await page.getByLabel("Short-term working capital").check();
     await page.getByPlaceholder("Business owners you talk to per month").fill("12");
     await page.getByLabel("Referrals").check();
     await page.getByPlaceholder("Estimated deals per month").fill("2");

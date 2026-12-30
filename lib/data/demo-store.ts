@@ -20,7 +20,7 @@ type DemoStore = {
 const DEMO_ISOS: IsoRecord[] = [
   {
     id: "11111111-1111-4111-8111-111111111111",
-    legalName: "Demo Founding ISO",
+    legalName: "Founding ISO",
     email: "iso-founding@example.com",
     referralCode: "FOUNDING1",
     tierCode: DEFAULT_ISO_TIERS.startingOffer.code,
@@ -32,7 +32,7 @@ const DEMO_ISOS: IsoRecord[] = [
   },
   {
     id: "22222222-2222-4222-8222-222222222222",
-    legalName: "Demo Pending ISO",
+    legalName: "Standard ISO",
     email: "iso-pending@example.com",
     referralCode: "PENDING1",
     tierCode: DEFAULT_ISO_TIERS.startingOffer.code,

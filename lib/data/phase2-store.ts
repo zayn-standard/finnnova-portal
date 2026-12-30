@@ -637,7 +637,7 @@ function seedStore(): Phase2Store {
     isoProfiles: [
       {
         id: ISO_ID,
-        legalName: "Demo Founding ISO",
+        legalName: "Founding ISO",
         tierCode: "starting_offer",
         commissionRate: DEFAULT_ISO_TIERS.startingOffer.commissionRate,
         negotiatedStartingRate: DEFAULT_ISO_TIERS.startingOffer.commissionRate,

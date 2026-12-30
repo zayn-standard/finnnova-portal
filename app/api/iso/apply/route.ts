@@ -8,6 +8,7 @@ import { magicLinkRedirectTo } from "@/lib/auth/magic-link";
 import { botCheckFailed } from "@/lib/iso/bot-check";
 import { rateLimitExceeded } from "@/lib/iso/rate-limit";
 import { uniqueReferralCode, writeIsoAudit } from "@/lib/data/iso-onboarding";
+import { sendPortalEmail } from "@/lib/email/send";
 import { getRequestAuditMeta } from "@/lib/request-meta";
 import { logError } from "@/lib/logging";
 
@@ -93,11 +94,28 @@ export async function POST(request: Request) {
       password: parsed.data.password,
     });
     if (!signedIn.session) {
-      await supabase.auth.resend({
+      const redirectTo = magicLinkRedirectTo(request, { next: "/iso/onboarding/company" });
+      const resent = await supabase.auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: magicLinkRedirectTo(request, { next: "/iso/onboarding/company" }) },
+        options: { emailRedirectTo: redirectTo },
       });
+      if (resent.error) {
+        const generated = await admin.auth.admin.generateLink({
+          type: "signup",
+          email,
+          password: parsed.data.password,
+          options: { redirectTo },
+        });
+        const actionLink = generated.data.properties?.action_link;
+        if (actionLink) {
+          await sendPortalEmail({
+            to: email,
+            template: "iso_email_confirm",
+            body: `Confirm your email to continue partner onboarding:\n${actionLink}`,
+          });
+        }
+      }
     }
 
     await writeIsoAudit({

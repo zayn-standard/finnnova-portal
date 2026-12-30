@@ -10,7 +10,7 @@ import {
 const base: IsoOnboardingRecord = {
   companyLegalName: "Acme ISO LLC",
   companyState: "FL",
-  bookProfile: { products: ["MCA / short-term working capital"] },
+  bookProfile: { products: ["Short-term working capital"] },
   agreementOnFile: true,
   w9OnFile: true,
   achOnFile: true,

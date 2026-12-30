@@ -61,7 +61,7 @@ export function isoNeedsOnboarding(iso: IsoOnboardingRecord | null): boolean {
 }
 
 export const ISO_PRODUCTS = [
-  "MCA / short-term working capital",
+  "Short-term working capital",
   "Equipment financing",
   "SBA",
   "Lines of credit",
