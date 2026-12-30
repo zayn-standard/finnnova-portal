@@ -22,7 +22,7 @@ export default async function AdminOverridesPage() {
     <PortalShell
       eyebrow="Admin"
       title="Qualification overrides"
-      description="A declined file stays declined. Only an admin can override, and the override requires a written reason. The admin name, time, and reason are written to the append-only audit log."
+      description="A declined file stays declined. Only an admin can override, and the override requires a written reason. The admin name, time, and reason are written to the audit log."
       nav={ADMIN_NAV}
     >
       {demoMode ? (

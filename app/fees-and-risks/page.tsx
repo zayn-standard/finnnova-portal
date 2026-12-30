@@ -6,14 +6,14 @@ import { pageMetadata } from "@/lib/marketing/metadata";
 export const metadata = pageMetadata({
   title: "Fees and risks",
   description:
-    "The FinNova Relief program fee is 22% of enrolled debt. When a state’s fee gate is on, the fee is collected as 33% of each cleared weekly payment. You may cancel within 5 business days of signing for a full refund.",
+    "The FinNova Relief program fee is 22% of enrolled debt. When fee collection is on for a state, the fee is collected as 33% of each cleared weekly payment. You may cancel within 5 business days of signing for a full refund.",
   path: "/fees-and-risks",
 });
 
 const FAQS = [
   {
     q: "What is the program fee?",
-    a: "The program fee is 22% of enrolled debt. When a state’s fee gate is on, that fee is collected as 33% of each cleared weekly payment. After the fee is collected, 100% of each payment goes to settlement savings.",
+    a: "The program fee is 22% of enrolled debt. When fee collection is on for a state, that fee is collected as 33% of each cleared weekly payment. After the fee is collected, 100% of each payment goes to settlement savings.",
   },
   {
     q: "Can a funder refuse to settle?",
@@ -30,7 +30,7 @@ export default function FeesAndRisksPage() {
     <MarketingPage
       eyebrow="Fees and risks"
       title="The program fee is 22% of enrolled debt. The risks are written down too."
-      lede="When a state’s fee gate is on, the fee is collected as 33% of each cleared weekly payment. Fee collection stays off for a state until an admin records attorney approval. You may cancel within 5 business days of signing for a full refund of program fees."
+      lede="When fee collection is on for a state, the fee is collected as 33% of each cleared weekly payment. Fee collection stays off for a state until an admin records attorney approval. You may cancel within 5 business days of signing for a full refund of program fees."
       path="/fees-and-risks"
     >
       <JsonLd

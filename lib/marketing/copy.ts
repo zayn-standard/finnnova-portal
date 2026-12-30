@@ -84,7 +84,7 @@ export const FAQS = [
   },
   {
     q: "How is the weekly payment used?",
-    a: "The program fee is 22% of enrolled debt. When a state’s fee gate is on, 33% of each cleared weekly payment is applied toward that fee. After the fee is collected, 100% of each payment goes to settlement savings. Fee collection stays off until an attorney approval is recorded for that state.",
+    a: "The program fee is 22% of enrolled debt. When fee collection is on for a state, 33% of each cleared weekly payment is applied toward that fee. After the fee is collected, 100% of each payment goes to settlement savings. Fee collection stays off until an attorney approval is recorded for that state.",
   },
   {
     q: "Can I cancel after signing?",

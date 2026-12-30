@@ -9,6 +9,7 @@ import { EDUCATION, FAQS, PROBLEM_CARDS, PROGRAM_STEPS } from "@/lib/marketing/c
 import { ISO_COMMISSION_LINE } from "@/lib/marketing/iso-public";
 import { pageMetadata } from "@/lib/marketing/metadata";
 import { loadProgramSettings } from "@/lib/data/config";
+import { AuthHashHandler } from "@/components/auth-hash-handler";
 
 export const metadata = pageMetadata({
   title: "22% program fee. Weekly payments into an account you own.",
@@ -28,6 +29,7 @@ export default async function HomePage() {
   const settings = await loadProgramSettings();
   return (
     <main>
+      <AuthHashHandler />
       <section className="border-b border-line bg-white">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.15fr_0.85fr] md:px-6 md:py-16">
           <FadeIn>
@@ -128,7 +130,7 @@ export default async function HomePage() {
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
               This explainer uses the live program settings: a 22% fee on enrolled
               debt, collected at 33% of each cleared weekly payment when that state’s
-              fee gate is on, and the current weekly minimum. It does not estimate savings or a settlement result.
+              fee collection is on for that state, and the current weekly minimum. It does not estimate savings or a settlement result.
             </p>
             <div className="mt-8">
               <WeeklyExplainer

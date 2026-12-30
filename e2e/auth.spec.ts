@@ -15,6 +15,20 @@ test.describe("auth", () => {
   test("expired or invalid callback returns to login", async ({ page }) => {
     await page.goto("/auth/callback?code=expired-code");
     await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByText(/invalid or expired/i)).toBeVisible();
+    await expect(page.getByText("error=missing")).toHaveCount(0);
+  });
+
+  test("token_hash callback without a valid token returns to login", async ({ page }) => {
+    await page.goto("/auth/callback?token_hash=expired-token&type=magiclink");
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByText(/invalid or expired|Sign-in did not finish/i)).toBeVisible();
+  });
+
+  test("root magic-link params are forwarded to the auth callback", async ({ page }) => {
+    await page.goto("/?token_hash=expired-token&type=magiclink");
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByText("error=missing")).toHaveCount(0);
   });
 
   test("cleared session cannot reopen a protected route", async ({ page }) => {

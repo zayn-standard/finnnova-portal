@@ -51,7 +51,7 @@ export function roleMatchesDoor(role: AppRole, door: LoginDoor): boolean {
 /** The door is only a hint. The signed-in role still decides the dashboard. */
 export function destinationAfterLogin(role: AppRole, door: string | null | undefined): string {
   if (isLoginDoor(door) && roleMatchesDoor(role, door)) {
-    if (door === "admin") return "/staff";
+    if (door === "admin") return "/admin";
     return homeForRole(role);
   }
   return homeForRole(role);

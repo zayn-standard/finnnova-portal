@@ -12,7 +12,7 @@ export function llmsTxt(): string {
 - Blocked states: Washington, New Jersey, Pennsylvania
 - Other states stay in review until approved
 - Program fee: 22% of enrolled debt
-- When a state's fee gate is on, the fee is collected as 33% of each cleared weekly payment
+- When fee collection is on for a state, the fee is collected as 33% of each cleared weekly payment
 - After the fee is collected, 100% of each payment goes to settlement savings
 - Weekly payments go into a dedicated Reliant account the merchant owns
 - Cancellation: 5 business days after signing for a full refund of program fees

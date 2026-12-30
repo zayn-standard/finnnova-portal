@@ -33,7 +33,7 @@ export function SiteFooter() {
             <Disclaimer compact />
           </div>
           <p className="mt-4 leading-6">
-            Merchant, ISO, and staff activity is retained with an append-only audit trail.
+            Merchant, ISO, and staff activity is kept in an audit log that is not edited later.
           </p>
         </div>
       </div>

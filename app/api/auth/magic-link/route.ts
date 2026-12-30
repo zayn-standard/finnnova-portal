@@ -11,8 +11,8 @@ import { logError } from "@/lib/logging";
 
 const schema = z.object({
   email: z.string().trim().email(),
-  as: z.string().trim().optional(),
-  next: z.string().trim().optional(),
+  as: z.string().trim().nullish(),
+  next: z.string().trim().nullish(),
 });
 
 export async function POST(request: Request) {
