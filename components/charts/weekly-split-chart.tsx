@@ -90,7 +90,7 @@ export function WeeklySplitChart({
               max={WEEKLY_SPLIT_MAX_DEBT}
               step={WEEKLY_SPLIT_STEP}
               value={enrolledDebt}
-              aria-label="Enrolled business debt"
+              aria-label="Enrolled debt to chart"
               onChange={(event) => setEnrolledDebt(Number(event.target.value))}
             />
           </label>
