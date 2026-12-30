@@ -73,7 +73,7 @@ export default async function LoginPage({
         <section className="stage rounded-3xl border border-line bg-card p-6 md:p-8">
           <div>
             <p className="text-xs font-semibold tracking-[0.16em] text-emerald uppercase">{door ? LOGIN_DOOR_COPY[door].title : "Sign in"}</p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{door ? "Welcome back" : "Choose a door, then sign in"}</h2>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{door ? "Sign in" : "Choose a door, then sign in"}</h2>
             <p className="mt-2 text-sm text-muted">
               {door ? LOGIN_DOOR_COPY[door].detail : "Any door works with your email and password. The door only picks where you land."}
             </p>

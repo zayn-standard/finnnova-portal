@@ -5,7 +5,7 @@ test.describe("auth", () => {
   test("magic link login and logout", async ({ page }) => {
     await loginWithMagicLink(page, EMAILS.staff);
     await page.goto("/staff");
-    await expect(page.getByText("Merchant upkeep")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Good to see you/ })).toBeVisible();
     const logout = await page.request.post("/api/auth/logout");
     expect(logout.ok()).toBeTruthy();
     await page.goto("/staff");
@@ -51,8 +51,8 @@ test.describe("auth", () => {
     await loginWithMagicLink(merchant, EMAILS.merchant);
     await staff.goto("/staff");
     await merchant.goto("/merchant");
-    await expect(staff.getByText("Merchant upkeep")).toBeVisible();
-    await expect(merchant.getByText("Merchant upkeep")).toHaveCount(0);
+    await expect(staff.getByRole("heading", { level: 1, name: /Good to see you/ })).toBeVisible();
+    await expect(merchant.getByRole("heading", { level: 1, name: /Good to see you/ })).toHaveCount(0);
     await staff.close();
     await merchant.close();
   });
