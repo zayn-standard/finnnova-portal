@@ -5,6 +5,7 @@ import { setDemoIsoNegotiatedRate } from "@/lib/data/phase2-store";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reevaluateIsoTier } from "@/lib/data/iso-progress";
+import { emitEmailEvent } from "@/lib/email/dispatch";
 
 const schema = z.object({
   isoId: z.string().uuid(),
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
   const supabase = createAdminClient();
   const { data: iso } = await supabase
     .from("isos")
-    .select("id, commission_rate, tier_code, active_enrollment_count")
+    .select("id, email, commission_rate, tier_code, active_enrollment_count")
     .eq("id", parsed.data.isoId)
     .maybeSingle();
   if (!iso) {
@@ -73,5 +74,12 @@ export async function POST(request: Request) {
     metadata: { rate: parsed.data.rate, reason: parsed.data.reason },
   });
   await reevaluateIsoTier(parsed.data.isoId, session.userId);
+  if (iso.email) {
+    await emitEmailEvent({
+      event: "iso.approved",
+      recipient: iso.email,
+      relatedId: iso.id,
+    });
+  }
   return NextResponse.json({ ok: true });
 }
