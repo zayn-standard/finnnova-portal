@@ -155,12 +155,47 @@ test.describe("gates and access", () => {
     await expect(page).not.toHaveURL(/\/admin\/program/);
   });
 
-  test("public pages do not say MCA", async ({ page }) => {
-    for (const path of ["/", "/learn", "/fees-and-risks", "/who-we-help", "/about", "/how-it-works", "/faq", "/qualify", "/iso", "/contact", "/privacy", "/terms", "/sms-terms", "/book"]) {
+  test("onboarding and merchant portal pages do not say MCA", async ({ page }) => {
+    const suffix = `nomca${Date.now()}`;
+    const email = `nomca-${suffix}@e2e.finnova.test`;
+    const admin = adminClient();
+    const created = await admin.auth.admin.createUser({
+      email,
+      email_confirm: true,
+      password: "FinnovaE2E!2026",
+    });
+    expect(created.error).toBeNull();
+    const payload = qualificationPayload({
+      suffix,
+      businessEmail: email,
+      ownerEmail: email,
+    });
+    const qualified = await qualify(page.request, payload);
+    expect(await qualified.json()).toMatchObject({ qualified: true });
+
+    for (const path of ["/qualify", "/qualify/plan"]) {
       await page.goto(path);
       const text = await page.locator("body").innerText();
-      expect(text).not.toMatch(/\bMCA\b/);
+      const options = (await page.locator("option").allTextContents()).join("\n");
+      const visible = `${text}\n${options}`;
+      expect(visible).not.toMatch(/\bMCA\b/);
+      expect(visible.toLowerCase()).not.toContain("merchant cash advance");
     }
+    await expect(page.getByRole("heading", { name: "Plan and cost sheet", exact: true })).toBeVisible();
+    await page.goto("/qualify");
+    await expect(page.locator('option[value="working_capital"]').first()).toHaveText(
+      "Short-term working capital",
+    );
+
+    await loginWithMagicLink(page, email);
+    await page.goto("/merchant");
+    await expect(page.getByText("Merchant portal")).toBeVisible();
+    await expect(page.getByText("Sales close and plan review")).toBeVisible();
+    const portal = await page.locator("body").innerText();
+    const portalOptions = (await page.locator("option").allTextContents()).join("\n");
+    const portalVisible = `${portal}\n${portalOptions}`;
+    expect(portalVisible).not.toMatch(/\bMCA\b/);
+    expect(portalVisible.toLowerCase()).not.toContain("merchant cash advance");
   });
 
   test("admin can see the state review list", async ({ page }) => {

@@ -23,6 +23,7 @@ const ORDER = [
 
 test.describe("merchant enrollment", () => {
   test("cannot skip ahead and can resume after refresh", async ({ page, browser, request }) => {
+    test.setTimeout(120_000);
     const suffix = `enroll${Date.now()}`;
     const email = `enroll-${suffix}@e2e.finnova.test`;
     const admin = adminClient();

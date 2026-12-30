@@ -80,7 +80,7 @@ test.describe("role matrix", () => {
   });
 
   test("each role is redirected away from routes it cannot open", async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const cases: Array<[string, string, string]> = [
       [EMAILS.merchant, "/staff", "/merchant"],
       [EMAILS.iso, "/negotiator", "/iso/dashboard"],

@@ -16,10 +16,10 @@ export default async function HomePage() {
           <FadeIn>
             <Eyebrow tone="onDark">Business debt, explained clearly</Eyebrow>
             <h1 className="mt-4 max-w-3xl text-4xl leading-tight font-semibold tracking-tight md:text-6xl">
-              Daily and weekly debits on short-term working capital can choke the cash your business just earned.
+              Daily and weekly MCA debits can choke the cash your business just earned.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-white/75">
-              Stacked business advances often pull from the same deposits. FinNova Relief
+              Stacked advances often pull from the same deposits. FinNova Relief
               helps owners see the problem in plain English, then review whether a
               structured settlement program is a fit. Results vary. This is not a loan.
             </p>
@@ -69,7 +69,7 @@ export default async function HomePage() {
       <section className="border-y border-line bg-card/70">
         <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
           <Eyebrow>Subject-matter briefing</Eyebrow>
-          <h2 className="mt-3 max-w-2xl text-3xl font-semibold">How short-term working capital, stacking, and collection pressure actually work</h2>
+          <h2 className="mt-3 max-w-2xl text-3xl font-semibold">How MCAs, stacking, and collection pressure actually work</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {EDUCATION.map((item) => (
               <Card key={item.title}>

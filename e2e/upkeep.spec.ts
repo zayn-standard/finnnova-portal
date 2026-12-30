@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { addBusinessDays } from "../lib/compliance/clocks";
 import { EMAILS, IDS, adminClient, loginWithMagicLink } from "./helpers";
 
 test.describe("upkeep", () => {
@@ -6,6 +7,7 @@ test.describe("upkeep", () => {
     await loginWithMagicLink(page, EMAILS.staff);
     await page.goto(`/staff/merchants/${IDS.merchant}`);
     await expect(page.getByText("Weekly payment ledger")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Citadel Business Legal Plan" })).toBeVisible();
 
     const admin = adminClient();
     const { data: payment } = await admin
@@ -52,15 +54,16 @@ test.describe("upkeep", () => {
     expect(complaint.ok(), await complaint.text()).toBeTruthy();
     const { data: complaintRow } = await admin
       .from("complaints")
-      .select("reliant_notice_due_at")
+      .select("created_at, reliant_notice_due_at")
       .eq("merchant_id", IDS.merchant)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+    const received = new Date(String(complaintRow?.created_at));
     const due = new Date(String(complaintRow?.reliant_notice_due_at));
-    const days = (due.getTime() - before.getTime()) / (24 * 60 * 60 * 1000);
-    expect(days).toBeGreaterThanOrEqual(3);
-    expect(days).toBeLessThanOrEqual(5);
+    const expected = addBusinessDays(received, 3);
+    expect(Math.abs(due.getTime() - expected.getTime())).toBeLessThan(10_000);
+    expect(due.getTime()).toBeGreaterThan(before.getTime());
 
     await admin
       .from("merchants")

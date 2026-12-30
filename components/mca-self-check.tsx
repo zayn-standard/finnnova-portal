@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui";
 const QUESTIONS = [
   {
     id: "debits",
-    label: "Daily or weekly business-advance debits are taking cash before payroll, rent, or vendors.",
+    label: "Daily or weekly MCA debits are taking cash before payroll, rent, or vendors.",
   },
   {
     id: "stacked",
@@ -38,7 +38,7 @@ export function AdvanceSelfCheck() {
       <p className="text-xs font-semibold tracking-[0.18em] text-emerald uppercase">
         Self-check
       </p>
-      <h2 className="mt-2 text-2xl font-semibold text-ink">Is short-term working capital squeezing the business?</h2>
+      <h2 className="mt-2 text-2xl font-semibold text-ink">Do you have an MCA problem?</h2>
       <p className="mt-2 text-sm text-muted">
         This is an educational screen, not a qualification decision and not legal advice.
       </p>
@@ -68,7 +68,7 @@ export function AdvanceSelfCheck() {
             ? "Check any statement that matches the business."
             : score < 3
               ? "Some of these pressures are present. A qualification review can show whether the file fits the program."
-              : "Several business-advance pressure points are present. The next useful step is a review call, not another advance."}
+              : "Several MCA pressure points are present. The next useful step is a review call, not another advance."}
         </p>
         <div className="mt-4">
           <ButtonLink href="/book">Book a 15-minute review call</ButtonLink>

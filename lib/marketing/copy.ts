@@ -2,7 +2,7 @@
  * DRAFT marketing copy pending attorney review.
  * Do not treat these statements as approved advertising.
  * No guaranteed outcomes, savings percentages, or legal promises.
- * Public pages do not use the term MCA.
+ * MCA wording is allowed on public pages.
  */
 
 export const PROBLEM_CARDS = [
@@ -12,7 +12,7 @@ export const PROBLEM_CARDS = [
   },
   {
     title: "Stacking compounds the drain",
-    body: "A second or third business advance is often taken to service the first. Each new debit lands on the same deposits.",
+    body: "A second or third advance is often taken to service the first. Each new debit lands on the same deposits.",
   },
   {
     title: "The renewal trap",
@@ -26,8 +26,8 @@ export const PROBLEM_CARDS = [
 
 export const EDUCATION = [
   {
-    title: "What short-term working capital is",
-    body: "Short-term working capital and business advances are often structured as a purchase of future receivables, with repayment collected by frequent ACH debits. That is not the same product as a bank term loan. FinNova’s program is also not a loan.",
+    title: "What an MCA is",
+    body: "A merchant cash advance is typically structured as a purchase of future receivables, with repayment collected by frequent ACH debits. It is not the same product as a bank term loan. FinNova’s program is also not a loan.",
   },
   {
     title: "How stacking works",
@@ -35,7 +35,7 @@ export const EDUCATION = [
   },
   {
     title: "Reconciliation rights",
-    body: "Some business-advance agreements include a reconciliation clause that ties remittance to actual receivables. Whether a clause applies depends on the contract. This page is education, not legal advice.",
+    body: "Some MCA agreements include a reconciliation clause that ties remittance to actual receivables. Whether a clause applies depends on the contract. This page is education, not legal advice.",
   },
   {
     title: "UCC liens",
@@ -54,7 +54,7 @@ export const PROGRAM_STEPS = [
   },
   {
     title: "Review the cost sheet",
-    body: "If the file qualifies, review the program fee, the weekly split, and any optional Citadel pricing before later disclosures.",
+    body: "If the file qualifies, review the program fee, the weekly split, and any optional add-ons before later disclosures.",
   },
   {
     title: "One weekly payment",

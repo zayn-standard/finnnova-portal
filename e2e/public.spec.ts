@@ -58,7 +58,7 @@ test.describe("public pages", () => {
     ).toBeVisible();
     await boxes.nth(2).check();
     await expect(
-      page.getByText("Several business-advance pressure points are present."),
+      page.getByText("Several MCA pressure points are present."),
     ).toBeVisible();
   });
 
@@ -86,6 +86,15 @@ test.describe("public pages", () => {
     await expect(page.getByText("33% of the weekly payment")).toBeVisible();
     await expect(page.locator("dd").filter({ hasText: "$330.00" })).toBeVisible();
     await expect(page.getByText("This weekly amount is below the configured minimum.")).toBeVisible();
+  });
+
+  test("public pages do not name Citadel", async ({ page }) => {
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path);
+      const text = await page.locator("body").innerText();
+      const options = (await page.locator("option").allTextContents()).join("\n");
+      expect(`${text}\n${options}`, path).not.toMatch(/\bCitadel\b/);
+    }
   });
 
   test("home page has no serious accessibility violations", async ({ page }) => {
