@@ -7,6 +7,8 @@ import { loadIsoOnboarding, destinationForIsoSession } from "@/lib/data/iso-onbo
 import { loadIsoProgress } from "@/lib/data/iso-progress";
 import { loadIsoGame } from "@/lib/data/iso-game";
 import { IsoGamePanel } from "@/components/iso-game-panel";
+import { IsoSpiffPanel } from "@/components/iso-spiff-panel";
+import { syncIsoSpiffs } from "@/lib/data/iso-spiffs";
 import { isDemoMode } from "@/lib/supabase/env";
 import { formatUsd } from "@/lib/format";
 import { PortalShell } from "@/components/portal-shell";
@@ -41,6 +43,7 @@ export default async function IsoDashboardPage() {
     : await loadIsoMerchantSummaries();
   const progress = await loadIsoProgress(session.isoId);
   const game = await loadIsoGame(session.isoId);
+  const spiffs = await syncIsoSpiffs(game?.isoId ?? session.isoId ?? "");
   const iso = await loadIsoOnboarding(session.isoId);
   const store = await getPhase2Store();
   const commissions = store.commissions.filter((entry) => !session.isoId || entry.isoId === session.isoId);
@@ -113,6 +116,7 @@ export default async function IsoDashboardPage() {
         </section>
       ) : null}
 
+      {spiffs ? <IsoSpiffPanel spiffs={spiffs} /> : null}
       {game ? <IsoGamePanel game={game} /> : null}
       {progress && (progress.held || !progress.trainingCompleted) ? (
         <section className="mt-6 rounded-2xl border border-line bg-card p-5">

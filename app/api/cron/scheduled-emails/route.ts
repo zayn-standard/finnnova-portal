@@ -3,6 +3,7 @@ import { isAutomationEvent } from "@/lib/email/automations";
 import { esignComplete } from "@/lib/email/contacts";
 import { emitEmailEvent, sendAutomationEmail } from "@/lib/email/dispatch";
 import { listedAdminEmails } from "@/lib/auth/account-link";
+import { runIsoHourlyJobs } from "@/lib/data/iso-mail";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { logError } from "@/lib/logging";
@@ -66,7 +67,9 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({ ok: true, processed });
+    const iso = await runIsoHourlyJobs();
+
+    return NextResponse.json({ ok: true, processed, iso });
   } catch {
     logError("scheduled_email_cron_failed");
     return NextResponse.json({ ok: false, error: "The queue could not be processed." }, { status: 500 });

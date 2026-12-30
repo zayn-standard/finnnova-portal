@@ -4,6 +4,8 @@ import { getPhase2Store } from "@/lib/data/phase2-store";
 import { formatPercent, formatUsd } from "@/lib/format";
 import { PortalShell } from "@/components/portal-shell";
 import { ISO_NAV } from "@/lib/portal-nav";
+import { syncIsoSpiffs } from "@/lib/data/iso-spiffs";
+import { monthLabel, spiffStatusLabel } from "@/lib/iso/spiffs";
 
 export const metadata = { title: "ISO commissions" };
 
@@ -20,6 +22,7 @@ export default async function IsoCommissionsPage() {
   const paid = store.payouts
     .filter((payout) => !session.isoId || payout.isoId === session.isoId)
     .reduce((sum, payout) => sum + payout.amount, 0);
+  const spiffs = session.isoId ? await syncIsoSpiffs(session.isoId) : null;
 
   return (
     <PortalShell eyebrow="ISO commissions" title="Commission totals" nav={ISO_NAV}>
@@ -61,6 +64,26 @@ export default async function IsoCommissionsPage() {
         </tbody>
       </table>
       </div>
+      <section className="mt-8 rounded-2xl border border-line bg-card p-5">
+        <h2 className="text-xl font-semibold">Spiffs</h2>
+        <p className="mt-1 text-sm text-muted">
+          Cash bonuses for enrolled files in a calendar month. Separate from commission. Each one is reviewed before it pays.
+        </p>
+        {!spiffs || spiffs.awards.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">No spiffs yet.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-line text-sm">
+            {spiffs.awards.map((award) => (
+              <li key={award.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <span>{monthLabel(award.periodMonth)} · {award.qualifyingCount} files</span>
+                <span className="text-muted">
+                  {formatUsd(award.amount)} · {spiffStatusLabel(award.status)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </PortalShell>
   );
 }

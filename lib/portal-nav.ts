@@ -28,6 +28,7 @@ export const ADMIN_NAV = [
   { href: "/admin/esign", label: "E-sign" },
   { href: "/admin/videos", label: "Videos" },
   { href: "/admin/iso-game", label: "ISO game" },
+  { href: "/admin/spiffs", label: "Spiffs" },
   { href: "/admin/program", label: "Program settings" },
   { href: "/admin/state-review", label: "State review" },
   { href: "/admin/emails", label: "Emails" },

@@ -4,7 +4,7 @@ import { automationCopyIsCompliant } from "@/lib/email/automation-templates";
 
 describe("email automations", () => {
   it("maps every starting event to a template and starts paused in the catalog sense", () => {
-    expect(AUTOMATION_EVENTS).toHaveLength(15);
+    expect(AUTOMATION_EVENTS).toHaveLength(18);
     for (const event of AUTOMATION_EVENTS) {
       expect(AUTOMATIONS[event].templateId).toBeTruthy();
     }

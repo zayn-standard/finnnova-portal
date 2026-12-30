@@ -87,6 +87,30 @@ const COPY: Record<
     heading: "Lead and alert digest",
     body: "New review requests, qualifications, and open alerts are waiting in the staff portal.",
   },
+  iso_nudge: {
+    subject: "Where your month stands",
+    heading: "Here is the month so far",
+    body: "Enrolled files, spiff progress, and the files still waiting are on the partner dashboard.",
+  },
+  iso_weekly_summary: {
+    subject: "Your week with FinNova",
+    heading: "Your week in numbers",
+    body: "Files submitted, files enrolled, and commission posted last week are on the partner dashboard. Commissions are paid only on cleared merchant payments.",
+  },
+  iso_spiff_earned: {
+    subject: "You earned a FinNova spiff",
+    heading: "A spiff is yours",
+    body: "Enough referred files enrolled this month to earn a spiff. An admin reviews it, then it pays with your next statement.",
+  },
+};
+
+/** Per-recipient content. When given, it replaces the template's fixed copy. */
+export type AutomationContent = {
+  subject: string;
+  heading: string;
+  lines: string[];
+  ctaLabel?: string;
+  ctaUrl?: string;
 };
 
 export function automationSubject(templateId: AutomationTemplateId): string {
@@ -96,19 +120,46 @@ export function automationSubject(templateId: AutomationTemplateId): string {
 export function AutomationEmail({
   templateId,
   unsubscribeUrl,
+  content,
 }: {
   templateId: AutomationTemplateId;
   unsubscribeUrl: string | null;
+  content?: AutomationContent | null;
 }) {
   const copy = COPY[templateId];
+  const subject = content?.subject ?? copy.subject;
+  const heading = content?.heading ?? copy.heading;
+  const lines = content?.lines ?? [copy.body];
   return (
     <Html lang="en">
       <Head />
-      <Preview>{copy.subject}</Preview>
+      <Preview>{subject}</Preview>
       <Body style={{ backgroundColor: "#f6f4ef", fontFamily: "Georgia, serif" }}>
         <Container style={{ padding: "24px", backgroundColor: "#ffffff" }}>
-          <Heading style={{ color: "#102033" }}>{copy.heading}</Heading>
-          <Text style={{ color: "#1a2332" }}>{copy.body}</Text>
+          <Heading style={{ color: "#102033" }}>{heading}</Heading>
+          {lines.map((line, index) => (
+            <Text key={index} style={{ color: "#1a2332" }}>
+              {line}
+            </Text>
+          ))}
+          {content?.ctaUrl ? (
+            <Text>
+              <Link
+                href={content.ctaUrl}
+                style={{
+                  display: "inline-block",
+                  backgroundColor: "#0c6b56",
+                  color: "#ffffff",
+                  padding: "10px 18px",
+                  borderRadius: "999px",
+                  textDecoration: "none",
+                  fontWeight: 600,
+                }}
+              >
+                {content.ctaLabel ?? "Open the dashboard"}
+              </Link>
+            </Text>
+          ) : null}
           <Text style={{ color: "#5c6778", fontSize: "12px" }}>{EMAIL_POSTAL_FOOTER}</Text>
           {unsubscribeUrl ? (
             <Text style={{ color: "#5c6778", fontSize: "12px" }}>
