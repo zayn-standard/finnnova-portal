@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { PlanSelector } from "@/components/plan-selector";
 import { loadCitadelTiers } from "@/lib/data/config";
+import { DealCalculator } from "@/components/deal-calculator";
+import { loadDealCalculatorContext } from "@/lib/deal-calculator/load";
 import { getQualificationSession } from "@/lib/data/qualification";
 import { QUALIFICATION_COOKIE } from "@/lib/session-cookie";
 
@@ -24,6 +26,11 @@ export default async function PlanPage() {
   }
 
   const tiers = await loadCitadelTiers();
+  const calculator = await loadDealCalculatorContext();
+  const weeklyFromDebts = session.form.debts.reduce(
+    (total, debt) => total + Number(debt.weeklyPayment || 0),
+    0,
+  );
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 md:px-6 md:py-12">
@@ -45,6 +52,20 @@ export default async function PlanPage() {
       ) : null}
       <div className="mt-8">
         <PlanSelector initialSheet={session.costSheet} tiers={tiers} />
+      </div>
+      <div className="mt-8">
+        <DealCalculator
+          audience="merchant"
+          settings={calculator.settings}
+          stateRules={calculator.stateRules}
+          addOnTiers={calculator.addOnTiers}
+          initialDebts={session.form.debts.map((debt) => ({
+            funder: debt.funderName,
+            balance: debt.currentBalance,
+          }))}
+          initialState={session.form.businessAddress.state}
+          initialWeeklyPayment={weeklyFromDebts || session.costSheet.weeklyPaymentTotal}
+        />
       </div>
     </main>
   );

@@ -16,6 +16,8 @@ import { getPhase2Store } from "@/lib/data/phase2-store";
 import { loadWireStepPosition } from "@/lib/data/config";
 import { outreachUnlockedAfterEnrollment } from "@/lib/enrollment/steps";
 import { buildCostSheet } from "@/lib/cost-sheet/calculate";
+import { DealCalculator } from "@/components/deal-calculator";
+import { loadDealCalculatorContext } from "@/lib/deal-calculator/load";
 import { formatUsd } from "@/lib/format";
 import { PortalShell } from "@/components/portal-shell";
 import { ADMIN_NAV, STAFF_NAV } from "@/lib/portal-nav";
@@ -49,6 +51,7 @@ export default async function StaffMerchantPage({
     exceptionReason: merchant.weeklyMinimumExceptionReason,
   });
   const wirePosition = await loadWireStepPosition();
+  const calculator = await loadDealCalculatorContext();
 
   return (
     <PortalShell
@@ -65,6 +68,19 @@ export default async function StaffMerchantPage({
         ) : null}
       </div>
       <CostSheetDisplay sheet={sheet} />
+      <DealCalculator
+        audience="staff"
+        settings={calculator.settings}
+        stateRules={calculator.stateRules}
+        addOnTiers={calculator.addOnTiers}
+        merchants={[{ id: merchant.id, legalName: merchant.legalName }]}
+        merchantId={merchant.id}
+        initialDebts={merchant.debts.map((debt) => ({
+          funder: debt.funder,
+          balance: debt.originalBalance,
+        }))}
+        initialWeeklyPayment={merchant.programWeeklyPayment ?? merchant.weeklyPayment}
+      />
       <p className="text-sm text-muted">
         Program payment {formatUsd(merchant.programWeeklyPayment ?? merchant.weeklyPayment)} · minimum{" "}
         {formatUsd(paymentCheck.minimumWeeklyPayment)} · weeks to collect fee{" "}

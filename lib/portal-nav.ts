@@ -9,12 +9,14 @@ export const ISO_NAV = [
 
 export const STAFF_NAV = [
   { href: "/staff", label: "Merchants" },
+  { href: "/staff/deal-calculator", label: "Deal calculator" },
   { href: "/staff/creditors", label: "Creditor desk" },
   { href: "/staff/commissions", label: "Team commissions" },
 ];
 
 export const ADMIN_NAV = [
   { href: "/staff", label: "Merchants" },
+  { href: "/admin/deal-calculator", label: "Deal calculator" },
   { href: "/admin/commissions", label: "Commissions" },
   { href: "/admin/overrides", label: "Overrides" },
   { href: "/admin/isos", label: "ISO rates" },

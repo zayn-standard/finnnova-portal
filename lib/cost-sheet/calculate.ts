@@ -13,6 +13,7 @@ export type ProgramSettings = {
   programFeeRate: number;
   weeklyFeeCollectionRate: number;
   minimumEnrolledDebt: number;
+  minimumWeeklyPaymentPer100k?: number;
   cancellationWindowBusinessDays?: number;
   feeCollectionMethod?: "weekly_share" | "post_settlement";
   staffIdleMinutes?: number;

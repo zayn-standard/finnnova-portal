@@ -21,9 +21,20 @@ export function weeksToCollectFee(
   if (weeklyPayment <= 0) {
     return null;
   }
-  const feeShare = weeklyPayment * feeCollectionRate;
-  const fee = enrolledDebt * DEFAULT_PROGRAM_SETTINGS.programFeeRate;
-  return roundMoney(fee / feeShare);
+  const feeCents = Math.round(
+    (enrolledDebt * DEFAULT_PROGRAM_SETTINGS.programFeeRate + Number.EPSILON) * 100,
+  );
+  const shareCents = Math.round((weeklyPayment * feeCollectionRate + Number.EPSILON) * 100);
+  if (shareCents <= 0 || feeCents <= 0) {
+    return null;
+  }
+  let remaining = feeCents;
+  let weeks = 0;
+  while (remaining > 0 && weeks < 520) {
+    remaining -= Math.min(shareCents, remaining);
+    weeks += 1;
+  }
+  return weeks;
 }
 
 export function evaluateProgramPayment(options: {

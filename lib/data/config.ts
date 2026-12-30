@@ -197,6 +197,10 @@ export async function loadProgramSettings(): Promise<ProgramSettings> {
       programFeeRate: fee,
       weeklyFeeCollectionRate: weekly,
       minimumEnrolledDebt,
+      minimumWeeklyPaymentPer100k: Number(
+        map.get("minimum_weekly_payment_per_100k") ??
+          DEFAULT_PROGRAM_SETTINGS.minimumWeeklyPaymentPer100k,
+      ),
       cancellationWindowBusinessDays: Number(
         map.get("cancellation_window_business_days") ?? 5,
       ),
