@@ -18,4 +18,4 @@ values (
 on conflict (version) do nothing;
 `;
 
-writeFileSync(new URL("../supabase/migrations/20261230050100_iso_agreement_v1_seed.sql", import.meta.url), sql);
+writeFileSync(new URL("../supabase/migrations/20261230051100_iso_agreement_v1_seed.sql", import.meta.url), sql);
