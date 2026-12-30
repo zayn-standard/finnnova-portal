@@ -57,9 +57,38 @@ function mapRow(row: Record<string, unknown>): IsoOnboardingRow {
 const ISO_SELECT =
   "id, profile_id, legal_name, email, phone, referral_code, tier_code, commission_rate, dba_name, entity_type, company_state, website, years_in_business, signer_title, principal_address, book_profile, agreement_on_file, w9_on_file, ach_on_file, paid_explainer_acked_at, onboarding_completed_at, status";
 
+const DEMO_ISO: IsoOnboardingRow = {
+  id: "11111111-1111-4111-8111-111111111111",
+  legalName: "Demo Founding ISO",
+  email: "iso-founding@example.com",
+  phone: "3055550100",
+  referralCode: "FOUNDING1",
+  tierCode: "starting_offer",
+  commissionRate: 0.2,
+  dbaName: "Founding Desk",
+  entityType: "LLC",
+  companyLegalName: "Demo Founding ISO",
+  companyState: "FL",
+  website: null,
+  yearsInBusiness: 5,
+  signerTitle: "Owner",
+  principalAddress: "100 Main St, Miami, FL",
+  bookProfile: { products: ["MCA / short-term working capital"] },
+  agreementOnFile: true,
+  w9OnFile: true,
+  achOnFile: true,
+  paidExplainerAckedAt: "2026-12-29T00:00:00.000Z",
+  onboardingCompletedAt: "2026-12-29T00:00:00.000Z",
+  status: "active",
+  profileId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+};
+
 export async function loadIsoOnboarding(isoId: string | null): Promise<IsoOnboardingRow | null> {
-  if (!isoId || isDemoMode()) {
+  if (!isoId) {
     return null;
+  }
+  if (isDemoMode()) {
+    return isoId === DEMO_ISO.id ? DEMO_ISO : { ...DEMO_ISO, id: isoId };
   }
   try {
     const supabase = createAdminClient();
