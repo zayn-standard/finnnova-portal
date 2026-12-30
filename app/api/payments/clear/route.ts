@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getPortalSession } from "@/lib/auth/session";
 import { writeClearPayment, writeReturnPayment } from "@/lib/data/portal-writes";
 import { sendPortalEmail } from "@/lib/email/send";
+import { merchantEmail, merchantHasClearedPayment, paymentMerchantId } from "@/lib/email/contacts";
+import { emitEmailEvent } from "@/lib/email/dispatch";
 
 const schema = z.object({
   paymentId: z.string().min(1),
@@ -22,6 +24,19 @@ export async function POST(request: Request) {
     parsed.data.action === "clear"
       ? await writeClearPayment(parsed.data.paymentId, session.role)
       : await writeReturnPayment(parsed.data.paymentId, session.role);
+  if (result.ok && parsed.data.action === "clear") {
+    const merchantId = await paymentMerchantId(parsed.data.paymentId);
+    if (merchantId && (await merchantHasClearedPayment(merchantId))) {
+      const email = await merchantEmail(merchantId);
+      if (email) {
+        await emitEmailEvent({
+          event: "merchant.first_deposit_cleared",
+          recipient: email,
+          relatedId: merchantId,
+        });
+      }
+    }
+  }
   if (result.ok && parsed.data.action === "return") {
     await sendPortalEmail({
       to: "merchant@example.com",

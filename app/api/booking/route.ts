@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRequestAuditMeta } from "@/lib/request-meta";
+import { emitEmailEvent } from "@/lib/email/dispatch";
 
 const schema = z.object({
   fullName: z.string().trim().min(1).max(200),
@@ -61,6 +62,11 @@ export async function POST(request: Request) {
     consent_version: consentVersion,
     ip_address: meta.ipAddress,
     user_agent: meta.userAgent,
+  });
+  const partnerInquiry = (parsed.data.notes ?? "").toLowerCase().includes("iso partner inquiry");
+  await emitEmailEvent({
+    event: partnerInquiry ? "iso.application_received" : "merchant.review_call_booked",
+    recipient: parsed.data.email,
   });
   return NextResponse.json({ ok: true });
 }

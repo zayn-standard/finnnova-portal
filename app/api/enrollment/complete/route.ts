@@ -9,6 +9,8 @@ import { getMerchantFile } from "@/lib/data/phase2-store";
 import { writeEnrollmentStep } from "@/lib/data/portal-writes";
 import { sendPortalEmail } from "@/lib/email/send";
 import { getRequestAuditMeta } from "@/lib/request-meta";
+import { merchantIsoEmail } from "@/lib/email/contacts";
+import { emitEmailEvent, scheduleEsignReminders } from "@/lib/email/dispatch";
 
 export async function POST(request: Request) {
   const session = await getPortalSession();
@@ -64,13 +66,24 @@ export async function POST(request: Request) {
       template: "disclosure_copy",
       body: "A copy of the current DRAFT disclosure was recorded with the enrollment file.",
     });
+    await emitEmailEvent({
+      event: "merchant.disclosure_accepted",
+      recipient: session.email,
+      relatedId: parsed.data.merchantId,
+    });
   }
   if (parsed.data.step === "esign") {
     await sendPortalEmail({
       to: session.email,
       template: "esign_ready",
-      body: "The enrollment packet covering FinNova, Reliant ACH, and Citadel if selected is ready.",
+      body: "The enrollment packet covering FinNova, Reliant ACH, and the optional add-on if selected is ready.",
     });
+    await emitEmailEvent({
+      event: "merchant.esign_packet_sent",
+      recipient: session.email,
+      relatedId: parsed.data.merchantId,
+    });
+    await scheduleEsignReminders(session.email, parsed.data.merchantId);
   }
   const after = await getMerchantFile(parsed.data.merchantId);
   if (before?.enrollmentStatus !== "active" && after?.enrollmentStatus === "active") {
@@ -79,6 +92,26 @@ export async function POST(request: Request) {
       template: "enrollment_confirmed",
       body: "Enrollment is confirmed. Weekly ACH servicing can begin.",
     });
+    await emitEmailEvent({
+      event: "merchant.enrollment_complete",
+      recipient: session.email,
+      relatedId: parsed.data.merchantId,
+    });
+    await emitEmailEvent({
+      event: "merchant.cancellation_window_notice",
+      recipient: session.email,
+      relatedId: parsed.data.merchantId,
+    });
+  }
+  if (before?.enrollmentStatus !== after?.enrollmentStatus) {
+    const isoEmail = await merchantIsoEmail(parsed.data.merchantId);
+    if (isoEmail) {
+      await emitEmailEvent({
+        event: "iso.merchant_stage",
+        recipient: isoEmail,
+        relatedId: parsed.data.merchantId,
+      });
+    }
   }
 
   return NextResponse.json({ ok: true });

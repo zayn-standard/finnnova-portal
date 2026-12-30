@@ -9,6 +9,7 @@ import {
   type EmailTemplateKey,
 } from "@/lib/email/templates";
 import { appendEmailLog } from "@/lib/data/phase2-store";
+import { EMAIL_FROM } from "@/lib/email/automations";
 
 export async function sendPortalEmail(options: {
   to: string;
@@ -37,7 +38,7 @@ export async function sendPortalEmail(options: {
   }
 
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  const from = process.env.RESEND_FROM_EMAIL?.trim() || EMAIL_FROM;
   const subject = subjectForTemplate(options.template);
   const html = await render(
     PortalEmail({
@@ -47,7 +48,7 @@ export async function sendPortalEmail(options: {
     }),
   );
 
-  if (!apiKey || !from || isDemoMode()) {
+  if (!apiKey || isDemoMode()) {
     await persistEmailLog({
       recipient: options.to,
       template: options.template,

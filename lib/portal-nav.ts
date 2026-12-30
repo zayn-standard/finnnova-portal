@@ -21,6 +21,7 @@ export const ADMIN_NAV = [
   { href: "/admin/iso-game", label: "ISO game" },
   { href: "/admin/program", label: "Program settings" },
   { href: "/admin/state-review", label: "State review" },
+  { href: "/admin/emails", label: "Emails" },
 ];
 
 export const NEGOTIATOR_NAV = [
