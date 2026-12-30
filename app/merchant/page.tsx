@@ -10,6 +10,7 @@ import { loadRenderedDisclosure } from "@/lib/enrollment/load-disclosure";
 import { formatUsd } from "@/lib/format";
 import { PortalShell } from "@/components/portal-shell";
 import { EmptyState } from "@/components/ui";
+import { EsignEnvelopeList } from "@/components/esign-envelope-list";
 
 export const metadata = { title: "Merchant portal" };
 
@@ -42,6 +43,7 @@ export default async function MerchantPortalPage() {
         disclosureBody={disclosureBody}
         wirePosition={wirePosition}
       />
+      <EsignEnvelopeList merchantId={merchant.id} />
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="font-semibold text-2xl text-navy">Documents</h2>
         <DocumentUploadForm documentType="client_document" />
