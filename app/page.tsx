@@ -129,8 +129,8 @@ export default async function HomePage() {
             <h2 className="mt-2 text-3xl font-semibold">See what each weekly payment covers</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
               This explainer uses the live program settings: a 22% fee on enrolled
-              debt, collected at 33% of each cleared weekly payment when that state’s
-              fee collection is on for that state, and the current weekly minimum. It does not estimate savings or a settlement result.
+              debt, collected at 33% of each cleared weekly payment when fee
+              collection is on for that state, and the current weekly minimum. It does not estimate savings or a settlement result.
             </p>
             <div className="mt-8">
               <WeeklyExplainer
