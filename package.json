@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:rls": "bash scripts/run-rls-tests.sh",
+    "test:e2e": "bash scripts/run-e2e.sh",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -24,12 +25,16 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "chrome-launcher": "^1.2.3",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "lighthouse": "^13.9.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^3.2.7"

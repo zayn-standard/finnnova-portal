@@ -19,6 +19,9 @@ import { buildCostSheet } from "@/lib/cost-sheet/calculate";
 import { formatUsd } from "@/lib/format";
 import { PortalShell } from "@/components/portal-shell";
 import { ADMIN_NAV, STAFF_NAV } from "@/lib/portal-nav";
+import { StaffFileActions } from "@/components/staff-file-actions";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isDemoMode } from "@/lib/supabase/env";
 
 export default async function StaffMerchantPage({
   params,
@@ -184,8 +187,17 @@ export default async function StaffMerchantPage({
         <p className="mt-3 text-sm text-muted">
           Files stay in private buckets. Downloads use signed URLs and are audit-logged.
         </p>
-        <DocumentUploadForm documentType="client_document" />
+        <DocumentUploadForm documentType="client_document" merchantId={merchant.id} />
       </section>
+      <StaffFileActions
+        merchantId={merchant.id}
+        negotiators={await loadNegotiators()}
+        debts={merchant.debts.map((debt) => ({
+          id: debt.id,
+          funder: debt.funder,
+          status: debt.status,
+        }))}
+      />
       <ProgramPaymentForm merchantId={merchant.id} />
       <ComplaintForm merchantId={merchant.id} />
       <CancellationForm merchantId={merchant.id} />
@@ -196,4 +208,19 @@ export default async function StaffMerchantPage({
       />
     </PortalShell>
   );
+}
+
+async function loadNegotiators() {
+  if (isDemoMode()) {
+    return [{ id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", label: "Demo Negotiator" }];
+  }
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("profiles")
+    .select("id, full_name, email")
+    .eq("role", "negotiator");
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    label: row.full_name || row.email || "Negotiator",
+  }));
 }

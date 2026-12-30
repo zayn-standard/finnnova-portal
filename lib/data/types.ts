@@ -38,6 +38,7 @@ export type QualificationSession = {
   override: QualificationOverride | null;
   costSheet: CostSheet | null;
   createdAt: string;
+  reusedExisting?: boolean;
 };
 
 export type RestrictedStateRecord = {

@@ -18,7 +18,10 @@ const phone = z
   .string()
   .trim()
   .min(10, "Enter a phone number")
-  .max(20, "Enter a valid phone number");
+  .max(20, "Enter a valid phone number")
+  .refine((value) => value.replace(/\D/g, "").length >= 10, {
+    message: "Enter a valid phone number",
+  });
 
 const money = z.coerce
   .number()

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/env";
+import { listedAdminEmails } from "@/lib/auth/account-link";
 import { sendPortalEmail } from "@/lib/email/send";
 import { logError } from "@/lib/logging";
 
@@ -31,11 +33,35 @@ export async function POST(request: Request) {
   try {
     const supabase = await createClient();
     const origin = new URL(request.url).origin;
+    const email = parsed.data.email.trim().toLowerCase();
+    let shouldCreateUser = listedAdminEmails().includes(email);
+    if (!shouldCreateUser) {
+      try {
+        const admin = createAdminClient();
+        const { data: isoRows } = await admin.from("isos").select("email, profile_id");
+        const isoMatch = (isoRows ?? []).some(
+          (row) => !row.profile_id && String(row.email ?? "").trim().toLowerCase() === email,
+        );
+        const { data: merchantRows } = await admin
+          .from("merchants")
+          .select("id")
+          .is("profile_id", null)
+          .or(`business_email_normalized.eq."${email}",owner_email_normalized.eq."${email}"`)
+          .limit(1);
+        shouldCreateUser = isoMatch || Boolean(merchantRows?.length);
+      } catch {
+        shouldCreateUser = false;
+      }
+    }
     const { error } = await supabase.auth.signInWithOtp({
       email: parsed.data.email,
-      options: { emailRedirectTo: `${origin}/auth/callback` },
+      options: {
+        emailRedirectTo: `${origin}/auth/callback`,
+        shouldCreateUser,
+      },
     });
     if (error) {
+      logError("magic_link_failed", { message: error.message });
       throw error;
     }
     await sendPortalEmail({

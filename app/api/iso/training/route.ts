@@ -10,6 +10,7 @@ const schema = z.object({
   q1: z.string(),
   q2: z.string(),
   q3: z.string(),
+  isoId: z.string().uuid().optional(),
 });
 
 export async function POST(request: Request) {
@@ -21,7 +22,13 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Answer every training question." }, { status: 400 });
   }
-  const isoId = session.isoId ?? "11111111-1111-4111-8111-111111111111";
+  const isoId = session.role === "admin" ? parsed.data.isoId ?? null : session.isoId;
+  if (!isoId) {
+    return NextResponse.json(
+      { ok: false, error: "An ISO file is required." },
+      { status: 400 },
+    );
+  }
   if (isDemoMode()) {
     const result = await completeDemoIsoTraining({
       isoId,

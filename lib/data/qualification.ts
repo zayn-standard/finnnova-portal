@@ -91,7 +91,7 @@ export async function submitQualification(options: {
   const existing = await findExistingMerchant(identity);
   if (existing?.qualified) {
     logInfo("qualification_existing_file", { sessionId: existing.id });
-    return existing;
+    return { ...existing, reusedExisting: true };
   }
 
   const decision = evaluateQualification(toDecisionInput(options.form), rules);
@@ -162,7 +162,21 @@ export async function submitQualification(options: {
     return session;
   }
 
-  await persistQualificationToSupabase(session, options.ipAddress, options.userAgent);
+  try {
+    await persistQualificationToSupabase(session, options.ipAddress, options.userAgent);
+  } catch (error) {
+    if (error instanceof Error && error.message === "qualification_duplicate") {
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        const existing = await findExistingMerchant(identity);
+        if (existing) {
+          logInfo("qualification_existing_file", { sessionId: existing.id });
+          return { ...existing, reusedExisting: true };
+        }
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    }
+    throw error;
+  }
   logInfo("qualification_submitted", {
     sessionId: session.id,
     qualified: session.qualified,
@@ -179,22 +193,12 @@ async function findPriorDecline(
   }
 
   try {
-    const supabase = createAdminClient();
-    const { data: merchants } = await supabase
-      .from("merchants")
-      .select("id, status")
-      .or(
-        [
-          `ein_normalized.eq.${identity.einNormalized}`,
-          `business_email_normalized.eq.${identity.businessEmailNormalized}`,
-          `owner_email_normalized.eq.${identity.ownerEmailNormalized}`,
-          `owner_key.eq.${identity.ownerKey}`,
-        ].join(","),
-      );
-    const declined = (merchants ?? []).find((row) => row.status === "declined");
+    const merchants = await findMerchantByIdentity(identity);
+    const declined = merchants.find((row) => row.status === "declined");
     if (!declined) {
       return null;
     }
+    const supabase = createAdminClient();
     const { data: override } = await supabase
       .from("qualification_overrides")
       .select("id")
@@ -238,13 +242,57 @@ async function restrictedStateOverrideAllowed(): Promise<boolean> {
   }
 }
 
+function quotedFilterValue(value: string): string {
+  return `"${value.replace(/"/g, "")}"`;
+}
+
+async function findMerchantByIdentity(
+  identity: QualificationSession["identity"],
+): Promise<Array<{ id: string; status: string }>> {
+  const supabase = createAdminClient();
+  const { data: merchants } = await supabase
+    .from("merchants")
+    .select("id, status")
+    .or(
+      [
+        `ein_normalized.eq.${quotedFilterValue(identity.einNormalized)}`,
+        `business_email_normalized.eq.${quotedFilterValue(identity.businessEmailNormalized)}`,
+        `owner_email_normalized.eq.${quotedFilterValue(identity.ownerEmailNormalized)}`,
+        `owner_key.eq.${quotedFilterValue(identity.ownerKey)}`,
+      ].join(","),
+    );
+  return merchants ?? [];
+}
+
 async function findExistingMerchant(
   identity: QualificationSession["identity"],
 ): Promise<QualificationSession | null> {
   if (isDemoMode()) {
     return demoFindExistingMerchant(identity);
   }
-  return null;
+
+  try {
+    const merchants = await findMerchantByIdentity(identity);
+    const existing = merchants.find((row) => row.status !== "declined") ?? merchants[0];
+    if (!existing) {
+      return null;
+    }
+    const supabase = createAdminClient();
+    const { data: result } = await supabase
+      .from("qualification_results")
+      .select("id")
+      .eq("merchant_id", existing.id)
+      .order("evaluated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!result) {
+      return null;
+    }
+    return getQualificationSession(result.id);
+  } catch {
+    logError("existing_merchant_lookup_failed");
+    return null;
+  }
 }
 
 async function persistQualificationToSupabase(
@@ -292,6 +340,9 @@ async function persistQualificationToSupabase(
     program_weekly_payment: form.affordableWeeklyPayment ?? null,
   });
   if (merchantError) {
+    if (merchantError.code === "23505") {
+      throw new Error("qualification_duplicate");
+    }
     logError("merchant_insert_failed", { sessionId: session.id });
     throw new Error("Unable to save qualification");
   }

@@ -17,11 +17,13 @@ export default function HowItWorksPage() {
       </p>
       <ol className="mt-10 grid gap-4 md:grid-cols-2">
         {PROGRAM_STEPS.map((step, index) => (
-          <Card key={step.title}>
-            <p className="text-xs font-semibold tracking-wide text-emerald uppercase">Step {index + 1}</p>
-            <h2 className="mt-2 text-xl font-semibold">{step.title}</h2>
-            <p className="mt-2 text-sm text-muted">{step.body}</p>
-          </Card>
+          <li key={step.title}>
+            <Card>
+              <p className="text-xs font-semibold tracking-wide text-emerald uppercase">Step {index + 1}</p>
+              <h2 className="mt-2 text-xl font-semibold">{step.title}</h2>
+              <p className="mt-2 text-sm text-muted">{step.body}</p>
+            </Card>
+          </li>
         ))}
       </ol>
       <div className="mt-12">

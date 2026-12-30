@@ -8,7 +8,7 @@ import { reevaluateIsoTier } from "@/lib/data/iso-progress";
 
 const schema = z.object({
   isoId: z.string().uuid(),
-  rate: z.number().min(0).max(1),
+  rate: z.number().min(0).max(0.3),
   reason: z.string().trim().min(8).max(2000),
 });
 

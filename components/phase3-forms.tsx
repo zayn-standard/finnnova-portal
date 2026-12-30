@@ -357,12 +357,22 @@ export function ProgramPaymentForm({ merchantId }: { merchantId: string }) {
   );
 }
 
-export function DocumentUploadForm({ documentType }: { documentType: string }) {
+export function DocumentUploadForm({
+  documentType,
+  merchantId,
+  isoId,
+}: {
+  documentType: string;
+  merchantId?: string;
+  isoId?: string;
+}) {
   const { message, post } = usePoster();
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     form.set("documentType", documentType);
+    if (merchantId) form.set("merchantId", merchantId);
+    if (isoId) form.set("isoId", isoId);
     void post("/api/documents/upload", form);
   }
   return (

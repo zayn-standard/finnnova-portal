@@ -37,14 +37,19 @@ export async function POST(request: Request) {
       userAgent: meta.userAgent,
     });
 
-    cookieStore.set(QUALIFICATION_COOKIE, session.id, {
-      ...cookieBase,
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    const currentSessionId = cookieStore.get(QUALIFICATION_COOKIE)?.value ?? null;
+    const sameVisitor = currentSessionId === session.id;
+    if (!session.reusedExisting || sameVisitor) {
+      cookieStore.set(QUALIFICATION_COOKIE, session.id, {
+        ...cookieBase,
+        maxAge: 60 * 60 * 24 * 7,
+      });
+    }
 
     return NextResponse.json({
       ok: true,
       qualified: session.qualified,
+      existingFile: Boolean(session.reusedExisting && !sameVisitor),
     });
   } catch {
     logError("qualify_route_failed");

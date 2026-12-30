@@ -1,0 +1,39 @@
+import { expect, test } from "@playwright/test";
+import { EMAILS, loginWithMagicLink } from "./helpers";
+
+test.describe("auth", () => {
+  test("magic link login and logout", async ({ page }) => {
+    await loginWithMagicLink(page, EMAILS.staff);
+    await page.goto("/staff");
+    await expect(page.getByText("Merchant upkeep")).toBeVisible();
+    const logout = await page.request.post("/api/auth/logout");
+    expect(logout.ok()).toBeTruthy();
+    await page.goto("/staff");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("expired or invalid callback returns to login", async ({ page }) => {
+    await page.goto("/auth/callback?code=expired-code");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("cleared session cannot reopen a protected route", async ({ page }) => {
+    await loginWithMagicLink(page, EMAILS.admin);
+    await page.context().clearCookies();
+    await page.goto("/admin/program");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("two tabs do not leak roles", async ({ browser }) => {
+    const staff = await browser.newPage();
+    const merchant = await browser.newPage();
+    await loginWithMagicLink(staff, EMAILS.staff);
+    await loginWithMagicLink(merchant, EMAILS.merchant);
+    await staff.goto("/staff");
+    await merchant.goto("/merchant");
+    await expect(staff.getByText("Merchant upkeep")).toBeVisible();
+    await expect(merchant.getByText("Merchant upkeep")).toHaveCount(0);
+    await staff.close();
+    await merchant.close();
+  });
+});
