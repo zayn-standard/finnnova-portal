@@ -741,6 +741,12 @@ async function readStore(): Promise<Phase2Store> {
 }
 
 async function writeStore(store: Phase2Store): Promise<void> {
+  const { isDemoMode } = await import("@/lib/supabase/env");
+  if (!isDemoMode()) {
+    // The JSON store exists only for local demo mode. Production runs on a
+    // read-only filesystem, so a write here must never throw into a request.
+    return;
+  }
   await mkdir(DATA_DIR, { recursive: true });
   await writeFile(STORE_PATH, JSON.stringify(store, null, 2), "utf8");
 }
