@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPortalSession } from "@/lib/auth/session";
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { statementCsv, statementPdf } from "@/lib/statements/export";
+import { emitEmailEvent } from "@/lib/email/dispatch";
 
 export async function GET(request: Request) {
   const session = await getPortalSession();
@@ -13,6 +14,13 @@ export async function GET(request: Request) {
     (entry) => !session.isoId || entry.isoId === session.isoId,
   );
   const format = new URL(request.url).searchParams.get("format") || "csv";
+  if (session.email) {
+    await emitEmailEvent({
+      event: "iso.statement_ready",
+      recipient: session.email,
+      relatedId: session.isoId,
+    });
+  }
   if (format === "pdf") {
     const pdf = await statementPdf(commissions, store.merchants);
     return new NextResponse(Buffer.from(pdf), {

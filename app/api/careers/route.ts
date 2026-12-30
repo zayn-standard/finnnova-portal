@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logError } from "@/lib/logging";
+import { emitEmailEvent } from "@/lib/email/dispatch";
 
 const CAREERS_MAILTO = "mailto:zayn@finnnovarelief.com";
 
@@ -49,6 +50,10 @@ export async function POST(request: Request) {
       logError("careers_application_failed", { message: error.message });
       return unavailable();
     }
+    await emitEmailEvent({
+      event: "careers.application_received",
+      recipient: parsed.data.email,
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     logError("careers_application_failed", {
