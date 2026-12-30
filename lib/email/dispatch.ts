@@ -8,6 +8,7 @@ import {
 import {
   AutomationEmail,
   automationSubject,
+  type AutomationContent,
 } from "@/lib/email/automation-templates";
 import { unsubscribeUrl } from "@/lib/email/unsubscribe";
 import { SITE_URL } from "@/lib/marketing/site";
@@ -19,6 +20,8 @@ type EmitInput = {
   event: AutomationEvent;
   recipient: string;
   relatedId?: string | null;
+  /** Per-recipient copy for events that carry live numbers. Not stored. */
+  content?: AutomationContent | null;
 };
 
 async function automationPaused(event: AutomationEvent): Promise<boolean> {
@@ -83,6 +86,7 @@ export async function sendAutomationEmail(input: {
   event: AutomationEvent;
   recipient: string;
   relatedId?: string | null;
+  content?: AutomationContent | null;
 }): Promise<string> {
   const definition = AUTOMATIONS[input.event];
   const recipient = input.recipient.trim().toLowerCase();
@@ -115,13 +119,14 @@ export async function sendAutomationEmail(input: {
       AutomationEmail({
         templateId: definition.templateId,
         unsubscribeUrl: definition.commercial ? unsubscribeUrl(recipient, SITE_URL) : null,
+        content: input.content ?? null,
       }),
     );
     const resend = new Resend(apiKey);
     const result = await resend.emails.send({
       from: EMAIL_FROM,
       to: recipient,
-      subject: automationSubject(definition.templateId),
+      subject: input.content?.subject ?? automationSubject(definition.templateId),
       html,
     });
     const status = result.error ? "failed" : "sent";
@@ -198,9 +203,33 @@ export async function emitEmailEvent(input: EmitInput): Promise<void> {
       event: input.event,
       recipient,
       relatedId: input.relatedId,
+      content: input.content ?? null,
     });
   } catch {
     logError("email_event_emit_failed", { event: input.event });
+  }
+}
+
+/**
+ * True when this event already has a row for the recipient today (UTC),
+ * whatever its status. Keeps a scheduled send from repeating if the
+ * cron runs twice in the same hour.
+ */
+export async function emailEventSentToday(event: AutomationEvent, recipient: string, now = new Date()): Promise<boolean> {
+  if (isDemoMode()) return false;
+  try {
+    const supabase = createAdminClient();
+    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+    const { data } = await supabase
+      .from("email_events")
+      .select("id")
+      .eq("event_name", event)
+      .eq("recipient", recipient.trim().toLowerCase())
+      .gte("created_at", start)
+      .limit(1);
+    return Boolean(data?.length);
+  } catch {
+    return false;
   }
 }
 

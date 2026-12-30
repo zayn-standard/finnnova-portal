@@ -23,6 +23,9 @@ export const AUTOMATION_EVENTS = [
   "iso.statement_ready",
   "careers.application_received",
   "staff.lead_digest",
+  "iso.nudge",
+  "iso.weekly_summary",
+  "iso.spiff_earned",
 ] as const;
 
 export type AutomationEvent = (typeof AUTOMATION_EVENTS)[number];
@@ -41,7 +44,10 @@ export type AutomationTemplateId =
   | "iso_merchant_stage"
   | "iso_statement_ready"
   | "careers_application_received"
-  | "staff_lead_digest";
+  | "staff_lead_digest"
+  | "iso_nudge"
+  | "iso_weekly_summary"
+  | "iso_spiff_earned";
 
 export type AutomationDefinition = {
   event: AutomationEvent;
@@ -156,6 +162,27 @@ export const AUTOMATIONS: Record<AutomationEvent, AutomationDefinition> = {
     delayHours: 0,
     stopCondition: null,
     commercial: true,
+  },
+  "iso.nudge": {
+    event: "iso.nudge",
+    templateId: "iso_nudge",
+    delayHours: 0,
+    stopCondition: null,
+    commercial: true,
+  },
+  "iso.weekly_summary": {
+    event: "iso.weekly_summary",
+    templateId: "iso_weekly_summary",
+    delayHours: 0,
+    stopCondition: null,
+    commercial: true,
+  },
+  "iso.spiff_earned": {
+    event: "iso.spiff_earned",
+    templateId: "iso_spiff_earned",
+    delayHours: 0,
+    stopCondition: null,
+    commercial: false,
   },
 };
 

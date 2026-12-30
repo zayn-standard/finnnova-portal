@@ -73,6 +73,8 @@ Never commit real values. `.env.example` is the only env file in git.
 - Per-state program rules; WA/NJ/PA remain hard-blocked until compliance confirms state rules
 - Wire recording with a configurable step that defaults after e-sign until compliance/attorney review of advance-fee rules
 - ISO portal levels Rookie, Partner, Elite, and Legend, with badges, streaks, leaderboards, challenges, and visual-only animations. Names, thresholds, and rewards are admin-editable. Commission math is unchanged.
+- ISO spiffs: a cash bonus when an ISO's referred files enroll in volume inside one calendar month (shipped rule: 10 files pays $1,000). Awards are detected automatically, shown on the ISO dashboard with a celebration, and reviewed at Admin, Spiffs (approve, mark paid, void) before anything is paid. Every change is audit-logged.
+- Scheduled partner emails, all paused until turned on at Admin, Emails: a Monday weekly summary (`iso.weekly_summary`), a short reminder on Wednesday, Friday, Saturday, and Sunday (`iso.nudge`), and a spiff-earned notice (`iso.spiff_earned`). Days and the UTC send hour live in `program_settings` (`iso_nudge_days`, `iso_nudge_hour_utc`). The hourly cron sends them.
 
 ## Apply migrations
 
