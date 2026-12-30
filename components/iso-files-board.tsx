@@ -11,7 +11,19 @@ function money(value: number) {
 }
 
 /** Pipeline strip plus a filterable, sortable table of the partner's files. */
-export function IsoFilesBoard({ files }: { files: FloorFile[] }) {
+export type FileColumn = { key: string; label: string };
+
+export function IsoFilesBoard({
+  files,
+  hrefBase,
+  heading = "Pipeline",
+  columns,
+}: {
+  files: FloorFile[];
+  hrefBase?: string;
+  heading?: string;
+  columns?: FileColumn[];
+}) {
   const reduced = useReducedMotion() ?? false;
   const [stage, setStage] = useState<string>("all");
   const [query, setQuery] = useState("");
@@ -34,7 +46,7 @@ export function IsoFilesBoard({ files }: { files: FloorFile[] }) {
     <section className="min-w-0 rounded-3xl border border-line bg-card p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-ink">Pipeline</h2>
+          <h2 className="text-xl font-semibold tracking-tight text-ink">{heading}</h2>
           <p className="mt-1 text-sm text-muted">
             {files.length} {files.length === 1 ? "file" : "files"} · {money(enrolledTotal)} enrolled and active
           </p>
@@ -119,7 +131,7 @@ export function IsoFilesBoard({ files }: { files: FloorFile[] }) {
                 <th className="py-2 font-semibold">Business</th>
                 <th className="font-semibold">Stage</th>
                 <th className="text-right font-semibold">Enrolled debt</th>
-                <th className="text-right font-semibold">Program fee</th>
+                {columns ? columns.map((column) => <th key={column.key} className="text-right font-semibold">{column.label}</th>) : <th className="text-right font-semibold">Program fee</th>}
               </tr>
             </thead>
             <tbody>
@@ -131,12 +143,28 @@ export function IsoFilesBoard({ files }: { files: FloorFile[] }) {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: reduced ? 0 : Math.min(index, 8) * 0.04 }}
                 >
-                  <td className="py-3 font-semibold text-ink">{file.name}</td>
+                  <td className="py-3 font-semibold text-ink">
+                    {hrefBase ? (
+                      <Link href={`${hrefBase}/${file.id}`} className="hover:text-emerald hover:underline">
+                        {file.name}
+                      </Link>
+                    ) : (
+                      file.name
+                    )}
+                  </td>
                   <td>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${stageTone(file.stage)}`}>{stageLabel(file.stage)}</span>
                   </td>
                   <td className="text-right tabular-nums">{money(file.enrolledDebt)}</td>
-                  <td className="text-right tabular-nums text-muted">{file.programFee == null ? "Not set" : money(file.programFee)}</td>
+                  {columns ? (
+                    columns.map((column) => (
+                      <td key={column.key} className="text-right tabular-nums text-muted">
+                        {file.extra?.[column.key] ?? ""}
+                      </td>
+                    ))
+                  ) : (
+                    <td className="text-right tabular-nums text-muted">{file.programFee == null ? "Not set" : money(file.programFee)}</td>
+                  )}
                 </motion.tr>
               ))}
             </tbody>

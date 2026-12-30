@@ -53,7 +53,7 @@ export function OutreachForm({
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+    <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Log outreach</h3>
       <p className="text-xs text-muted">
         {unlocked
@@ -196,7 +196,7 @@ export function LegalEventForm({ merchantId }: { merchantId: string }) {
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+    <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Legal event</h3>
       <select className="w-full rounded-2xl border border-line px-3 py-2" name="eventType" defaultValue="lawsuit">
         <option value="lawsuit">Lawsuit</option>
@@ -234,7 +234,7 @@ export function ComplaintForm({
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+    <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Log a complaint</h3>
       <p className="text-xs text-muted">Acknowledge in 2 business days. Reliant written notice in 3.</p>
       {!merchantId && merchants ? (
@@ -272,7 +272,7 @@ export function CancellationForm({ merchantId }: { merchantId: string }) {
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+    <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Cancellation request</h3>
       <p className="text-xs text-muted">
         Five-business-day refund window is calculated from signing. Refund approval stays pending for admin.
@@ -303,7 +303,7 @@ export function RetentionForm({
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+    <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Retention and legal hold</h3>
       {!merchantId && merchants ? (
         <label className="block text-sm">
@@ -344,7 +344,7 @@ export function ProgramPaymentForm({ merchantId }: { merchantId: string }) {
     });
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 rounded-2xl border border-line bg-card p-4">
+    <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Program weekly payment</h3>
       <p className="text-xs text-muted">
         Default floor is the configured per-$100K minimum. A below-floor payment needs a written admin exception.
@@ -377,7 +377,7 @@ export function DocumentUploadForm({
   }
   return (
     <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-center gap-2">
-      <input name="file" type="file" required />
+      <input name="file" type="file" className="w-full min-w-0 text-sm" required />
       <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Upload</button>
       {message ? <p className="w-full text-sm text-navy">{message}</p> : null}
     </form>
@@ -398,7 +398,7 @@ export function CreditorImportForm() {
         Header: legal_name, department, phone, email, address, portal_url, source_url.
         Departments: collections, recovery, legal, settlements, iso_broker.
       </p>
-      <input name="file" type="file" accept=".csv,text/csv" required />
+      <input name="file" type="file" accept=".csv,text/csv" className="w-full min-w-0 text-sm" required />
       <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Import</button>
       {message ? <p className="text-sm text-navy">{message}</p> : null}
     </form>

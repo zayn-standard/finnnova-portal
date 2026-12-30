@@ -59,7 +59,17 @@ function playChaChing(enabled: boolean) {
 }
 
 export type FloorStats = { submitted: number; active: number; earned: number; pending: number };
-export type FloorFile = { id: string; name: string; stage: string; enrolledDebt: number; programFee: number | null };
+export type FloorFile = {
+  id: string;
+  name: string;
+  stage: string;
+  enrolledDebt: number;
+  programFee: number | null;
+  feeCollected?: number;
+  settlementAvailable?: number;
+  weeklyPayment?: number;
+  extra?: Record<string, string>;
+};
 
 function ProgressRing({ value, max, reduced }: { value: number; max: number; reduced: boolean }) {
   const radius = 54;
