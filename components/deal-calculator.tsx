@@ -36,7 +36,7 @@ export function DealCalculator({
   merchants = [],
   initialDebts,
   initialState = "FL",
-  initialWeeklyPayment = 2564,
+  initialWeeklyPayment,
   merchantId,
 }: {
   audience: "staff" | "merchant";
@@ -49,11 +49,26 @@ export function DealCalculator({
   initialWeeklyPayment?: number;
   merchantId?: string;
 }) {
-  const [debts, setDebts] = useState<DealDebtLine[]>(
-    initialDebts?.length ? initialDebts : SAMPLE_DEBTS,
-  );
+  const startingDebts = initialDebts?.length ? initialDebts : SAMPLE_DEBTS;
+  const [debts, setDebts] = useState<DealDebtLine[]>(startingDebts);
   const [state, setState] = useState(initialState);
-  const [weeklyPayment, setWeeklyPayment] = useState(String(initialWeeklyPayment || ""));
+  const [weeklyPayment, setWeeklyPayment] = useState(() => {
+    if (initialWeeklyPayment && initialWeeklyPayment > 0) {
+      return String(initialWeeklyPayment);
+    }
+    return String(
+      calculateDealQuote(
+        {
+          debts: startingDebts,
+          state: initialState,
+          weeklyPayment: 1,
+          isoCommissionRate: 0.2,
+        },
+        settings,
+        addOnTiers,
+      ).minimumWeeklyPayment,
+    );
+  });
   const [termWeeks, setTermWeeks] = useState("");
   const [isoRate, setIsoRate] = useState(0.2);
   const [addOnTierCode, setAddOnTierCode] = useState("");
@@ -330,7 +345,7 @@ export function DealCalculator({
           />
           <Row
             label="Minimum weekly payment for 26 weeks"
-            value={`${formatUsd(quote.minimumWeeklyPayment)} (${(settings.minimumWeeklyPaymentPer100k / 1000).toFixed(3)}% of enrolled debt)`}
+            value={`${formatUsd(quote.minimumWeeklyPayment)} · rounded up so the fee clears in 26 weeks`}
           />
           {audience === "staff" ? (
             <>

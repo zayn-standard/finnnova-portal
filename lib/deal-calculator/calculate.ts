@@ -4,8 +4,12 @@ import {
   DEFAULT_RESTRICTED_STATE_CODES,
 } from "@/config/program";
 import type { CitadelTier } from "@/lib/cost-sheet/calculate";
+import {
+  FEE_COLLECTION_WEEKS,
+  minimumWeeklyPaymentToClearFee,
+} from "@/lib/cost-sheet/program-payment";
 
-export const FEE_COLLECTION_WEEKS = 26;
+export { FEE_COLLECTION_WEEKS };
 export const PENDING_FEE_COLLECTION_RATE = 0.5;
 export const ISO_CALCULATOR_RATES = [0.15, 0.2, 0.25, 0.3] as const;
 
@@ -116,7 +120,18 @@ export function calculateDealQuote(
     0,
   );
   const fee = roundRatioToCents(enrolledCents, settings.programFeeRate);
-  const minimum = roundRatioToCents(enrolledCents, settings.minimumWeeklyPaymentPer100k / 100000);
+  const clearance = minimumWeeklyPaymentToClearFee({
+    enrolledDebt: centsToDollars(enrolledCents),
+    feeRate: settings.programFeeRate,
+    collectionRate: settings.weeklyFeeCollectionRate,
+  });
+  const configuredMinimumCents = Math.ceil(
+    (enrolledCents * settings.minimumWeeklyPaymentPer100k) / 100000 - 1e-6,
+  );
+  const minimum = {
+    exact: clearance.exact,
+    rounded: Math.max(dollarsToCents(clearance.roundedUp), configuredMinimumCents),
+  };
 
   const termWeeks =
     input.termWeeks && input.termWeeks > 0 ? Math.round(input.termWeeks) : null;

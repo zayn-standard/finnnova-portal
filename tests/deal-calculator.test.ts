@@ -19,7 +19,7 @@ describe("deal calculator", () => {
     expect(quote.programFeeAmount).toBe(22000);
     expect(quote.weeklyFeeShare).toBe(846.12);
     expect(quote.weeklyRemainderAfterFee).toBe(1717.88);
-    expect(quote.minimumWeeklyPayment).toBe(2564);
+    expect(quote.minimumWeeklyPayment).toBe(2564.11);
     expect(quote.isoCommissionPerPayment).toBe(169.22);
     expect(quote.finnovaNetPerPayment).toBe(676.9);
   });
@@ -34,7 +34,19 @@ describe("deal calculator", () => {
     expect(quote.weeksToCollectFee).toBe(27);
     expect(weeksToCollectFee(100000, 2564)).toBe(27);
     expect(quote.flags.feeBeyond26Weeks).toBe(true);
+    expect(quote.flags.belowWeeklyMinimum).toBe(true);
     expect(quote.within26Weeks).toBe(false);
+
+    const cleared = calculateDealQuote({ ...sample, weeklyPayment: 2564.11 });
+    expect(cleared.minimumWeeklyPayment).toBe(2564.11);
+    expect(cleared.weeklyFeeShare).toBe(846.16);
+    expect(cleared.weeksToCollectFee).toBe(26);
+    expect(cleared.within26Weeks).toBe(true);
+    expect(cleared.flags.feeBeyond26Weeks).toBe(false);
+    expect(cleared.flags.belowWeeklyMinimum).toBe(false);
+    const clearedCollected = cleared.schedule.reduce((total, row) => total + dollarsToCents(row.feeCollected), 0);
+    expect(clearedCollected).toBe(dollarsToCents(22000));
+    expect(cleared.schedule).toHaveLength(26);
   });
 
   it("rounds half-up to the cent and records the unrounded amount", () => {

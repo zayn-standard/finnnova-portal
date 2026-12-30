@@ -9,7 +9,7 @@ test.describe("qualification", () => {
     expect(await response.json()).toMatchObject({ ok: true, qualified: true });
     await page.goto("/qualify/plan");
     await expect(page.getByRole("heading", { name: "Review the plan and cost sheet" })).toBeVisible();
-    await expect(page.getByText("$17,600.00")).toBeVisible();
+    await expect(page.getByText("$17,600.00", { exact: true })).toBeVisible();
     await page.getByLabel("Include the optional add-on").check();
     await expect(page.getByLabel("Add-on tier")).toBeVisible();
     const planText = await page.locator("body").innerText();

@@ -64,16 +64,17 @@ export function WeeklyExplainer({
             className={fieldClass}
             type="number"
             min={1}
-            step={1}
+            step="0.01"
             value={weeklyPayment}
             onChange={(event) => setWeeklyPayment(Number(event.target.value) || 0)}
           />
         </label>
         <p className="text-sm text-muted">
-          The default weekly figure is the configured floor of{" "}
-          {formatUsd(DEFAULT_PROGRAM_SETTINGS.minimumWeeklyPaymentPer100k)} per
-          $100,000 of enrolled debt. A lower payment needs a written admin
-          exception. This explainer uses the same fee math as the cost sheet.
+          The default weekly figure is rounded up to the cent so 26 weeks of the
+          33% fee share covers the program fee. For $100,000 enrolled, that
+          minimum is {formatUsd(minimumWeeklyPayment(100000))}. A lower payment
+          needs a written admin exception. This explainer uses the same fee math
+          as the cost sheet.
         </p>
       </div>
       <dl className="grid gap-3 sm:grid-cols-2">

@@ -35,7 +35,7 @@ export async function renderDealQuotePdf(quote: DealQuote, audience: "staff" | "
   write(`Fee from each cleared payment: ${money(quote.weeklyFeeShare)}`);
   write(`Amount after the fee each week: ${money(quote.weeklyRemainderAfterFee)}`);
   write(`Weeks to collect the fee: ${quote.weeksToCollectFee ?? "n/a"}`);
-  write(`Minimum weekly payment: ${money(quote.minimumWeeklyPayment)}`);
+  write(`Minimum weekly payment, rounded up to clear the fee in 26 weeks: ${money(quote.minimumWeeklyPayment)}`);
   if (audience === "staff") {
     write(`ISO commission per payment: ${money(quote.isoCommissionPerPayment)}`);
     write(`ISO commission per month: ${money(quote.isoCommissionPerMonth)}`);
