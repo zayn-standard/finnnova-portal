@@ -120,9 +120,47 @@ export function stackingSteps(example: typeof STACKING_EXAMPLE = STACKING_EXAMPL
 }
 
 /** Facts about the program that the site states as numbers. */
-export const PROGRAM_FACTS = [
+export type ProgramFact = { value: number; suffix: string; label: string; detail: string };
+
+export const PROGRAM_FACTS: ProgramFact[] = [
   { value: 22, suffix: "%", label: "Program fee", detail: "of enrolled debt, written on the cost sheet before anything is signed." },
   { value: 33, suffix: "%", label: "Of each weekly payment", detail: "goes toward the fee while it is being collected. The rest is set aside." },
   { value: 26, suffix: " weeks", label: "To collect the fee", detail: "at the weekly minimum. After that, every dollar is set aside." },
   { value: 5, suffix: " business days", label: "To cancel", detail: "after signing, for a full refund of program fees." },
 ] as const;
+
+export const WEEKLY_DEBITS_MIN = 500;
+export const WEEKLY_DEBITS_MAX = 60_000;
+export const WEEKLY_DEBITS_STEP = 250;
+
+export type PaymentComparison = {
+  enrolledDebt: number;
+  weeklyDebits: number;
+  weeklyPayment: number;
+  difference: number;
+};
+
+/**
+ * The home-page comparison: what the visitor says their debits pull each
+ * week, next to the program weekly minimum for the debt they pick. The
+ * program figure is the same minimum the cost sheet uses. The debit figure is
+ * the visitor's own input. Nothing here is a savings or settlement claim.
+ */
+export function paymentComparison(
+  enrolledDebt: number,
+  weeklyDebits: number,
+  options: { programFeeRate?: number; weeklyFeeCollectionRate?: number } = {},
+): PaymentComparison {
+  const feeRate = options.programFeeRate ?? DEFAULT_PROGRAM_SETTINGS.programFeeRate;
+  const shareRate = options.weeklyFeeCollectionRate ?? DEFAULT_PROGRAM_SETTINGS.weeklyFeeCollectionRate;
+  const weeklyPayment = minimumWeeklyPayment(enrolledDebt, undefined, feeRate, shareRate);
+  return { enrolledDebt, weeklyDebits, weeklyPayment, difference: cents(weeklyDebits - weeklyPayment) };
+}
+
+/** Home-page facts. Program terms only; fee mechanics live on How it works and Fees and risks. */
+export const HOME_FACTS: ProgramFact[] = [
+  { value: 1, suffix: " payment", label: "Each week", detail: "One scheduled weekly payment into a Reliant account you own, in place of daily pulls." },
+  { value: 50, suffix: "K", label: "Minimum enrolled debt", detail: "Unsecured business debt of $50,000 or more. Below that, the file does not fit." },
+  { value: 22, suffix: "%", label: "Program fee", detail: "of enrolled debt, written on the cost sheet before anything is signed." },
+  { value: 5, suffix: " business days", label: "To cancel", detail: "after signing, for a full refund of program fees." },
+];
