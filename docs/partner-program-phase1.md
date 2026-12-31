@@ -19,10 +19,17 @@ The portal raises a partner's rate automatically at 10 and 20 active deals, whic
 
 Open points for Montague: whether existing signed partners need a counter-signature or a notice, and whether the portal's 90-day hold should match the agreement's wording exactly (today the portal holds a tier for 90 days after a drop).
 
-## Still waiting on Zayn
+## Answered Dec 31, 2026
 
-- Who the partner managers are, in rotation order. The table is in place and empty; partners stay unassigned until he adds them.
-- Whether existing partners come in from a list.
+- **Partner managers:** none for now. Two partners are signed up (Ibby and one more) and Zayn handles that flow himself until two to five files are enrolled and ads are running. He is the only manager until then; he adds himself on the Partners admin page once the migration is live.
+- **Importing partners:** no list to import.
+
+## Carried into Phase 2 from Zayn's Dec 31 notes
+
+- Add a manager with one button; new partners auto-assign so every manager stays even (built in Phase 1).
+- Reassign a partner to another manager from a name list, with a yes first (planned in Phase 2). Zayn's case: a partner hears one pitch and wants to work with Jana or Victor instead.
+- Each manager has a booking link; partners book a call when they have a file.
+- A complete file: application, last four months of bank statements, every funding contract, and a full debt schedule with funder name, original amount, payoff amount, zero-balance letters where they exist, payment amount and frequency, secured or unsecured. Partners can upload these on the deal page today (bank statements, debt schedule, other). Phase 2 adds the full checklist with per-item status and the structured debt schedule. Missing items never block a submission; they show as "what's missing".
 
 ## What shipped in Phase 1 (branch claude/partner-phase1-1798721008)
 
