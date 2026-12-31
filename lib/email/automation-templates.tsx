@@ -9,7 +9,7 @@ import {
   Text,
 } from "react-email";
 import {
-  EMAIL_POSTAL_FOOTER,
+  emailPostalFooter,
   type AutomationTemplateId,
 } from "@/lib/email/automations";
 
@@ -102,6 +102,36 @@ const COPY: Record<
     heading: "A spiff is yours",
     body: "Enough referred files enrolled this month to earn a spiff. An admin reviews it, then it pays with your next statement.",
   },
+  partner_welcome_0: {
+    subject: "Welcome to FinNova. Here is how to send your first deal",
+    heading: "Welcome aboard",
+    body: "Your referral link and the deal form are on your partner Home. Send a client who is carrying short-term working capital and we take it from there. Results vary and nothing is promised to the client.",
+  },
+  partner_welcome_2: {
+    subject: "What a complete file looks like",
+    heading: "What to send with a deal",
+    body: "The application, the last four months of bank statements, every funding contract, and a debt schedule. Missing pieces never hold a deal up. They just make the first call faster.",
+  },
+  partner_welcome_5: {
+    subject: "Who to send to FinNova",
+    heading: "The client who fits",
+    body: "A business paying on short-term working capital it cannot keep up with. FinNova is not a lender and not a law firm, and we never tell a client to stop paying anyone. We review, then talk to the client about their options.",
+  },
+  partner_welcome_10: {
+    subject: "Your manager at FinNova",
+    heading: "One person, one number",
+    body: "You have one manager at FinNova. Book a call when you have a file, or reply to this email and it goes straight to them.",
+  },
+  partner_never_sent: {
+    subject: "Got a file we should look at?",
+    heading: "Still here when you have one",
+    body: "When a client of yours is carrying short-term working capital, send the deal from your partner Home or book a call with your manager. Results vary; we look at every file.",
+  },
+  partner_quiet: {
+    subject: "Checking in from FinNova",
+    heading: "It has been a while",
+    body: "Your earlier deals are still on your Home with where each one stands. When the next client comes up, the deal form is right there, and your manager is a reply away.",
+  },
 };
 
 /** Per-recipient content. When given, it replaces the template's fixed copy. */
@@ -160,7 +190,7 @@ export function AutomationEmail({
               </Link>
             </Text>
           ) : null}
-          <Text style={{ color: "#5c6778", fontSize: "12px" }}>{EMAIL_POSTAL_FOOTER}</Text>
+          <Text style={{ color: "#5c6778", fontSize: "12px" }}>{emailPostalFooter()}</Text>
           {unsubscribeUrl ? (
             <Text style={{ color: "#5c6778", fontSize: "12px" }}>
               <Link href={unsubscribeUrl}>Unsubscribe</Link>
@@ -178,6 +208,8 @@ export function automationCopyIsCompliant(templateId: AutomationTemplateId): boo
     !text.includes("mca") &&
     !text.includes("citadel") &&
     !text.includes("you will save") &&
-    !text.includes("guaranteed")
+    !text.includes("guaranteed") &&
+    !text.includes("stop paying your") &&
+    !text.includes("approved in")
   );
 }

@@ -3,8 +3,11 @@ import { Resend } from "resend";
 import {
   AUTOMATIONS,
   EMAIL_FROM,
+  configuredEmailMailingAddress,
   type AutomationEvent,
 } from "@/lib/email/automations";
+import { listedAdminEmails, listedStaffEmails } from "@/lib/auth/account-link";
+import { MARKETING_GAP_HOURS } from "@/lib/partners/follow-up";
 import {
   AutomationEmail,
   automationSubject,
@@ -22,7 +25,73 @@ type EmitInput = {
   relatedId?: string | null;
   /** Per-recipient copy for events that carry live numbers. Not stored. */
   content?: AutomationContent | null;
+  /** Replies go here instead of the From address. Partner mail uses the manager. */
+  replyTo?: string | null;
 };
+
+const TEAM_ROLES = new Set(["admin", "staff", "team_lead", "negotiator", "compliance", "attorney"]);
+
+/** Staff and admin never get partner marketing, whatever list they are on. */
+async function isTeamAddress(email: string): Promise<boolean> {
+  if ([...listedAdminEmails(), ...listedStaffEmails()].map((item) => item.toLowerCase()).includes(email)) return true;
+  if (isDemoMode()) return false;
+  try {
+    const supabase = createAdminClient();
+    const { data } = await supabase.from("profiles").select("role").ilike("email", email).limit(5);
+    return (data ?? []).some((row) => TEAM_ROLES.has(String(row.role)));
+  } catch {
+    return false;
+  }
+}
+
+async function blockedByDoNotContact(email: string): Promise<boolean> {
+  if (isDemoMode()) return false;
+  try {
+    const supabase = createAdminClient();
+    const { data } = await supabase.rpc("contact_is_blocked", { target_email: email, target_phone: null });
+    return Boolean(data);
+  } catch {
+    return false;
+  }
+}
+
+/** The last partner marketing email that actually went to this address. */
+async function lastPartnerMarketingSentAt(email: string): Promise<string | null> {
+  if (isDemoMode()) return null;
+  try {
+    const supabase = createAdminClient();
+    const events = (Object.values(AUTOMATIONS).filter((item) => item.partnerMarketing) as Array<{ event: string }>).map((item) => item.event);
+    const { data } = await supabase
+      .from("email_events")
+      .select("created_at")
+      .eq("recipient", email)
+      .eq("status", "sent")
+      .in("event_name", events)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    return data?.[0]?.created_at ? String(data[0].created_at) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Why a partner marketing email must not go out right now, or null.
+ * Each reason is recorded as the event status so Admin, Emails shows it.
+ */
+export async function partnerMarketingBlock(event: AutomationEvent, recipient: string, now = new Date()): Promise<string | null> {
+  const definition = AUTOMATIONS[event];
+  if (!definition.partnerMarketing) return null;
+  if (!configuredEmailMailingAddress()) return "no_mailing_address";
+  if (!unsubscribeUrl(recipient, SITE_URL)) return "no_unsubscribe_link";
+  if (await isTeamAddress(recipient)) return "skipped_team";
+  if (await blockedByDoNotContact(recipient)) return "blocked_do_not_contact";
+  if (definition.partnerMarketing === "campaign") {
+    const last = await lastPartnerMarketingSentAt(recipient);
+    if (last && now.getTime() - new Date(last).getTime() < MARKETING_GAP_HOURS * 3_600_000) return "throttled";
+  }
+  return null;
+}
 
 async function automationPaused(event: AutomationEvent): Promise<boolean> {
   if (isDemoMode()) return true;
@@ -87,6 +156,7 @@ export async function sendAutomationEmail(input: {
   recipient: string;
   relatedId?: string | null;
   content?: AutomationContent | null;
+  replyTo?: string | null;
 }): Promise<string> {
   const definition = AUTOMATIONS[input.event];
   const recipient = input.recipient.trim().toLowerCase();
@@ -100,6 +170,17 @@ export async function sendAutomationEmail(input: {
       status: "unsubscribed",
     });
     return "unsubscribed";
+  }
+  const block = await partnerMarketingBlock(input.event, recipient);
+  if (block) {
+    await recordEvent({
+      event: input.event,
+      templateId: definition.templateId,
+      recipient,
+      relatedId: input.relatedId,
+      status: block,
+    });
+    return block;
   }
 
   const apiKey = process.env.RESEND_API_KEY?.trim();
@@ -126,6 +207,7 @@ export async function sendAutomationEmail(input: {
     const result = await resend.emails.send({
       from: EMAIL_FROM,
       to: recipient,
+      replyTo: input.replyTo?.trim() || undefined,
       subject: input.content?.subject ?? automationSubject(definition.templateId),
       html,
     });
@@ -204,9 +286,28 @@ export async function emitEmailEvent(input: EmitInput): Promise<void> {
       recipient,
       relatedId: input.relatedId,
       content: input.content ?? null,
+      replyTo: input.replyTo ?? null,
     });
   } catch {
     logError("email_event_emit_failed", { event: input.event });
+  }
+}
+
+/** When this event last went to the recipient, whatever its status. */
+export async function lastEmailEventAt(event: AutomationEvent, recipient: string): Promise<string | null> {
+  if (isDemoMode()) return null;
+  try {
+    const supabase = createAdminClient();
+    const { data } = await supabase
+      .from("email_events")
+      .select("created_at")
+      .eq("event_name", event)
+      .eq("recipient", recipient.trim().toLowerCase())
+      .order("created_at", { ascending: false })
+      .limit(1);
+    return data?.[0]?.created_at ? String(data[0].created_at) : null;
+  } catch {
+    return null;
   }
 }
 

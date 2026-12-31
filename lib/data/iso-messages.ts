@@ -1,5 +1,6 @@
 import { getPhase2Store } from "@/lib/data/phase2-store";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { addTeamAlert } from "@/lib/data/team-alerts";
 import { isDemoMode } from "@/lib/supabase/env";
 import { logError } from "@/lib/logging";
 
@@ -324,6 +325,28 @@ function sortPartners(a: StaffPartnerThread, b: StaffPartnerThread) {
   return (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? "") || a.legalName.localeCompare(b.legalName);
 }
 
+/** The team bell: a partner wrote in. The message body stays in the thread; the bell gets a preview. */
+async function alertPartnerMessage(isoId: string, body: string): Promise<void> {
+  let name = "a partner";
+  if (!isDemoMode()) {
+    try {
+      const { data } = await createAdminClient().from("isos").select("legal_name").eq("id", isoId).maybeSingle();
+      if (data?.legal_name) name = String(data.legal_name);
+    } catch {
+      // The alert still goes out with the generic name.
+    }
+  } else {
+    name = "Founding ISO";
+  }
+  await addTeamAlert({
+    kind: "partner_message",
+    title: `Message from ${name}`,
+    body: body.length > 140 ? `${body.slice(0, 140)}…` : body,
+    href: `/staff/partner-messages?iso=${encodeURIComponent(isoId)}`,
+    isoId,
+  });
+}
+
 export async function sendIsoMessage(options: {
   isoId: string;
   merchantId: string | null;
@@ -349,7 +372,7 @@ export async function sendIsoMessage(options: {
       readByIsoAt: options.senderRole === "iso" ? now : null,
       readByStaffAt: options.senderRole === "staff" ? now : null,
     });
-    // Phase 3: emit a partner/staff notification here; nothing sends in Phase 1.
+    if (options.senderRole === "iso") await alertPartnerMessage(options.isoId, body);
     return { ok: true, id };
   }
   try {
@@ -371,7 +394,7 @@ export async function sendIsoMessage(options: {
       logError("iso_message_send_failed");
       return { ok: false, error: "The message could not be sent." };
     }
-    // Phase 3: emit a partner/staff notification here; nothing sends in Phase 1.
+    if (options.senderRole === "iso") await alertPartnerMessage(options.isoId, body);
     return { ok: true, id: String(data.id) };
   } catch {
     logError("iso_message_send_failed");

@@ -11,6 +11,8 @@ import {
 import { ISO_AGREEMENT_VERSION } from "@/lib/iso/agreement-master";
 import { buildSignedAgreementPdf } from "@/lib/iso/pdfs";
 import { sendPortalEmail } from "@/lib/email/send";
+import { startPartnerWelcome } from "@/lib/data/partner-mail";
+import { addTeamAlert } from "@/lib/data/team-alerts";
 import { getRequestAuditMeta } from "@/lib/request-meta";
 import { logError } from "@/lib/logging";
 
@@ -121,6 +123,15 @@ export async function POST(request: Request) {
       template: "iso_agreement_signed",
       body: `${iso.legalName} signed the ISO agreement. Email: ${iso.email}. Code: ${iso.referralCode}.`,
     });
+    await addTeamAlert({
+      kind: "partner_signed",
+      title: `New partner: ${iso.legalName}`,
+      body: "Signed the agreement. The welcome call is the first touch.",
+      href: `/staff/partners/${iso.id}`,
+      isoId: iso.id,
+    });
+    // The welcome drip. Each email checks its own switch and every send gate when its time comes.
+    await startPartnerWelcome(iso.id);
     return NextResponse.json({ ok: true, next: "/iso/onboarding/done" });
   } catch {
     logError("iso_agreement_sign_failed");
