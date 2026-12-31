@@ -29,7 +29,7 @@ test.describe("team desk", () => {
 
     await page.goto(`/staff/partners/${IDS.foundingIso}`);
     await expect(page.getByRole("heading", { name: "E2E Founding ISO" })).toBeVisible();
-    await expect(page.getByText("E2E Manager A")).toBeVisible();
+    await expect(page.getByText("E2E Manager A", { exact: true })).toBeVisible();
 
     const logged = await page.request.post("/api/staff/partners", {
       data: { action: "log", isoId: IDS.foundingIso, kind: "call", outcome: "answered", note: "Walked through the pipeline." },
