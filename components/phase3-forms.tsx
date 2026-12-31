@@ -1,34 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { offerActionsFor } from "@/lib/settlements/approval";
-
-function usePoster() {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
-
-  async function post(url: string, body: Record<string, unknown> | FormData) {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: body instanceof FormData ? undefined : { "Content-Type": "application/json" },
-      body: body instanceof FormData ? body : JSON.stringify(body),
-    });
-    const data = (await response.json()) as { ok: boolean; error?: string; imported?: number };
-    setMessage(
-      data.ok
-        ? data.imported != null
-          ? `Imported ${data.imported} rows.`
-          : "Saved."
-        : data.error || "Could not save.",
-    );
-    if (data.ok) {
-      router.refresh();
-    }
-  }
-
-  return { message, post };
-}
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 export function OutreachForm({
   merchantId,
@@ -37,23 +12,29 @@ export function OutreachForm({
   merchantId: string;
   unlocked: boolean;
 }) {
-  const { message, post } = usePoster();
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  const action = usePortalAction();
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!unlocked) {
       return;
     }
-    const form = new FormData(event.currentTarget);
-    void post("/api/creditors/outreach", {
-      merchantId,
-      channel: String(form.get("channel") || "call"),
-      outcome: String(form.get("outcome") || ""),
-      nextFollowUp: String(form.get("nextFollowUp") || ""),
-      notes: String(form.get("notes") || ""),
-    });
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const result = await action.run(
+      () =>
+        postJson("/api/creditors/outreach", {
+          merchantId,
+          channel: String(data.get("channel") || "call"),
+          outcome: String(data.get("outcome") || ""),
+          nextFollowUp: String(data.get("nextFollowUp") || ""),
+          notes: String(data.get("notes") || ""),
+        }),
+      { success: "Outreach saved.", failure: "Could not save." },
+    );
+    if (result?.ok) form.reset();
   }
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Log outreach</h3>
       <p className="text-xs text-muted">
         {unlocked
@@ -68,34 +49,54 @@ export function OutreachForm({
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="outcome" placeholder="Outcome" />
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="nextFollowUp" type="date" />
       <textarea className="w-full rounded-2xl border border-line px-3 py-2" name="notes" required />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white disabled:opacity-50" type="submit" disabled={!unlocked}>Save outreach</button>
-      {message ? <p className="text-sm text-navy">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved" disabled={!unlocked}>
+        Save outreach
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
 
 export function OfferForm({ merchantId, debtId }: { merchantId: string; debtId: string }) {
-  const { message, post } = usePoster();
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  const action = usePortalAction();
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void post("/api/settlements/approve", {
-      action: "create",
-      merchantId,
-      debtId,
-      offeredAmount: Number(form.get("offeredAmount") || 0),
-      scheduleText: String(form.get("scheduleText") || ""),
-    });
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const result = await action.run(
+      () =>
+        postJson("/api/settlements/approve", {
+          action: "create",
+          merchantId,
+          debtId,
+          offeredAmount: Number(data.get("offeredAmount") || 0),
+          scheduleText: String(data.get("scheduleText") || ""),
+        }),
+      { success: "Offer saved.", failure: "Could not save." },
+    );
+    if (result?.ok) form.reset();
   }
   return (
-    <form onSubmit={onSubmit} className="mt-2 flex flex-wrap gap-2">
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-2 flex flex-wrap gap-2">
       <input className="rounded-2xl border border-line px-3 py-2 text-sm" name="offeredAmount" type="number" min="1" placeholder="Offer amount" required />
       <input className="rounded-2xl border border-line px-3 py-2 text-sm" name="scheduleText" placeholder="Schedule" />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Save offer</button>
-      {message ? <p className="w-full text-sm text-navy">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved">
+        Save offer
+      </ActionButton>
+      <div className="w-full">
+        <ActionMessage state={action.state} message={action.message} />
+      </div>
     </form>
   );
 }
+
+const OFFER_ACTION_LABELS: Record<string, { pending: string; done: string; success: string }> = {
+  present: { pending: "Presenting", done: "Presented", success: "Offer presented to the merchant." },
+  approve: { pending: "Approving", done: "Approved", success: "Offer approved." },
+  decline: { pending: "Declining", done: "Declined", success: "Offer declined." },
+  compliance_approve: { pending: "Approving", done: "Approved", success: "Compliance approval recorded." },
+  accept: { pending: "Accepting", done: "Accepted", success: "Offer accepted." },
+};
 
 export function OfferActions({
   merchantId,
@@ -108,95 +109,129 @@ export function OfferActions({
   role: string;
   status: string;
 }) {
-  const { message, post } = usePoster();
+  const action = usePortalAction();
+  const [active, setActive] = useState<string | null>(null);
   const actions = offerActionsFor(role, status);
+
+  async function run(key: string, body: Record<string, unknown>) {
+    setActive(key);
+    await action.run(() => postJson("/api/settlements/approve", { merchantId, offerId, ...body }), {
+      success: OFFER_ACTION_LABELS[key].success,
+      failure: "Could not save.",
+    });
+  }
+
+  const stateFor = (key: string) => (active === key ? action.state : "idle");
+  const lockedFor = (key: string) => action.pending && active !== key;
+
   if (!actions.present && !actions.merchantDecide && !actions.complianceApprove && !actions.accept) {
-    return message ? <p className="mt-2 text-sm text-navy">{message}</p> : null;
+    return action.message ? (
+      <div className="mt-2">
+        <ActionMessage state={action.state} message={action.message} />
+      </div>
+    ) : null;
   }
   return (
     <div className="mt-2 flex flex-wrap gap-2 text-sm">
       {actions.present ? (
-        <button
-          className="rounded-2xl border border-line px-2 py-1"
-          type="button"
-          onClick={() => void post("/api/settlements/approve", { action: "present", merchantId, offerId })}
+        <ActionButton
+          size="sm"
+          variant="secondary"
+          state={stateFor("present")}
+          pendingLabel={OFFER_ACTION_LABELS.present.pending}
+          doneLabel={OFFER_ACTION_LABELS.present.done}
+          disabled={lockedFor("present")}
+          onClick={() => void run("present", { action: "present" })}
         >
           Present to merchant
-        </button>
+        </ActionButton>
       ) : null}
       {actions.merchantDecide ? (
         <>
-          <button
-            className="rounded-2xl border border-line px-2 py-1"
-            type="button"
+          <ActionButton
+            size="sm"
+            variant="secondary"
+            state={stateFor("approve")}
+            pendingLabel={OFFER_ACTION_LABELS.approve.pending}
+            doneLabel={OFFER_ACTION_LABELS.approve.done}
+            disabled={lockedFor("approve")}
             onClick={() =>
-              void post("/api/settlements/approve", {
+              void run("approve", {
                 action: "merchant_decide",
-                merchantId,
-                offerId,
                 approved: true,
                 note: "Merchant approved the presented amount and schedule.",
               })
             }
           >
             Approve offer
-          </button>
-          <button
-            className="rounded-2xl border border-line px-2 py-1"
-            type="button"
-            onClick={() =>
-              void post("/api/settlements/approve", {
-                action: "merchant_decide",
-                merchantId,
-                offerId,
-                approved: false,
-              })
-            }
+          </ActionButton>
+          <ActionButton
+            size="sm"
+            variant="secondary"
+            state={stateFor("decline")}
+            pendingLabel={OFFER_ACTION_LABELS.decline.pending}
+            doneLabel={OFFER_ACTION_LABELS.decline.done}
+            disabled={lockedFor("decline")}
+            onClick={() => void run("decline", { action: "merchant_decide", approved: false })}
           >
             Decline offer
-          </button>
+          </ActionButton>
         </>
       ) : null}
       {actions.complianceApprove ? (
-        <button
-          className="rounded-2xl border border-line px-2 py-1"
-          type="button"
-          onClick={() =>
-            void post("/api/settlements/approve", { action: "compliance_approve", merchantId, offerId })
-          }
+        <ActionButton
+          size="sm"
+          variant="secondary"
+          state={stateFor("compliance_approve")}
+          pendingLabel={OFFER_ACTION_LABELS.compliance_approve.pending}
+          doneLabel={OFFER_ACTION_LABELS.compliance_approve.done}
+          disabled={lockedFor("compliance_approve")}
+          onClick={() => void run("compliance_approve", { action: "compliance_approve" })}
         >
           Admin/compliance approve
-        </button>
+        </ActionButton>
       ) : null}
       {actions.accept ? (
-        <button
-          className="rounded-2xl border border-line px-2 py-1"
-          type="button"
-          onClick={() => void post("/api/settlements/approve", { action: "accept", merchantId, offerId })}
+        <ActionButton
+          size="sm"
+          variant="secondary"
+          state={stateFor("accept")}
+          pendingLabel={OFFER_ACTION_LABELS.accept.pending}
+          doneLabel={OFFER_ACTION_LABELS.accept.done}
+          disabled={lockedFor("accept")}
+          onClick={() => void run("accept", { action: "accept" })}
         >
           Accept if gate passes
-        </button>
+        </ActionButton>
       ) : null}
-      {message ? <p className="w-full text-navy">{message}</p> : null}
+      <div className="w-full">
+        <ActionMessage state={action.state} message={action.message} />
+      </div>
     </div>
   );
 }
 
 export function LegalEventForm({ merchantId }: { merchantId: string }) {
-  const { message, post } = usePoster();
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  const action = usePortalAction();
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void post("/api/legal-events", {
-      merchantId,
-      eventType: String(form.get("eventType") || "lawsuit"),
-      filedOn: String(form.get("filedOn") || ""),
-      answerDeadline: String(form.get("answerDeadline") || ""),
-      notes: String(form.get("notes") || ""),
-    });
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const result = await action.run(
+      () =>
+        postJson("/api/legal-events", {
+          merchantId,
+          eventType: String(data.get("eventType") || "lawsuit"),
+          filedOn: String(data.get("filedOn") || ""),
+          answerDeadline: String(data.get("answerDeadline") || ""),
+          notes: String(data.get("notes") || ""),
+        }),
+      { success: "Legal event logged.", failure: "Could not save." },
+    );
+    if (result?.ok) form.reset();
   }
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Legal event</h3>
       <select className="w-full rounded-2xl border border-line px-3 py-2" name="eventType" defaultValue="lawsuit">
         <option value="lawsuit">Lawsuit</option>
@@ -209,8 +244,10 @@ export function LegalEventForm({ merchantId }: { merchantId: string }) {
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="filedOn" type="date" />
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="answerDeadline" type="date" />
       <textarea className="w-full rounded-2xl border border-line px-3 py-2" name="notes" placeholder="Notes. No legal advice." />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Log legal event</button>
-      {message ? <p className="text-sm text-navy">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Logging" doneLabel="Logged">
+        Log legal event
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
@@ -222,19 +259,25 @@ export function ComplaintForm({
   merchantId?: string | null;
   merchants?: Array<{ id: string; legalName: string }>;
 }) {
-  const { message, post } = usePoster();
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  const action = usePortalAction();
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void post("/api/complaints", {
-      merchantId: merchantId || String(form.get("merchantId") || "") || undefined,
-      channel: String(form.get("channel") || ""),
-      concern: String(form.get("concern") || ""),
-      requestedOutcome: String(form.get("requestedOutcome") || ""),
-    });
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const result = await action.run(
+      () =>
+        postJson("/api/complaints", {
+          merchantId: merchantId || String(data.get("merchantId") || "") || undefined,
+          channel: String(data.get("channel") || ""),
+          concern: String(data.get("concern") || ""),
+          requestedOutcome: String(data.get("requestedOutcome") || ""),
+        }),
+      { success: "Complaint logged.", failure: "Could not save." },
+    );
+    if (result?.ok) form.reset();
   }
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Log a complaint</h3>
       <p className="text-xs text-muted">Acknowledge in 2 business days. Reliant written notice in 3.</p>
       {!merchantId && merchants ? (
@@ -255,31 +298,41 @@ export function ComplaintForm({
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="channel" placeholder="Channel" required />
       <textarea className="w-full rounded-2xl border border-line px-3 py-2" name="concern" placeholder="Concern" required />
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="requestedOutcome" placeholder="Requested outcome" />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Log complaint</button>
-      {message ? <p className="text-sm text-navy">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Logging" doneLabel="Logged">
+        Log complaint
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
 
 export function CancellationForm({ merchantId }: { merchantId: string }) {
-  const { message, post } = usePoster();
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  const action = usePortalAction();
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void post("/api/cancellations", {
-      merchantId,
-      reason: String(form.get("reason") || ""),
-    });
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const result = await action.run(
+      () =>
+        postJson("/api/cancellations", {
+          merchantId,
+          reason: String(data.get("reason") || ""),
+        }),
+      { success: "Cancellation requested.", failure: "Could not save." },
+    );
+    if (result?.ok) form.reset();
   }
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Cancellation request</h3>
       <p className="text-xs text-muted">
         Five-business-day refund window is calculated from signing. Refund approval stays pending for admin.
       </p>
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="reason" placeholder="Reason" required />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Request cancellation</button>
-      {message ? <p className="text-sm text-navy">{message}</p> : null}
+      <ActionButton type="submit" variant="danger" state={action.state} pendingLabel="Requesting" doneLabel="Requested">
+        Request cancellation
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
@@ -291,16 +344,20 @@ export function RetentionForm({
   merchantId?: string;
   merchants?: Array<{ id: string; legalName: string }>;
 }) {
-  const { message, post } = usePoster();
+  const action = usePortalAction();
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void post("/api/retention", {
-      merchantId: merchantId || String(form.get("merchantId") || ""),
-      legalHold: form.get("legalHold") === "on",
-      holdReason: String(form.get("holdReason") || ""),
-      retainUntil: String(form.get("retainUntil") || ""),
-    });
+    const data = new FormData(event.currentTarget);
+    void action.run(
+      () =>
+        postJson("/api/retention", {
+          merchantId: merchantId || String(data.get("merchantId") || ""),
+          legalHold: data.get("legalHold") === "on",
+          holdReason: String(data.get("holdReason") || ""),
+          retainUntil: String(data.get("retainUntil") || ""),
+        }),
+      { success: "Retention flag saved.", failure: "Could not save." },
+    );
   }
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
@@ -326,22 +383,28 @@ export function RetentionForm({
       </label>
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="holdReason" placeholder="Hold reason" />
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="retainUntil" type="date" />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Save retention flag</button>
-      {message ? <p className="text-sm text-navy">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved">
+        Save retention flag
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
 
 export function ProgramPaymentForm({ merchantId }: { merchantId: string }) {
-  const { message, post } = usePoster();
+  const action = usePortalAction();
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void post("/api/program-payment", {
-      merchantId,
-      programWeeklyPayment: Number(form.get("programWeeklyPayment") || 0),
-      exceptionReason: String(form.get("exceptionReason") || "") || undefined,
-    });
+    const data = new FormData(event.currentTarget);
+    void action.run(
+      () =>
+        postJson("/api/program-payment", {
+          merchantId,
+          programWeeklyPayment: Number(data.get("programWeeklyPayment") || 0),
+          exceptionReason: String(data.get("exceptionReason") || "") || undefined,
+        }),
+      { success: "Program payment saved.", failure: "Could not save." },
+    );
   }
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
@@ -351,8 +414,10 @@ export function ProgramPaymentForm({ merchantId }: { merchantId: string }) {
       </p>
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="programWeeklyPayment" type="number" min="1" required />
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="exceptionReason" placeholder="Admin exception reason, if needed" />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Save program payment</button>
-      {message ? <p className="text-sm text-navy">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved">
+        Save program payment
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
@@ -366,41 +431,60 @@ export function DocumentUploadForm({
   merchantId?: string;
   isoId?: string;
 }) {
-  const { message, post } = usePoster();
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  const action = usePortalAction();
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    form.set("documentType", documentType);
-    if (merchantId) form.set("merchantId", merchantId);
-    if (isoId) form.set("isoId", isoId);
-    void post("/api/documents/upload", form);
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    data.set("documentType", documentType);
+    if (merchantId) data.set("merchantId", merchantId);
+    if (isoId) data.set("isoId", isoId);
+    const result = await action.run(() => fetch("/api/documents/upload", { method: "POST", body: data }), {
+      success: "Document uploaded.",
+      failure: "Could not upload.",
+    });
+    if (result?.ok) form.reset();
   }
   return (
-    <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-center gap-2">
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-3 flex flex-wrap items-center gap-2">
       <input name="file" type="file" className="w-full min-w-0 text-sm" required />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Upload</button>
-      {message ? <p className="w-full text-sm text-navy">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Uploading" doneLabel="Uploaded">
+        Upload
+      </ActionButton>
+      <div className="w-full">
+        <ActionMessage state={action.state} message={action.message} />
+      </div>
     </form>
   );
 }
 
 export function CreditorImportForm() {
-  const { message, post } = usePoster();
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  const action = usePortalAction<{ imported?: number }>();
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void post("/api/creditors/import", form);
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const result = await action.run(() => fetch("/api/creditors/import", { method: "POST", body: data }), {
+      success: "Import complete.",
+      failure: "Could not import.",
+      onSuccess: (response) => {
+        if (response.imported != null) action.setMessage(`Imported ${response.imported} rows.`);
+      },
+    });
+    if (result?.ok) form.reset();
   }
   return (
-    <form onSubmit={onSubmit} className="mt-6 space-y-2 rounded-2xl border border-line bg-card p-4">
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-6 space-y-2 rounded-2xl border border-line bg-card p-4">
       <h2 className="font-semibold text-xl text-navy">Import creditor CSV</h2>
       <p className="text-xs text-muted">
         Header: legal_name, department, phone, email, address, portal_url, source_url.
         Departments: collections, recovery, legal, settlements, iso_broker.
       </p>
       <input name="file" type="file" accept=".csv,text/csv" className="w-full min-w-0 text-sm" required />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">Import</button>
-      {message ? <p className="text-sm text-navy">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Importing" doneLabel="Imported">
+        Import
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }

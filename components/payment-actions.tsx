@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 export function PaymentActions({
   paymentId,
@@ -10,37 +11,48 @@ export function PaymentActions({
   paymentId: string;
   status: string;
 }) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const action = usePortalAction();
+  const [active, setActive] = useState<"clear" | "return" | null>(null);
 
-  async function run(action: "clear" | "return") {
-    setError(null);
-    const response = await fetch("/api/payments/clear", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ paymentId, action }),
+  async function run(key: "clear" | "return") {
+    setActive(key);
+    await action.run(() => postJson("/api/payments/clear", { paymentId, action: key }), {
+      success: key === "clear" ? "Payment marked cleared." : "Payment marked returned.",
+      failure: "Payment could not be updated.",
     });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    if (!data.ok) {
-      setError(data.error || "Payment could not be updated.");
-      return;
-    }
-    router.refresh();
   }
 
+  const stateFor = (key: "clear" | "return") => (active === key ? action.state : "idle");
+
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {status === "scheduled" ? (
-        <button type="button" className="text-navy underline" onClick={() => void run("clear")}>
+        <ActionButton
+          size="sm"
+          variant="secondary"
+          state={stateFor("clear")}
+          pendingLabel="Marking"
+          doneLabel="Marked"
+          disabled={action.pending && active !== "clear"}
+          onClick={() => void run("clear")}
+        >
           Mark cleared
-        </button>
+        </ActionButton>
       ) : null}
       {status === "cleared" ? (
-        <button type="button" className="text-navy underline" onClick={() => void run("return")}>
+        <ActionButton
+          size="sm"
+          variant="danger"
+          state={stateFor("return")}
+          pendingLabel="Marking"
+          doneLabel="Marked"
+          disabled={action.pending && active !== "return"}
+          onClick={() => void run("return")}
+        >
           Mark returned
-        </button>
+        </ActionButton>
       ) : null}
-      {error ? <span className="text-danger">{error}</span> : null}
+      <ActionMessage state={action.state} message={action.message} />
     </div>
   );
 }

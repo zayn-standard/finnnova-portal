@@ -18,6 +18,8 @@ import {
   type EnrollmentStep,
   type WireStepPosition,
 } from "@/lib/enrollment/steps";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 export function EnrollmentTracker({
   merchantId,
@@ -37,24 +39,8 @@ export function EnrollmentTracker({
   wirePosition?: WireStepPosition;
 }) {
   const [steps, setSteps] = useState(normalizeCompletedSteps(completed));
-  const [error, setError] = useState<string | null>(null);
   const staff = role === "admin" || role === "staff";
   const order = enrollmentStepOrder(wirePosition);
-
-  async function complete(step: EnrollmentStep, extra: Record<string, unknown>) {
-    setError(null);
-    const response = await fetch("/api/enrollment/complete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ merchantId, step, ...extra }),
-    });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    if (!data.ok) {
-      setError(data.error || "Step could not be completed.");
-      return;
-    }
-    setSteps((current) => [...current, step]);
-  }
 
   return (
     <ol className="space-y-3">
@@ -116,136 +102,199 @@ export function EnrollmentTracker({
                 step={step}
                 merchantId={merchantId}
                 staffName={staffName || ""}
-                onSubmit={(extra) => void complete(step, extra)}
-                onError={setError}
+                onCompleted={() => setSteps((current) => [...current, step])}
               />
             ) : null}
             </div>
           </li>
         );
       })}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
     </ol>
   );
 }
 
-async function uploadEnrollmentFile(merchantId: string, kind: string, file: File) {
+/** A synthetic failed Response so client-side validation flows through the same error path as a server reply. */
+function failure(message: string) {
+  return new Response(JSON.stringify({ ok: false, error: message }), {
+    status: 400,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+/**
+ * Uploads one enrollment file. Returns the storage path, or the failed Response
+ * so the caller can hand it straight back to usePortalAction.
+ */
+async function uploadEnrollmentFile(
+  merchantId: string,
+  kind: string,
+  file: File,
+): Promise<{ storagePath: string } | { failed: Response }> {
   const form = new FormData();
   form.set("merchantId", merchantId);
   form.set("kind", kind);
   form.set("file", file);
   const response = await fetch("/api/enrollment/upload", { method: "POST", body: form });
-  const data = (await response.json()) as { ok: boolean; storagePath?: string; error?: string };
-  if (!data.ok || !data.storagePath) {
-    throw new Error(data.error || "Upload failed.");
+  const data = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { ok: boolean; storagePath?: string; error?: string } | null;
+  if (!response.ok || !data?.ok) {
+    return { failed: response };
   }
-  return data.storagePath;
+  if (!data.storagePath) {
+    return { failed: failure(data.error || "Upload failed.") };
+  }
+  return { storagePath: data.storagePath };
+}
+
+type StepRequest = {
+  extra: Record<string, unknown>;
+  upload?: { field: string; kind: string; pathKey: string; missing: string };
+};
+
+function buildStepRequest(step: EnrollmentStep, form: FormData): StepRequest {
+  if (step === "sales_close") {
+    return { extra: { planReviewed: form.get("planReviewed") === "on" } };
+  }
+  if (step === "disclosures") {
+    return {
+      extra: {
+        disclosureAccepted: form.get("disclosureAccepted") === "on",
+        disclosureVersionId: ACTIVE_DISCLOSURE_VERSION,
+      },
+    };
+  }
+  if (step === "verbal_yes") {
+    return {
+      extra: {
+        zoomLink: String(form.get("zoomLink") || ""),
+        attestedScriptRead: form.get("attestedScriptRead") === "on",
+      },
+      upload: {
+        field: "recording",
+        kind: "recording",
+        pathKey: "recordingStoragePath",
+        missing: "Upload the call recording before completing this step.",
+      },
+    };
+  }
+  if (step === "signer_verification") {
+    return {
+      extra: {
+        signerFullName: String(form.get("signerFullName") || ""),
+        signerTitle: String(form.get("signerTitle") || ""),
+        ownershipPercent: Number(form.get("ownershipPercent") || 0),
+        staffAttested: form.get("staffAttested") === "on",
+        staffAttestName: String(form.get("staffAttestName") || ""),
+        signerNotes: String(form.get("signerNotes") || ""),
+      },
+      upload: {
+        field: "idDocument",
+        kind: "id",
+        pathKey: "idDocumentStoragePath",
+        missing: "Upload the signer ID before completing this step.",
+      },
+    };
+  }
+  if (step === "esign") {
+    return {
+      extra: {
+        esignProvider: String(form.get("esignProvider") || ""),
+        esignEnvelopeId: String(form.get("esignEnvelopeId") || ""),
+        esignMarkedSent: form.get("esignMarkedSent") === "on",
+        esignMarkedSigned: form.get("esignMarkedSigned") === "on",
+      },
+      upload: {
+        field: "signedPacket",
+        kind: "signed_packet",
+        pathKey: "signedPacketPath",
+        missing: "Upload the signed packet before completing this step.",
+      },
+    };
+  }
+  if (step === "reliant_handoff") {
+    return {
+      extra: {
+        reliantAccountId: String(form.get("reliantAccountId") || ""),
+        reliantClientId: String(form.get("reliantClientId") || "") || undefined,
+        firstAchDate: String(form.get("firstAchDate") || ""),
+        weeklyAmount: Number(form.get("weeklyAmount") || 0),
+        reliantOpened: form.get("reliantOpened") === "on",
+      },
+    };
+  }
+  if (step === "zoom_onboarding") {
+    return {
+      extra: {
+        zoomScheduledAt: String(form.get("zoomScheduledAt") || ""),
+        zoomAgenda: String(form.get("zoomAgenda") || ""),
+        zoomNotes: String(form.get("zoomNotes") || ""),
+        zoomHost: String(form.get("zoomHost") || ""),
+        zoomCompleted: form.get("zoomCompleted") === "on",
+      },
+    };
+  }
+  if (step === "citadel_setup") {
+    return { extra: { citadelSetupConfirmed: form.get("citadelSetupConfirmed") === "on" } };
+  }
+  if (step === "outstanding_documents") {
+    return {
+      extra: { outstandingDocumentsCleared: form.get("outstandingDocumentsCleared") === "on" },
+    };
+  }
+  return {
+    extra: {
+      achDay: String(form.get("achDay") || ""),
+      weeklyAmount: Number(form.get("weeklyAmount") || 0),
+      weeklyDrawConfirmed: form.get("weeklyDrawConfirmed") === "on",
+    },
+  };
 }
 
 function StepForm({
   step,
   merchantId,
   staffName,
-  onSubmit,
-  onError,
+  onCompleted,
 }: {
   step: EnrollmentStep;
   merchantId: string;
   staffName: string;
-  onSubmit: (extra: Record<string, unknown>) => void;
-  onError: (message: string) => void;
+  onCompleted: () => void;
 }) {
-  async function handle(event: FormEvent<HTMLFormElement>) {
+  const action = usePortalAction();
+
+  function handle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    try {
-      if (step === "sales_close") {
-        onSubmit({ planReviewed: form.get("planReviewed") === "on" });
-      } else if (step === "disclosures") {
-        onSubmit({
-          disclosureAccepted: form.get("disclosureAccepted") === "on",
-          disclosureVersionId: ACTIVE_DISCLOSURE_VERSION,
-        });
-      } else if (step === "verbal_yes") {
-        const file = form.get("recording");
-        if (!(file instanceof File) || file.size === 0) {
-          onError("Upload the call recording before completing this step.");
-          return;
+    const request = buildStepRequest(step, form);
+    // The upload runs inside the same guarded request, so the button stays
+    // pending through both calls and a second press cannot start another pair.
+    void action.run(
+      async () => {
+        const extra = { ...request.extra };
+        if (request.upload) {
+          const file = form.get(request.upload.field);
+          if (!(file instanceof File) || file.size === 0) {
+            return failure(request.upload.missing);
+          }
+          const uploaded = await uploadEnrollmentFile(merchantId, request.upload.kind, file);
+          if ("failed" in uploaded) {
+            return uploaded.failed;
+          }
+          extra[request.upload.pathKey] = uploaded.storagePath;
         }
-        const recordingStoragePath = await uploadEnrollmentFile(merchantId, "recording", file);
-        onSubmit({
-          zoomLink: String(form.get("zoomLink") || ""),
-          recordingStoragePath,
-          attestedScriptRead: form.get("attestedScriptRead") === "on",
-        });
-      } else if (step === "signer_verification") {
-        const file = form.get("idDocument");
-        if (!(file instanceof File) || file.size === 0) {
-          onError("Upload the signer ID before completing this step.");
-          return;
-        }
-        const idDocumentStoragePath = await uploadEnrollmentFile(merchantId, "id", file);
-        onSubmit({
-          signerFullName: String(form.get("signerFullName") || ""),
-          signerTitle: String(form.get("signerTitle") || ""),
-          ownershipPercent: Number(form.get("ownershipPercent") || 0),
-          idDocumentStoragePath,
-          staffAttested: form.get("staffAttested") === "on",
-          staffAttestName: String(form.get("staffAttestName") || ""),
-          signerNotes: String(form.get("signerNotes") || ""),
-        });
-      } else if (step === "esign") {
-        const file = form.get("signedPacket");
-        if (!(file instanceof File) || file.size === 0) {
-          onError("Upload the signed packet before completing this step.");
-          return;
-        }
-        const signedPacketPath = await uploadEnrollmentFile(merchantId, "signed_packet", file);
-        onSubmit({
-          esignProvider: String(form.get("esignProvider") || ""),
-          esignEnvelopeId: String(form.get("esignEnvelopeId") || ""),
-          signedPacketPath,
-          esignMarkedSent: form.get("esignMarkedSent") === "on",
-          esignMarkedSigned: form.get("esignMarkedSigned") === "on",
-        });
-      } else if (step === "reliant_handoff") {
-        onSubmit({
-          reliantAccountId: String(form.get("reliantAccountId") || ""),
-          reliantClientId: String(form.get("reliantClientId") || "") || undefined,
-          firstAchDate: String(form.get("firstAchDate") || ""),
-          weeklyAmount: Number(form.get("weeklyAmount") || 0),
-          reliantOpened: form.get("reliantOpened") === "on",
-        });
-      } else if (step === "zoom_onboarding") {
-        onSubmit({
-          zoomScheduledAt: String(form.get("zoomScheduledAt") || ""),
-          zoomAgenda: String(form.get("zoomAgenda") || ""),
-          zoomNotes: String(form.get("zoomNotes") || ""),
-          zoomHost: String(form.get("zoomHost") || ""),
-          zoomCompleted: form.get("zoomCompleted") === "on",
-        });
-      } else if (step === "citadel_setup") {
-        onSubmit({ citadelSetupConfirmed: form.get("citadelSetupConfirmed") === "on" });
-      } else if (step === "outstanding_documents") {
-        onSubmit({
-          outstandingDocumentsCleared: form.get("outstandingDocumentsCleared") === "on",
-        });
-      } else {
-        onSubmit({
-          achDay: String(form.get("achDay") || ""),
-          weeklyAmount: Number(form.get("weeklyAmount") || 0),
-          weeklyDrawConfirmed: form.get("weeklyDrawConfirmed") === "on",
-        });
-      }
-    } catch (caught) {
-      onError(caught instanceof Error ? caught.message : "Upload failed.");
-    }
+        return postJson("/api/enrollment/complete", { merchantId, step, ...extra });
+      },
+      { failure: "Step could not be completed.", onSuccess: onCompleted },
+    );
   }
 
   const attestedAt = new Date().toISOString();
 
   return (
-    <form onSubmit={(event) => void handle(event)} className="mt-4 space-y-3 text-sm">
+    <form onSubmit={handle} className="mt-4 space-y-3 text-sm">
       {step === "sales_close" ? (
         <label className="flex items-start gap-2">
           <input type="checkbox" name="planReviewed" required />
@@ -412,9 +461,10 @@ function StepForm({
           </label>
         </div>
       ) : null}
-      <button className="rounded-md bg-emerald px-3 py-2 text-sm text-white" type="submit">
+      <ActionButton type="submit" state={action.state} pendingLabel="Completing" doneLabel="Completed">
         Complete step
-      </button>
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }

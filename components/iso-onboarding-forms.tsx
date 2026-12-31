@@ -2,41 +2,33 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AgreementMarkdown } from "@/components/agreement-markdown";
-import { useRouter } from "next/navigation";
 import { US_STATES } from "@/config/us-states";
 import { ISO_PRODUCTS, ISO_SOURCE_OPTIONS } from "@/lib/iso/onboarding";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
-async function postJson(url: string, body: unknown) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  return (await response.json()) as { ok: boolean; next?: string; error?: string };
-}
+type NextStep = { next?: string };
 
 export function IsoCompanyForm() {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const action = usePortalAction<NextStep>();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const data = await postJson("/api/iso/onboarding", {
-      step: "company",
-      legalName: form.get("legalName"),
-      dbaName: form.get("dbaName"),
-      entityType: form.get("entityType"),
-      state: form.get("state"),
-      website: form.get("website"),
-      yearsInBusiness: Number(form.get("yearsInBusiness")),
-      title: form.get("title"),
-      address: form.get("address"),
-    });
-    if (!data.ok || !data.next) {
-      setError(data.error || "The company details could not be saved.");
-      return;
-    }
-    router.push(data.next);
+    await action.run(
+      () =>
+        postJson("/api/iso/onboarding", {
+          step: "company",
+          legalName: form.get("legalName"),
+          dbaName: form.get("dbaName"),
+          entityType: form.get("entityType"),
+          state: form.get("state"),
+          website: form.get("website"),
+          yearsInBusiness: Number(form.get("yearsInBusiness")),
+          title: form.get("title"),
+          address: form.get("address"),
+        }),
+      { failure: "The company details could not be saved.", next: (data) => data.next },
+    );
   }
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-3">
@@ -53,31 +45,31 @@ export function IsoCompanyForm() {
       <input className="w-full rounded-md border border-line px-3 py-2" name="website" placeholder="Website" />
       <input className="w-full rounded-md border border-line px-3 py-2" name="yearsInBusiness" type="number" placeholder="Years in business" required />
       <input className="w-full rounded-md border border-line px-3 py-2" name="title" placeholder="Your role or title" required />
-      <button className="rounded-md bg-emerald px-4 py-2 text-sm text-white" type="submit">Save and continue</button>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved">
+        Save and continue
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
 
 export function IsoBookForm() {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const action = usePortalAction<NextStep>();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const data = await postJson("/api/iso/onboarding", {
-      step: "book",
-      products: form.getAll("products"),
-      otherProduct: form.get("otherProduct"),
-      ownersPerMonth: Number(form.get("ownersPerMonth")),
-      sources: form.getAll("sources"),
-      dealsPerMonth: Number(form.get("dealsPerMonth")),
-    });
-    if (!data.ok || !data.next) {
-      setError(data.error || "The book details could not be saved.");
-      return;
-    }
-    router.push(data.next);
+    await action.run(
+      () =>
+        postJson("/api/iso/onboarding", {
+          step: "book",
+          products: form.getAll("products"),
+          otherProduct: form.get("otherProduct"),
+          ownersPerMonth: Number(form.get("ownersPerMonth")),
+          sources: form.getAll("sources"),
+          dealsPerMonth: Number(form.get("dealsPerMonth")),
+        }),
+      { failure: "The book details could not be saved.", next: (data) => data.next },
+    );
   }
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-4">
@@ -103,24 +95,23 @@ export function IsoBookForm() {
         ))}
       </fieldset>
       <input className="w-full rounded-md border border-line px-3 py-2" name="dealsPerMonth" type="number" placeholder="Estimated deals per month" required />
-      <button className="rounded-md bg-emerald px-4 py-2 text-sm text-white" type="submit">Save and continue</button>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved">
+        Save and continue
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
 
 export function IsoAgreementForm({ rendered }: { rendered: string }) {
-  const router = useRouter();
+  const action = usePortalAction<NextStep>();
   const [consent, setConsent] = useState(false);
   const [typedName, setTypedName] = useState("");
-  const [error, setError] = useState<string | null>(null);
   async function sign() {
-    const data = await postJson("/api/iso/agreement/sign", { typedName, consent });
-    if (!data.ok || !data.next) {
-      setError(data.error || "The agreement could not be signed.");
-      return;
-    }
-    router.push(data.next);
+    await action.run(() => postJson("/api/iso/agreement/sign", { typedName, consent }), {
+      failure: "The agreement could not be signed.",
+      next: (data) => data.next,
+    });
   }
   return (
     <div className="space-y-4">
@@ -131,51 +122,50 @@ export function IsoAgreementForm({ rendered }: { rendered: string }) {
         I consent to electronic records and electronic signatures under ESIGN and UETA.
       </label>
       <input className="w-full rounded-md border border-line px-3 py-2" value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder="Type your full legal name" />
-      <button className="rounded-md bg-emerald px-4 py-2 text-sm text-white" type="button" onClick={() => void sign()}>
+      <ActionButton type="button" state={action.state} pendingLabel="Signing" doneLabel="Signed" onClick={() => void sign()}>
         I agree and sign
-      </button>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </div>
   );
 }
 
 export function IsoW9Form() {
-  const router = useRouter();
+  const action = usePortalAction<NextStep>();
+  const [active, setActive] = useState<"save" | "upload" | null>(null);
   const [tinKind, setTinKind] = useState<"ssn" | "ein">("ein");
-  const [error, setError] = useState<string | null>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const data = await postJson("/api/iso/w9", {
-      legalName: form.get("legalName"),
-      businessName: form.get("businessName"),
-      entityType: form.get("entityType"),
-      addressLine1: form.get("addressLine1"),
-      city: form.get("city"),
-      state: form.get("state"),
-      zip: form.get("zip"),
-      tinKind,
-      tin: form.get("tin"),
-      certified: form.get("certified") === "on",
-      typedSignature: form.get("typedSignature"),
-    });
-    if (!data.ok || !data.next) {
-      setError(data.error || "The W-9 could not be saved.");
-      return;
-    }
-    router.push(data.next);
+    setActive("save");
+    await action.run(
+      () =>
+        postJson("/api/iso/w9", {
+          legalName: form.get("legalName"),
+          businessName: form.get("businessName"),
+          entityType: form.get("entityType"),
+          addressLine1: form.get("addressLine1"),
+          city: form.get("city"),
+          state: form.get("state"),
+          zip: form.get("zip"),
+          tinKind,
+          tin: form.get("tin"),
+          certified: form.get("certified") === "on",
+          typedSignature: form.get("typedSignature"),
+        }),
+      { failure: "The W-9 could not be saved.", next: (data) => data.next },
+    );
   }
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/iso/w9", { method: "POST", body: form });
-    const data = (await response.json()) as { ok: boolean; next?: string; error?: string };
-    if (!data.ok || !data.next) {
-      setError(data.error || "The W-9 could not be uploaded.");
-      return;
-    }
-    router.push(data.next);
+    setActive("upload");
+    await action.run(() => fetch("/api/iso/w9", { method: "POST", body: form }), {
+      failure: "The W-9 could not be uploaded.",
+      next: (data) => data.next,
+    });
   }
+  const stateFor = (key: "save" | "upload") => (active === key ? action.state : "idle");
   return (
     <div className="space-y-6">
       <form onSubmit={(event) => void submit(event)} className="space-y-3">
@@ -220,36 +210,38 @@ export function IsoW9Form() {
           <span className="mb-1 block text-muted">Type your signature</span>
           <input className="w-full rounded-md border border-line px-3 py-2" name="typedSignature" required />
         </label>
-        <button className="rounded-md bg-emerald px-4 py-2 text-sm text-white" type="submit">Save W-9</button>
+        <ActionButton type="submit" state={stateFor("save")} pendingLabel="Saving" doneLabel="Saved" disabled={action.pending && active !== "save"}>
+          Save W-9
+        </ActionButton>
       </form>
       <form onSubmit={(event) => void upload(event)} className="space-y-3">
         <p className="text-sm text-muted">Or upload a signed W-9 PDF.</p>
         <input type="file" name="file" accept="application/pdf" required />
-        <button className="rounded-md border border-line px-4 py-2 text-sm" type="submit">Upload W-9</button>
+        <ActionButton type="submit" variant="secondary" state={stateFor("upload")} pendingLabel="Uploading" doneLabel="Uploaded" disabled={action.pending && active !== "upload"}>
+          Upload W-9
+        </ActionButton>
       </form>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      <ActionMessage state={action.state} message={action.message} />
     </div>
   );
 }
 
 export function IsoPayoutForm() {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const action = usePortalAction<NextStep>();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const data = await postJson("/api/iso/payout", {
-      bankName: form.get("bankName"),
-      routing: form.get("routing"),
-      account: form.get("account"),
-      accountType: form.get("accountType"),
-      authorized: form.get("authorized") === "on",
-    });
-    if (!data.ok || !data.next) {
-      setError(data.error || "Payout details could not be saved.");
-      return;
-    }
-    router.push(data.next);
+    await action.run(
+      () =>
+        postJson("/api/iso/payout", {
+          bankName: form.get("bankName"),
+          routing: form.get("routing"),
+          account: form.get("account"),
+          accountType: form.get("accountType"),
+          authorized: form.get("authorized") === "on",
+        }),
+      { failure: "Payout details could not be saved.", next: (data) => data.next },
+    );
   }
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-3">
@@ -261,53 +253,61 @@ export function IsoPayoutForm() {
         <option value="savings">Savings</option>
       </select>
       <label className="flex gap-2 text-sm"><input type="checkbox" name="authorized" required /> I authorize FinNova to deposit ISO commissions to this account.</label>
-      <button className="rounded-md bg-emerald px-4 py-2 text-sm text-white" type="submit">Save payout details</button>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved">
+        Save payout details
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
 
 export function IsoPaidAck() {
-  const router = useRouter();
+  const action = usePortalAction<NextStep>();
   async function ack() {
-    const data = await postJson("/api/iso/onboarding", { step: "paid" });
-    if (data.ok && data.next) router.push(data.next);
+    await action.run(() => postJson("/api/iso/onboarding", { step: "paid" }), {
+      failure: "That did not go through. Try again.",
+      next: (data) => data.next,
+    });
   }
   return (
-    <button className="rounded-md bg-emerald px-4 py-2 text-sm text-white" type="button" onClick={() => void ack()}>
-      Got it
-    </button>
+    <div className="space-y-3">
+      <ActionButton type="button" state={action.state} pendingLabel="Continuing" doneLabel="Done" onClick={() => void ack()}>
+        Got it
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
+    </div>
   );
 }
 
 export function IsoDealForm() {
-  const router = useRouter();
+  const action = usePortalAction();
   const startedAt = useRef(0);
   useEffect(() => {
     startedAt.current = Date.now();
   }, []);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const data = await postJson("/api/iso/deals", {
-      businessName: form.get("businessName"),
-      ownerName: form.get("ownerName"),
-      phone: form.get("phone"),
-      email: form.get("email"),
-      state: form.get("state"),
-      estimatedDebt: Number(form.get("estimatedDebt")),
-      notes: form.get("notes"),
-      honeypot: form.get("company_website"),
-      startedAt: startedAt.current,
-    });
-    if (!data.ok) {
-      setError(data.error || "The deal could not be submitted.");
-      return;
-    }
-    setOk(true);
-    router.refresh();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const result = await action.run(
+      () =>
+        postJson("/api/iso/deals", {
+          businessName: form.get("businessName"),
+          ownerName: form.get("ownerName"),
+          phone: form.get("phone"),
+          email: form.get("email"),
+          state: form.get("state"),
+          estimatedDebt: Number(form.get("estimatedDebt")),
+          notes: form.get("notes"),
+          honeypot: form.get("company_website"),
+          startedAt: startedAt.current,
+        }),
+      {
+        success: "Deal submitted. The merchant gets a link to start, and the file shows under Files.",
+        failure: "The deal could not be submitted.",
+      },
+    );
+    if (result?.ok) formElement.reset();
   }
   return (
     <form onSubmit={(event) => void submit(event)} className="grid gap-4 sm:grid-cols-2">
@@ -347,9 +347,12 @@ export function IsoDealForm() {
       </label>
       <input className="hidden" name="company_website" tabIndex={-1} autoComplete="off" />
       <div className="sm:col-span-2">
-        <button className="inline-flex items-center justify-center rounded-full bg-emerald px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-bright" type="submit">Submit the deal</button>
-        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
-        {ok ? <p className="mt-3 text-sm font-semibold text-emerald">Deal submitted. The merchant gets a link to start, and the file shows under Files.</p> : null}
+        <ActionButton type="submit" state={action.state} pendingLabel="Submitting" doneLabel="Submitted" className="px-6">
+          Submit the deal
+        </ActionButton>
+        <div className="mt-3">
+          <ActionMessage state={action.state} message={action.message} />
+        </div>
       </div>
     </form>
   );

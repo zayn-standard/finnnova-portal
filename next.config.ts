@@ -25,7 +25,15 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   poweredByHeader: false,
   async redirects() {
-    return [{ source: "/partners", destination: "/iso", permanent: false }];
+    return [
+      { source: "/partners", destination: "/iso", permanent: false },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "finnnova-portal.vercel.app" }],
+        destination: "https://www.finnnovarelief.com/:path*",
+        permanent: true,
+      },
+    ];
   },
   turbopack: {
     rules: {

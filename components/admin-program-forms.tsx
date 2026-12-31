@@ -1,39 +1,36 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import type { FormEvent } from "react";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 export function IsoRateForm({ isoId }: { isoId: string }) {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/admin/iso-rate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        isoId,
-        rate: Number(form.get("rate") || 0) / 100,
-        reason: String(form.get("reason") || ""),
-      }),
-    });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    setMessage(data.ok ? "Starting rate saved." : data.error || "Could not save.");
-    if (data.ok) {
-      router.refresh();
-    }
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const result = await action.run(
+      () =>
+        postJson("/api/admin/iso-rate", {
+          isoId,
+          rate: Number(form.get("rate") || 0) / 100,
+          reason: String(form.get("reason") || ""),
+        }),
+      { success: "Starting rate saved.", failure: "Could not save." },
+    );
+    if (result?.ok) formElement.reset();
   }
 
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm">
       <input className="rounded-2xl border border-line px-3 py-2" name="rate" type="number" min="0" max="100" step="0.1" placeholder="Negotiated starting rate %" required />
       <textarea className="rounded-2xl border border-line px-3 py-2" name="reason" placeholder="Who set this rate, and why" required />
-      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved">
         Save starting rate
-      </button>
-      {message ? <p className="text-muted">{message}</p> : null}
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
@@ -53,37 +50,37 @@ export function ProgramSettingsForm({
   feeCollectionMethod: "weekly_share" | "post_settlement";
   staffIdleMinutes: number;
 }) {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction<{ message?: string }>();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/admin/program", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        trainingGate: form.get("trainingGate") === "on",
-        graceDays: Number(form.get("graceDays") || 90),
-        levelUpRate: Number(form.get("levelUpRate") || 25) / 100,
-        levelUpThreshold: Number(form.get("levelUpThreshold") || 10),
-        maxRate: Number(form.get("maxRate") || 30) / 100,
-        maxThreshold: Number(form.get("maxThreshold") || 20),
-        programFeeRate: Number(form.get("programFeeRate") || 22) / 100,
-        weeklyFeeCollectionRate: Number(form.get("weeklyFeeCollectionRate") || 33) / 100,
-        minimumEnrolledDebt: Number(form.get("minimumEnrolledDebt") || 50000),
-        cancellationWindowBusinessDays: Number(form.get("cancellationWindowBusinessDays") || 5),
-        feeCollectionMethod: String(form.get("feeCollectionMethod") || "weekly_share"),
-        staffIdleMinutes: Number(form.get("staffIdleMinutes") || 30),
-        effectiveDate: String(form.get("effectiveDate") || ""),
-        reason: String(form.get("reason") || "Admin settings edit"),
-      }),
-    });
-    const data = (await response.json()) as { ok: boolean; error?: string; message?: string };
-    setMessage(data.ok ? data.message || "Program settings saved." : data.error || "Could not save.");
-    if (data.ok) {
-      router.refresh();
-    }
+    await action.run(
+      () =>
+        postJson("/api/admin/program", {
+          trainingGate: form.get("trainingGate") === "on",
+          graceDays: Number(form.get("graceDays") || 90),
+          levelUpRate: Number(form.get("levelUpRate") || 25) / 100,
+          levelUpThreshold: Number(form.get("levelUpThreshold") || 10),
+          maxRate: Number(form.get("maxRate") || 30) / 100,
+          maxThreshold: Number(form.get("maxThreshold") || 20),
+          programFeeRate: Number(form.get("programFeeRate") || 22) / 100,
+          weeklyFeeCollectionRate: Number(form.get("weeklyFeeCollectionRate") || 33) / 100,
+          minimumEnrolledDebt: Number(form.get("minimumEnrolledDebt") || 50000),
+          cancellationWindowBusinessDays: Number(form.get("cancellationWindowBusinessDays") || 5),
+          feeCollectionMethod: String(form.get("feeCollectionMethod") || "weekly_share"),
+          staffIdleMinutes: Number(form.get("staffIdleMinutes") || 30),
+          effectiveDate: String(form.get("effectiveDate") || ""),
+          reason: String(form.get("reason") || "Admin settings edit"),
+        }),
+      {
+        success: "Program settings saved.",
+        failure: "Could not save.",
+        onSuccess: (data) => {
+          if (data.message) action.setMessage(data.message);
+        },
+      },
+    );
   }
 
   return (
@@ -150,10 +147,10 @@ export function ProgramSettingsForm({
           <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="maxRate" type="number" defaultValue={30} />
         </label>
       </div>
-      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved">
         Save tier and sequence settings
-      </button>
-      {message ? <p className="text-muted">{message}</p> : null}
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
@@ -175,46 +172,41 @@ export function StateRuleForm({
   effectiveDate: string | null;
   locked: boolean;
 }) {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const rule = usePortalAction();
+  const approval = usePortalAction();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const feeRateRaw = String(form.get("feeRate") || "");
     const capRaw = String(form.get("feeRateCap") || "");
-    const response = await fetch("/api/admin/program", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        stateCode,
-        stateStatus: String(form.get("status") || status),
-        allowedFeeMethod: String(form.get("allowedFeeMethod") || allowedFeeMethod),
-        feeCollectionEnabled: form.get("feeCollectionEnabled") === "on",
-        stateFeeRate: feeRateRaw ? Number(feeRateRaw) / 100 : null,
-        stateFeeRateCap: capRaw ? Number(capRaw) / 100 : null,
-        stateNotes: String(form.get("notes") || ""),
-        effectiveDate: String(form.get("effectiveDate") || ""),
-        reason: String(form.get("reason") || "State rule edit"),
-      }),
-    });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    setMessage(data.ok ? "State rule saved." : data.error || "Could not save.");
-    if (data.ok) {
-      router.refresh();
-    }
+    await rule.run(
+      () =>
+        postJson("/api/admin/program", {
+          stateCode,
+          stateStatus: String(form.get("status") || status),
+          allowedFeeMethod: String(form.get("allowedFeeMethod") || allowedFeeMethod),
+          feeCollectionEnabled: form.get("feeCollectionEnabled") === "on",
+          stateFeeRate: feeRateRaw ? Number(feeRateRaw) / 100 : null,
+          stateFeeRateCap: capRaw ? Number(capRaw) / 100 : null,
+          stateNotes: String(form.get("notes") || ""),
+          effectiveDate: String(form.get("effectiveDate") || ""),
+          reason: String(form.get("reason") || "State rule edit"),
+        }),
+      { success: "State rule saved.", failure: "Could not save." },
+    );
   }
 
   async function approveFee(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     form.set("stateCode", stateCode);
-    const response = await fetch("/api/admin/fee-approval", { method: "POST", body: form });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    setMessage(data.ok ? "Attorney approval recorded." : data.error || "Could not save approval.");
-    if (data.ok) {
-      router.refresh();
-    }
+    const result = await approval.run(() => fetch("/api/admin/fee-approval", { method: "POST", body: form }), {
+      success: "Attorney approval recorded.",
+      failure: "Could not save approval.",
+    });
+    if (result?.ok) formElement.reset();
   }
 
   if (locked) {
@@ -263,45 +255,40 @@ export function StateRuleForm({
           Change reason
           <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="reason" required />
         </label>
-        <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">
+        <ActionButton type="submit" state={rule.state} pendingLabel="Saving" doneLabel="Saved">
           Save {stateCode} rule
-        </button>
+        </ActionButton>
+        <ActionMessage state={rule.state} message={rule.message} />
       </form>
       <form onSubmit={(event) => void approveFee(event)} className="grid gap-2 text-sm">
         <p className="font-medium">Attorney approval for fee collection</p>
         <input className="rounded-2xl border border-line px-3 py-2" name="attorneyName" placeholder="Attorney name" required />
         <input className="rounded-2xl border border-line px-3 py-2" name="approvedOn" type="date" required />
         <input className="rounded-2xl border border-line px-3 py-2" name="document" type="file" accept="application/pdf,image/jpeg,image/png" required />
-        <button className="rounded-full border border-line px-3 py-2" type="submit">
+        <ActionButton type="submit" variant="secondary" state={approval.state} pendingLabel="Recording" doneLabel="Recorded">
           Record approval document
-        </button>
+        </ActionButton>
+        <ActionMessage state={approval.state} message={approval.message} />
       </form>
-      {message ? <p className="text-muted">{message}</p> : null}
     </div>
   );
 }
 
 export function IsoTrainingQuiz() {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/iso/training", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        q1: String(form.get("q1") || ""),
-        q2: String(form.get("q2") || ""),
-        q3: String(form.get("q3") || ""),
-      }),
-    });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    setMessage(data.ok ? "Training marked complete." : data.error || "Could not save.");
-    if (data.ok) {
-      router.refresh();
-    }
+    await action.run(
+      () =>
+        postJson("/api/iso/training", {
+          q1: String(form.get("q1") || ""),
+          q2: String(form.get("q2") || ""),
+          q3: String(form.get("q3") || ""),
+        }),
+      { success: "Training marked complete.", failure: "Could not save." },
+    );
   }
 
   return (
@@ -336,10 +323,10 @@ export function IsoTrainingQuiz() {
           <option value="no">No</option>
         </select>
       </label>
-      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">
+      <ActionButton type="submit" state={action.state} pendingLabel="Submitting" doneLabel="Submitted">
         Submit training quiz
-      </button>
-      {message ? <p className="text-muted">{message}</p> : null}
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }

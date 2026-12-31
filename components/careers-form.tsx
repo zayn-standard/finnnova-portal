@@ -1,40 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 const MAILTO =
   "mailto:zayn@finnnovarelief.com?subject=FinNova%20Relief%20careers%20application";
 
 export function CareersForm() {
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction();
   const [fallback, setFallback] = useState(false);
 
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage(null);
-    setFallback(false);
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
-    const response = await fetch("/api/careers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fullName: form.get("fullName"),
-        email: form.get("email"),
-        phone: form.get("phone"),
-        roleInterest: form.get("roleInterest"),
-        portfolioUrl: form.get("portfolioUrl"),
-        note: form.get("note"),
-      }),
-    });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    if (!data.ok) {
-      setFallback(true);
-      setMessage(data.error || "The application could not be stored.");
-      return;
-    }
-    setMessage("Application received. FinNova Relief will follow up if there is a fit.");
-    formElement.reset();
+    const result = await action.run(
+      () =>
+        postJson("/api/careers", {
+          fullName: form.get("fullName"),
+          email: form.get("email"),
+          phone: form.get("phone"),
+          roleInterest: form.get("roleInterest"),
+          portfolioUrl: form.get("portfolioUrl"),
+          note: form.get("note"),
+        }),
+      {
+        success: "Application received. FinNova Relief will follow up if there is a fit.",
+        failure: "The application could not be stored.",
+        refresh: false,
+      },
+    );
+    if (!result) return;
+    setFallback(!result.ok);
+    if (result.ok) formElement.reset();
   }
 
   return (
@@ -69,10 +68,10 @@ export function CareersForm() {
         <span className="mb-1 block text-muted">Short note</span>
         <textarea name="note" rows={4} className="w-full rounded-md border border-line px-3 py-2" />
       </label>
-      <button className="rounded-md bg-emerald px-5 py-3 text-sm font-semibold text-white" type="submit">
+      <ActionButton type="submit" state={action.state} pendingLabel="Sending" doneLabel="Sent" className="px-5 py-3">
         Send application
-      </button>
-      {message ? <p className="text-sm text-ink">{message}</p> : null}
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
       {fallback ? (
         <p className="text-sm">
           <a className="text-emerald underline" href={MAILTO}>

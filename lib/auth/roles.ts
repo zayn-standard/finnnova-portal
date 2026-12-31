@@ -38,6 +38,9 @@ export function homeForRole(role: AppRole): string {
 }
 
 export function canAccessPath(role: AppRole, pathname: string): boolean {
+  if (pathname.startsWith("/admin/leads") || pathname.startsWith("/admin/esign")) {
+    return role === "admin" || role === "staff";
+  }
   if (pathname.startsWith("/admin")) {
     return role === "admin";
   }

@@ -60,6 +60,20 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const [first, ...rest] = parsed.data.ownerName.split(" ");
     const email = parsed.data.email.trim().toLowerCase();
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60_000).toISOString();
+    const { data: recent } = await admin
+      .from("merchants")
+      .select("id")
+      .eq("iso_id", iso.id)
+      .eq("business_email_normalized", email)
+      .gte("created_at", tenMinutesAgo)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (recent) {
+      // A repeated press of "Submit the deal": the first one already went through.
+      return NextResponse.json({ ok: true, merchantId: recent.id, duplicate: true });
+    }
     const { data: merchant, error } = await admin
       .from("merchants")
       .insert({

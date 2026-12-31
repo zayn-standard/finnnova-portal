@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { usePortalAction, postJson } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 type DeclinedFile = {
   id: string;
@@ -18,48 +20,46 @@ export function AdminOverrideDesk({
 }) {
   const [sessionReady, setSessionReady] = useState(!demoMode);
   const [reasonById, setReasonById] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState<string | null>(null);
+  const session = usePortalAction();
+  const override = usePortalAction();
+  const [active, setActive] = useState<string | null>(null);
 
   async function startDemoAdmin() {
-    const response = await fetch("/api/admin/demo-session", { method: "POST" });
-    if (response.ok) {
-      setSessionReady(true);
-    } else {
-      setMessage("Admin session could not be started.");
-    }
+    await session.run(() => fetch("/api/admin/demo-session", { method: "POST" }), {
+      failure: "Admin session could not be started.",
+      refresh: false,
+      onSuccess: () => setSessionReady(true),
+    });
   }
 
   async function submitOverride(sessionId: string) {
-    setMessage(null);
-    const response = await fetch("/api/admin/override", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sessionId,
-        reason: reasonById[sessionId] ?? "",
-      }),
-    });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    if (!data.ok) {
-      setMessage(data.error || "Override was not recorded.");
-      return;
+    setActive(sessionId);
+    const result = await override.run(
+      () => postJson("/api/admin/override", { sessionId, reason: reasonById[sessionId] ?? "" }),
+      { success: "Override recorded in the audit trail.", failure: "Override was not recorded." },
+    );
+    if (result?.ok) {
+      setReasonById((current) => {
+        const next = { ...current };
+        delete next[sessionId];
+        return next;
+      });
     }
-    setMessage("Override recorded in the audit trail.");
-    window.location.reload();
   }
+
+  const stateFor = (id: string) => (active === id ? override.state : "idle");
 
   return (
     <div className="space-y-6">
       {demoMode && !sessionReady ? (
-        <button
-          type="button"
-          onClick={() => void startDemoAdmin()}
-          className="rounded-full bg-emerald px-4 py-2 text-sm text-white"
-        >
-          Start local admin session
-        </button>
+        <div className="space-y-2">
+          <ActionButton type="button" state={session.state} pendingLabel="Starting" doneLabel="Started" onClick={() => void startDemoAdmin()}>
+            Start local admin session
+          </ActionButton>
+          <ActionMessage state={session.state} message={session.message} />
+        </div>
       ) : null}
-      {message ? <p className="text-sm text-navy">{message}</p> : null}
+      <ActionMessage state={override.state} message={override.message} />
       {files.length === 0 ? (
         <p className="text-muted">No declined files are on record.</p>
       ) : (
@@ -88,14 +88,16 @@ export function AdminOverrideDesk({
                     }
                   />
                 </label>
-                <button
+                <ActionButton
                   type="button"
-                  disabled={!sessionReady}
+                  state={stateFor(file.id)}
+                  pendingLabel="Recording"
+                  doneLabel="Recorded"
+                  disabled={!sessionReady || (override.pending && active !== file.id)}
                   onClick={() => void submitOverride(file.id)}
-                  className="rounded-full bg-emerald px-4 py-2 text-sm text-white disabled:opacity-50"
                 >
                   Record admin override
-                </button>
+                </ActionButton>
               </div>
             )}
           </article>

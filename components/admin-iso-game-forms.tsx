@@ -1,15 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import type { FormEvent } from "react";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
-async function post(body: Record<string, unknown>) {
-  const response = await fetch("/api/admin/iso-game", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  return (await response.json()) as { ok: boolean; error?: string };
+function post(body: Record<string, unknown>) {
+  return postJson("/api/admin/iso-game", body);
 }
 
 export function AwardBadgeForm({
@@ -19,19 +15,22 @@ export function AwardBadgeForm({
   isos: Array<{ id: string; displayName: string }>;
   badges: Array<{ code: string; name: string }>;
 }) {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction();
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const result = await post({
-      action: "award",
-      isoId: String(form.get("isoId") || ""),
-      badgeCode: String(form.get("badgeCode") || ""),
-      reason: String(form.get("reason") || ""),
-    });
-    setMessage(result.ok ? "Badge awarded and audit-logged." : result.error || "Could not award.");
-    if (result.ok) router.refresh();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const result = await action.run(
+      () =>
+        post({
+          action: "award",
+          isoId: String(form.get("isoId") || ""),
+          badgeCode: String(form.get("badgeCode") || ""),
+          reason: String(form.get("reason") || ""),
+        }),
+      { success: "Badge awarded and audit-logged.", failure: "Could not award." },
+    );
+    if (result?.ok) formElement.reset();
   }
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm">
@@ -57,28 +56,33 @@ export function AwardBadgeForm({
         Reason
         <textarea className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="reason" required />
       </label>
-      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">Award badge</button>
-      {message ? <p className="text-muted">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Awarding" doneLabel="Awarded">
+        Award badge
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
 
 export function ChallengeForm() {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction();
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const result = await post({
-      action: "challenge",
-      title: String(form.get("title") || ""),
-      metric: String(form.get("metric") || "active_enrollments"),
-      target: Number(form.get("target") || 0),
-      rewardText: String(form.get("rewardText") || ""),
-      endsAt: new Date(String(form.get("endsAt") || "")).toISOString(),
-    });
-    setMessage(result.ok ? "Challenge created." : result.error || "Could not save.");
-    if (result.ok) router.refresh();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const result = await action.run(
+      () =>
+        post({
+          action: "challenge",
+          title: String(form.get("title") || ""),
+          metric: String(form.get("metric") || "active_enrollments"),
+          target: Number(form.get("target") || 0),
+          rewardText: String(form.get("rewardText") || ""),
+          endsAt: new Date(String(form.get("endsAt") || "")).toISOString(),
+        }),
+      { success: "Challenge created.", failure: "Could not save." },
+    );
+    if (result?.ok) formElement.reset();
   }
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm">
@@ -106,8 +110,10 @@ export function ChallengeForm() {
         Ends
         <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="endsAt" type="date" required />
       </label>
-      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">Create challenge</button>
-      {message ? <p className="text-muted">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Creating" doneLabel="Created">
+        Create challenge
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
@@ -123,21 +129,22 @@ export function LevelEditForm({
   commissionRate: number;
   threshold: number | null;
 }) {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction();
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const thresholdRaw = String(form.get("threshold") || "");
-    const result = await post({
-      action: "level",
-      code,
-      displayName: String(form.get("displayName") || ""),
-      commissionRate: Number(form.get("commissionRate") || 0) / 100,
-      threshold: thresholdRaw === "" ? null : Number(thresholdRaw),
-    });
-    setMessage(result.ok ? "Level saved." : result.error || "Could not save.");
-    if (result.ok) router.refresh();
+    await action.run(
+      () =>
+        post({
+          action: "level",
+          code,
+          displayName: String(form.get("displayName") || ""),
+          commissionRate: Number(form.get("commissionRate") || 0) / 100,
+          threshold: thresholdRaw === "" ? null : Number(thresholdRaw),
+        }),
+      { success: "Level saved.", failure: "Could not save." },
+    );
   }
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm md:grid-cols-4">
@@ -153,26 +160,31 @@ export function LevelEditForm({
         Active threshold
         <input className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="threshold" type="number" defaultValue={threshold ?? ""} />
       </label>
-      <button className="self-end rounded-full bg-emerald px-3 py-2 text-white" type="submit">Save {displayName}</button>
-      {message ? <p className="text-muted md:col-span-4">{message}</p> : null}
+      <ActionButton type="submit" className="self-end" state={action.state} pendingLabel="Saving" doneLabel="Saved">
+        Save {displayName}
+      </ActionButton>
+      <div className="md:col-span-4">
+        <ActionMessage state={action.state} message={action.message} />
+      </div>
     </form>
   );
 }
 
 export function PerkEditForm({ code, name, description }: { code: string; name: string; description: string }) {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction();
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const result = await post({
-      action: "perk",
-      code,
-      name: String(form.get("name") || ""),
-      description: String(form.get("description") || ""),
-    });
-    setMessage(result.ok ? "Perk saved." : result.error || "Could not save.");
-    if (result.ok) router.refresh();
+    await action.run(
+      () =>
+        post({
+          action: "perk",
+          code,
+          name: String(form.get("name") || ""),
+          description: String(form.get("description") || ""),
+        }),
+      { success: "Perk saved.", failure: "Could not save." },
+    );
   }
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-2 text-sm">
@@ -184,8 +196,10 @@ export function PerkEditForm({ code, name, description }: { code: string; name: 
         Description
         <textarea className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="description" defaultValue={description} required />
       </label>
-      <button className="rounded-full bg-emerald px-3 py-2 text-white" type="submit">Save perk</button>
-      {message ? <p className="text-muted">{message}</p> : null}
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved">
+        Save perk
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }
