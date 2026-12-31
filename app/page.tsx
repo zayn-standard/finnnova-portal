@@ -16,9 +16,9 @@ import { loadProgramSettings } from "@/lib/data/config";
 import { AuthHashHandler } from "@/components/auth-hash-handler";
 
 export const metadata = pageMetadata({
-  title: "One weekly payment instead of daily pulls.",
+  title: "Drowning in MCA pulls? One weekly payment you can breathe on.",
   description:
-    "FinNova Relief reviews unsecured business debt for owners with at least $50,000 enrolled. One scheduled weekly payment goes into a Reliant account the merchant owns. Results vary. This is not a loan.",
+    "Daily MCA debits replaced by one weekly payment into an account you own. For businesses with $50,000 or more in unsecured business debt. Results vary. This is not a loan.",
   path: "/",
 });
 
@@ -38,19 +38,19 @@ export default async function HomePage() {
       <section className="hero-wash relative overflow-hidden border-b border-line">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 pt-14 pb-12 md:px-6 md:pt-20 md:pb-16 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-12">
           <FadeIn>
-            <p className="text-sm font-medium text-emerald">For owners with daily and weekly business-debt debits</p>
+            <p className="text-sm font-medium text-emerald">Business debt relief for owners with daily MCA pulls</p>
             <h1 className="mt-3 max-w-2xl text-[2.35rem] leading-[1.02] font-semibold tracking-[-0.045em] text-ink md:text-6xl">
-              One weekly payment instead of daily pulls.
+              Drowning in MCA pulls? Get relief this week.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-muted md:text-lg md:leading-8">
-              Daily and weekly pulls can empty the operating account before payroll,
-              rent, or vendors. FinNova Relief shows the debit picture in plain
-              English, then reviews whether the file fits. If it does, you make one
-              scheduled payment a week into an account you own. You may cancel within
-              5 business days of signing for a full refund. Results vary. This is not a loan.
+              Stop watching the account drain before payroll. FinNova Relief turns a
+              stack of daily and weekly debits into one weekly payment you can plan
+              around, paid into an account you own. A 15-minute call tells you whether
+              your file fits. Cancel within 5 business days of signing for a full refund.
+              Results vary. This is not a loan.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <ButtonLink href="/book">Book a 15-minute review call</ButtonLink>
+              <ButtonLink href="/book">See what your week could look like</ButtonLink>
               <ButtonLink href="/iso" variant="light">
                 For ISOs and brokers
               </ButtonLink>
@@ -63,6 +63,8 @@ export default async function HomePage() {
             <PaymentReliefChart
               programFeeRate={settings.programFeeRate}
               weeklyFeeCollectionRate={settings.weeklyFeeCollectionRate}
+              defaultDebt={200_000}
+              defaultWeeklyDebits={12_000}
             />
           </FadeIn>
         </div>
@@ -71,7 +73,7 @@ export default async function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
         <Reveal>
           <p className="text-sm font-medium text-emerald">Program terms</p>
-          <h2 className="mt-2 max-w-2xl text-3xl font-semibold md:text-4xl">Four numbers, and none of them move</h2>
+          <h2 className="mt-2 max-w-2xl text-3xl font-semibold md:text-4xl">What the program looks like from your side</h2>
           <div className="mt-8">
             <ProgramFacts facts={HOME_FACTS} />
           </div>
@@ -190,7 +192,7 @@ export default async function HomePage() {
               <Disclaimer compact tone="onDark" />
             </div>
           </div>
-          <ButtonLink href="/book">Book a 15-minute review call</ButtonLink>
+          <ButtonLink href="/book">See what your week could look like</ButtonLink>
         </div>
       </section>
     </main>

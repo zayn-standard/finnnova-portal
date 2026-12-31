@@ -159,8 +159,8 @@ export function paymentComparison(
 
 /** Home-page facts. Program terms only; fee mechanics live on How it works and Fees and risks. */
 export const HOME_FACTS: ProgramFact[] = [
-  { value: 1, suffix: " payment", label: "Each week", detail: "One scheduled weekly payment into a Reliant account you own, in place of daily pulls." },
+  { value: 1, suffix: " payment", label: "A week, not a day", detail: "One scheduled weekly payment into a Reliant account you own, in place of daily pulls." },
+  { value: 15, suffix: " minutes", label: "To find out if you fit", detail: "One call. We look at the debits, the balances, and the state, and tell you straight." },
   { value: 50, suffix: "K", label: "Minimum enrolled debt", detail: "Unsecured business debt of $50,000 or more. Below that, the file does not fit." },
-  { value: 22, suffix: "%", label: "Program fee", detail: "of enrolled debt, written on the cost sheet before anything is signed." },
-  { value: 5, suffix: " business days", label: "To cancel", detail: "after signing, for a full refund of program fees." },
+  { value: 5, suffix: " business days", label: "To change your mind", detail: "Cancel after signing for a full refund of program fees. Every fee and term is on your cost sheet first." },
 ];
