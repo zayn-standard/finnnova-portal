@@ -12,6 +12,7 @@ export async function listPartnerManagersForAdmin(): Promise<PartnerManagerRow[]
         displayName: "Kiana Reyes",
         email: "kiana@example.com",
         phone: "3055550122",
+        bookingUrl: "https://calendly.com/example/kiana",
         rotationOrder: 1,
         active: true,
         partnerCount: 1,
@@ -24,7 +25,7 @@ export async function listPartnerManagersForAdmin(): Promise<PartnerManagerRow[]
     const [{ data: managers, error }, { data: counts }] = await Promise.all([
       admin
         .from("partner_managers")
-        .select("id, display_name, email, phone, rotation_order, active, last_assigned_at")
+        .select("id, display_name, email, phone, booking_url, rotation_order, active, last_assigned_at")
         .order("rotation_order", { ascending: true })
         .order("created_at", { ascending: true }),
       admin.from("isos").select("manager_id").not("manager_id", "is", null),
@@ -40,6 +41,7 @@ export async function listPartnerManagersForAdmin(): Promise<PartnerManagerRow[]
       displayName: row.display_name as string,
       email: row.email as string,
       phone: (row.phone as string | null) ?? null,
+      bookingUrl: (row.booking_url as string | null) ?? null,
       rotationOrder: Number(row.rotation_order ?? 100),
       active: Boolean(row.active),
       partnerCount: countByManager.get(row.id as string) ?? 0,

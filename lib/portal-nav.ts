@@ -21,7 +21,10 @@ export const STAFF_NAV: PortalNavItem[] = [
   { href: "/staff/deal-calculator", label: "Deal calculator", group: "Files" },
   { href: "/staff/creditors", label: "Creditor desk", group: "Files" },
   { href: "/staff/commissions", label: "Team commissions", group: "Payouts" },
+  { href: "/staff/partners", label: "Partners", group: "Partners" },
+  { href: "/staff/calls", label: "Call list", group: "Partners" },
   { href: "/staff/partner-messages", label: "Partner messages", group: "Partners" },
+  { href: "/staff/scoreboard", label: "Scoreboard", group: "Partners" },
   { href: "/admin/esign", label: "E-sign", group: "Operations" },
 ];
 
@@ -31,8 +34,11 @@ export const ADMIN_NAV: PortalNavItem[] = [
   { href: "/admin/state-review", label: "State review", group: "Files" },
   { href: "/admin/deal-calculator", label: "Deal calculator", group: "Files" },
   { href: "/admin/esign", label: "E-sign", group: "Files" },
-  { href: "/admin/isos", label: "Partners", group: "Partners" },
+  { href: "/staff/partners", label: "Partners", group: "Partners" },
+  { href: "/staff/calls", label: "Call list", group: "Partners" },
   { href: "/staff/partner-messages", label: "Partner messages", group: "Partners" },
+  { href: "/staff/scoreboard", label: "Scoreboard", group: "Partners" },
+  { href: "/admin/isos", label: "Managers and rates", group: "Partners" },
   { href: "/admin/iso-agreements", label: "ISO agreements", group: "Partners" },
   { href: "/admin/iso-game", label: "ISO game", group: "Partners" },
   { href: "/admin/spiffs", label: "Spiffs", group: "Partners" },
