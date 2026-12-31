@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { PROGRAM_FACTS } from "@/lib/marketing/chart-math";
+import { PROGRAM_FACTS, type ProgramFact } from "@/lib/marketing/chart-math";
 
 function CountUp({ value, suffix }: { value: number; suffix: string }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -30,10 +30,10 @@ function CountUp({ value, suffix }: { value: number; suffix: string }) {
   );
 }
 
-export function ProgramFacts() {
+export function ProgramFacts({ facts = PROGRAM_FACTS }: { facts?: ProgramFact[] }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {PROGRAM_FACTS.map((fact) => (
+      {facts.map((fact) => (
         <li key={fact.label} className="rounded-3xl border border-line bg-white p-6">
           <p className="text-5xl font-semibold tracking-tight text-ink">
             <CountUp value={fact.value} suffix={fact.suffix} />

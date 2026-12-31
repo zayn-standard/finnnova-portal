@@ -3,7 +3,7 @@ import { FadeIn } from "@/components/fade-in";
 import { ButtonLink, Disclaimer } from "@/components/ui";
 import { AdvanceSelfCheck } from "@/components/mca-self-check";
 import { Reveal } from "@/components/reveal";
-import { WeeklySplitChart } from "@/components/charts/weekly-split-chart";
+import { PaymentReliefChart } from "@/components/charts/payment-relief-chart";
 import { StackingScroll } from "@/components/charts/stacking-scroll";
 import { ProgramFacts } from "@/components/charts/program-facts";
 import { IsoLadderChart } from "@/components/charts/iso-ladder-chart";
@@ -11,13 +11,14 @@ import { ProgramPath } from "@/components/charts/program-path";
 import { EDUCATION, FAQS, PROBLEM_CARDS } from "@/lib/marketing/copy";
 import { ISO_COMMISSION_LINE } from "@/lib/marketing/iso-public";
 import { pageMetadata } from "@/lib/marketing/metadata";
+import { HOME_FACTS } from "@/lib/marketing/chart-math";
 import { loadProgramSettings } from "@/lib/data/config";
 import { AuthHashHandler } from "@/components/auth-hash-handler";
 
 export const metadata = pageMetadata({
-  title: "22% program fee. Weekly payments into an account you own.",
+  title: "One weekly payment instead of daily pulls.",
   description:
-    "FinNova Relief reviews unsecured business debt for owners with at least $50,000 enrolled. The program fee is 22%. Weekly payments go into a Reliant account the merchant owns. Results vary. This is not a loan.",
+    "FinNova Relief reviews unsecured business debt for owners with at least $50,000 enrolled. One scheduled weekly payment goes into a Reliant account the merchant owns. Results vary. This is not a loan.",
   path: "/",
 });
 
@@ -39,14 +40,14 @@ export default async function HomePage() {
           <FadeIn>
             <p className="text-sm font-medium text-emerald">For owners with daily and weekly business-debt debits</p>
             <h1 className="mt-3 max-w-2xl text-[2.35rem] leading-[1.02] font-semibold tracking-[-0.045em] text-ink md:text-6xl">
-              The 22% fee is written down. Weekly payments go into an account you own.
+              One weekly payment instead of daily pulls.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-muted md:text-lg md:leading-8">
               Daily and weekly pulls can empty the operating account before payroll,
               rent, or vendors. FinNova Relief shows the debit picture in plain
-              English, then reviews whether the file fits. The program fee is 22% of
-              enrolled debt. You may cancel within 5 business days of signing for a
-              full refund. Results vary. This is not a loan.
+              English, then reviews whether the file fits. If it does, you make one
+              scheduled payment a week into an account you own. You may cancel within
+              5 business days of signing for a full refund. Results vary. This is not a loan.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <ButtonLink href="/book">Book a 15-minute review call</ButtonLink>
@@ -59,7 +60,7 @@ export default async function HomePage() {
             </p>
           </FadeIn>
           <FadeIn delay={0.08}>
-            <WeeklySplitChart
+            <PaymentReliefChart
               programFeeRate={settings.programFeeRate}
               weeklyFeeCollectionRate={settings.weeklyFeeCollectionRate}
             />
@@ -72,7 +73,7 @@ export default async function HomePage() {
           <p className="text-sm font-medium text-emerald">Program terms</p>
           <h2 className="mt-2 max-w-2xl text-3xl font-semibold md:text-4xl">Four numbers, and none of them move</h2>
           <div className="mt-8">
-            <ProgramFacts />
+            <ProgramFacts facts={HOME_FACTS} />
           </div>
         </Reveal>
       </section>
@@ -165,7 +166,7 @@ export default async function HomePage() {
         <Reveal>
           <h2 className="text-3xl font-semibold md:text-4xl">Questions owners ask first</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
-            {FAQS.map((item) => (
+            {FAQS.filter((item) => item.q !== "How is the weekly payment used?").map((item) => (
               <article key={item.q} className="card-soft p-6">
                 <h3 className="font-semibold text-ink">{item.q}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">{item.a}</p>

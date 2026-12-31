@@ -53,7 +53,7 @@ export const PROGRAM_STEPS = [
   },
   {
     title: "Review the cost sheet",
-    body: "If the file qualifies, you see the 22% program fee, the weekly split, and any optional add-ons before disclosures.",
+    body: "If the file qualifies, you see the 22% program fee, your weekly payment, and any optional add-ons before disclosures.",
   },
   {
     title: "One weekly payment",
