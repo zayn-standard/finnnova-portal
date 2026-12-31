@@ -16,8 +16,8 @@ on conflict (event_name) do nothing;
 
 insert into public.program_settings (key, value, description)
 values
-  ('partner_call_card', 'null'::jsonb,
-   'Weekly partner call shown on the partner Home and in follow-up emails. Null hides it. Shape: {"day":"Thursday","time":"2:00 pm ET","link":"https://...","note":""}')
+  ('partner_call_card', '{}'::jsonb,
+   'Weekly partner call shown on the partner Home and in follow-up emails. An empty object hides it. Shape: {"day":"Thursday","time":"2:00 pm ET","link":"https://...","note":""}')
 on conflict (key) do nothing;
 
 -- ---------------------------------------------------------------------------

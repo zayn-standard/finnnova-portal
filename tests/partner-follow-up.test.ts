@@ -98,3 +98,9 @@ describe("weekly call card", () => {
     expect(callCardLine(parsePartnerCallCard({ day: "Thursday", time: "2:00 pm ET", note: "Bring a file." }))).toBe("Weekly partner call: Thursdays at 2:00 pm ET. Bring a file.");
   });
 });
+
+describe("hidden call card", () => {
+  it("reads the stored empty object as no card", () => {
+    expect(parsePartnerCallCard({})).toBeNull();
+  });
+});

@@ -40,7 +40,8 @@ export async function savePartnerCallCard(card: PartnerCallCard | null, actorId:
   if (isDemoMode()) return true;
   try {
     const admin = createAdminClient();
-    const value = card ? { day: card.day, time: card.time, link: card.link, note: card.note } : null;
+    // program_settings.value is jsonb not null, so "hidden" is an empty object, which parsePartnerCallCard reads as no card.
+    const value = card ? { day: card.day, time: card.time, link: card.link, note: card.note } : {};
     const { error } = await admin
       .from("program_settings")
       .upsert({ key: "partner_call_card", value, description: "Weekly partner call shown on the partner Home and in follow-up emails. Null hides it." }, { onConflict: "key" });

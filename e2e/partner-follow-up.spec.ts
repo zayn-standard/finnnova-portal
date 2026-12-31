@@ -23,7 +23,7 @@ test.describe("partner follow-ups and the team bell", () => {
   test.afterAll(async () => {
     const admin = adminClient();
     await admin.from("team_alerts").delete().like("title", "E2E alert:%");
-    await admin.from("program_settings").update({ value: null }).eq("key", "partner_call_card");
+    await admin.from("program_settings").update({ value: {} }).eq("key", "partner_call_card");
   });
 
   test("staff sees the bell with an unread alert, opens it, and the alert is read for them only", async ({ page }) => {
