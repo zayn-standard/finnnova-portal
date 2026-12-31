@@ -1,28 +1,34 @@
 import { redirect } from "next/navigation";
 import { IsoRateForm } from "@/components/admin-program-forms";
 import { AdminIsoActions } from "@/components/admin-iso-actions";
+import { AdminPartnerManagers } from "@/components/admin-partner-managers";
+import { listPartnerManagersForAdmin } from "@/lib/data/partner-managers-admin";
 import { getPortalSession } from "@/lib/auth/session";
 import { listIsoAdminRows } from "@/lib/data/iso-progress";
 import { formatPercent } from "@/lib/format";
 import { PortalShell } from "@/components/portal-shell";
 import { ADMIN_NAV } from "@/lib/portal-nav";
 
-export const metadata = { title: "ISO rates" };
+export const metadata = { title: "Partners" };
 
 export default async function AdminIsosPage() {
   const session = await getPortalSession();
   if (!session || session.role !== "admin") {
     redirect("/login");
   }
-  const isos = await listIsoAdminRows();
+  const [isos, managers] = await Promise.all([listIsoAdminRows(), listPartnerManagersForAdmin()]);
   return (
     <PortalShell
       eyebrow="Admin"
-      title="ISO starting rates"
-      description="Public advertising stays at 15%. Admin can set a negotiated starting rate per ISO. The default offer is 20%. The admin name, time, and reason are written to the audit log. Founding ISO is a reporting flag only."
+      title="Partners"
+      description="Who manages new partners, and each partner's starting rate. Public advertising stays at 15%; the default offer is 20%. A tier button never lowers a negotiated rate. Every change is written to the audit log with your name and reason."
       nav={ADMIN_NAV}
     >
-      <ul className="mt-8 space-y-4">
+      <div className="mt-8">
+        <AdminPartnerManagers managers={managers} />
+      </div>
+      <h2 className="mt-10 text-xl font-semibold tracking-tight text-ink">Partner rates</h2>
+      <ul className="mt-4 space-y-4">
         {isos.map((iso) => (
           <li key={iso.id} className="rounded-2xl border border-line bg-card p-5">
             <p className="font-medium text-navy">{iso.legalName}</p>

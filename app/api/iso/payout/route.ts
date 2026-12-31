@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     if (payoutError) {
       throw payoutError;
     }
-    const { error: isoError } = await admin.from("isos").update({ ach_on_file: true, onboarding_step: "paid" }).eq("id", iso.id);
+    const { error: isoError } = await admin.from("isos").update({ ach_on_file: true }).eq("id", iso.id);
     if (isoError) {
       throw isoError;
     }
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       userAgent: meta.userAgent,
       metadata: { accountLast4: last4(parsed.data.account) },
     });
-    return NextResponse.json({ ok: true, next: "/iso/onboarding/paid" });
+    return NextResponse.json({ ok: true, next: "/iso/dashboard" });
   } catch {
     logError("iso_payout_failed");
     return NextResponse.json({ ok: false, error: "Payout details could not be saved." }, { status: 500 });

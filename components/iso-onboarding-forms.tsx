@@ -110,7 +110,8 @@ export function IsoAgreementForm({ rendered }: { rendered: string }) {
   async function sign() {
     await action.run(() => postJson("/api/iso/agreement/sign", { typedName, consent }), {
       failure: "The agreement could not be signed.",
-      next: (data) => data.next,
+      // Signing finishes the required steps; W-9 and payout details wait on Home.
+      next: "/iso/onboarding/done",
     });
   }
   return (
@@ -130,7 +131,7 @@ export function IsoAgreementForm({ rendered }: { rendered: string }) {
   );
 }
 
-export function IsoW9Form() {
+export function IsoW9Form({ nextHref = "/iso/dashboard" }: { nextHref?: string }) {
   const action = usePortalAction<NextStep>();
   const [active, setActive] = useState<"save" | "upload" | null>(null);
   const [tinKind, setTinKind] = useState<"ssn" | "ein">("ein");
@@ -153,7 +154,7 @@ export function IsoW9Form() {
           certified: form.get("certified") === "on",
           typedSignature: form.get("typedSignature"),
         }),
-      { failure: "The W-9 could not be saved.", next: (data) => data.next },
+      { failure: "The W-9 could not be saved.", next: nextHref },
     );
   }
   async function upload(event: FormEvent<HTMLFormElement>) {
@@ -162,7 +163,7 @@ export function IsoW9Form() {
     setActive("upload");
     await action.run(() => fetch("/api/iso/w9", { method: "POST", body: form }), {
       failure: "The W-9 could not be uploaded.",
-      next: (data) => data.next,
+      next: nextHref,
     });
   }
   const stateFor = (key: "save" | "upload") => (active === key ? action.state : "idle");
@@ -226,7 +227,7 @@ export function IsoW9Form() {
   );
 }
 
-export function IsoPayoutForm() {
+export function IsoPayoutForm({ nextHref = "/iso/dashboard" }: { nextHref?: string }) {
   const action = usePortalAction<NextStep>();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -240,7 +241,7 @@ export function IsoPayoutForm() {
           accountType: form.get("accountType"),
           authorized: form.get("authorized") === "on",
         }),
-      { failure: "Payout details could not be saved.", next: (data) => data.next },
+      { failure: "Payout details could not be saved.", next: nextHref },
     );
   }
   return (
@@ -261,12 +262,12 @@ export function IsoPayoutForm() {
   );
 }
 
-export function IsoPaidAck() {
+export function IsoPaidAck({ nextHref = "/iso/dashboard" }: { nextHref?: string }) {
   const action = usePortalAction<NextStep>();
   async function ack() {
     await action.run(() => postJson("/api/iso/onboarding", { step: "paid" }), {
       failure: "That did not go through. Try again.",
-      next: (data) => data.next,
+      next: nextHref,
     });
   }
   return (
@@ -280,7 +281,7 @@ export function IsoPaidAck() {
 }
 
 export function IsoDealForm() {
-  const action = usePortalAction();
+  const action = usePortalAction<{ merchantId?: string; flagged?: boolean }>();
   const startedAt = useRef(0);
   useEffect(() => {
     startedAt.current = Date.now();
@@ -299,6 +300,7 @@ export function IsoDealForm() {
           state: form.get("state"),
           estimatedDebt: Number(form.get("estimatedDebt")),
           notes: form.get("notes"),
+          contactConsent: form.get("contactConsent") === "on",
           honeypot: form.get("company_website"),
           startedAt: startedAt.current,
         }),
@@ -307,7 +309,12 @@ export function IsoDealForm() {
         failure: "The deal could not be submitted.",
       },
     );
-    if (result?.ok) formElement.reset();
+    if (result?.ok) {
+      if (result.flagged) {
+        action.setMessage("Deal submitted. This business may already be in our system, so the team will review it before it moves.");
+      }
+      formElement.reset();
+    }
   }
   return (
     <form onSubmit={(event) => void submit(event)} className="grid gap-4 sm:grid-cols-2">
@@ -344,6 +351,10 @@ export function IsoDealForm() {
       <label className="text-sm sm:col-span-2">
         <span className="mb-1 block font-medium text-ink">Notes for the review team</span>
         <textarea className="w-full rounded-xl border border-line px-3 py-2.5" name="notes" rows={3} />
+      </label>
+      <label className="flex items-start gap-2 text-sm sm:col-span-2">
+        <input className="mt-1" type="checkbox" name="contactConsent" required />
+        <span className="text-ink">The client agreed to be contacted by FinNova about this.</span>
       </label>
       <input className="hidden" name="company_website" tabIndex={-1} autoComplete="off" />
       <div className="sm:col-span-2">

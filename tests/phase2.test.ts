@@ -3,6 +3,7 @@ import { accrueCommission, resolveCommissionRate, reverseCommission } from "@/li
 import { canCompleteStep, enrollmentIsActive } from "@/lib/enrollment/steps";
 import { validateEnrollmentStepPayload } from "@/lib/enrollment/validate-step";
 import { statementCsv } from "@/lib/statements/export";
+import { buildEarningsRows } from "@/lib/data/iso-earnings";
 import { assignIsoTier } from "@/lib/iso/tiers";
 import { collectFeeFromClearedPayment, reverseClearedPayment } from "@/lib/ledger/fees";
 
@@ -126,81 +127,26 @@ describe("tier logic and step gating", () => {
 });
 
 describe("ISO statement export", () => {
-  it("writes merchant fee and commission rows to CSV", () => {
+  it("writes deal fee and commission rows to CSV from earnings rows", () => {
     const csv = statementCsv(
-      [
-        {
-          id: "com-1",
-          isoId: "11111111-1111-4111-8111-111111111111",
-          merchantId: "44444444-4444-4444-8444-444444444444",
-          paymentId: "pay-1",
-          feeCollected: 396,
-          rate: 0.2,
-          amount: 79.2,
-          entryType: "accrual",
-          status: "earned",
-          occurredAt: "2026-12-08T15:00:00.000Z",
-        },
-      ],
-      [
-        {
-          id: "44444444-4444-4444-8444-444444444444",
-          legalName: "Active Demo LLC",
-          isoId: "11111111-1111-4111-8111-111111111111",
-          enrollmentStatus: "active",
-          enrolledDebt: 80000,
-          weeklyPayment: 1200,
-          programFee: 17600,
-          feeCollected: 396,
-          settlementAvailable: 804,
-          citadelSelected: true,
-          completedSteps: [],
-          reliantConfirmed: true,
-          holdReason: null,
-          cancellationReason: null,
-          enrollment: {
-            planReviewedAt: null,
-            disclosureAcceptedAt: null,
-            disclosureVersionId: null,
-            disclosureIp: null,
-            disclosureUserAgent: null,
-            verbalYesAt: null,
-            zoomLink: null,
-            recordingFileName: null,
-            providerRecordingId: null,
-            attestedScriptRead: false,
-            scriptVersionId: null,
-            signerFullName: null,
-            signerTitle: null,
-            ownershipPercent: null,
-            idFileName: null,
-            signerNotes: null,
-            signerVerifiedAt: null,
-            esignEnvelopeId: null,
-            esignStatus: null,
-            esignSignedAt: null,
-            reliantAccountId: null,
-            reliantAchDay: null,
-            reliantWeeklyAmount: null,
-            reliantStatus: null,
-            zoomScheduledAt: null,
-            zoomAgenda: null,
-            zoomNotes: null,
-            zoomCompletedAt: null,
-            zoomHost: null,
-            wireStatus: null,
-            wireAmount: null,
-            wireDate: null,
-            wireReference: null,
-            wirePurpose: null,
-            wireConfirmedBy: null,
-            citadelSetupAt: null,
-            outstandingDocumentsClearedAt: null,
-            weeklyDrawSetAt: null,
+      buildEarningsRows(
+        [
+          {
+            id: "com-1",
+            isoId: "11111111-1111-4111-8111-111111111111",
+            merchantId: "44444444-4444-4444-8444-444444444444",
+            paymentId: "pay-1",
+            feeCollected: 396,
+            rate: 0.2,
+            amount: 79.2,
+            entryType: "accrual",
+            status: "earned",
+            occurredAt: "2026-12-08T15:00:00.000Z",
           },
-          debts: [],
-        },
-      ],
+        ],
+        [{ id: "44444444-4444-4444-8444-444444444444", name: "Active Demo LLC", stage: "active", programFee: 17600 }],
+        0.2,
+      ),
     );
     expect(csv).toContain("Active Demo LLC,396.00,0.2,79.20");
   });

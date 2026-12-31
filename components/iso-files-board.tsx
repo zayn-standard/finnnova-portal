@@ -4,24 +4,49 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { FloorFile } from "@/components/iso-floor";
-import { FILE_STAGES, stageLabel, stageRank, stageTone } from "@/lib/iso/stages";
+import {
+  FILE_STAGES,
+  OFF_PIPELINE_STAGES,
+  nextOwnerLabel,
+  stageExplainer,
+  stageLabel,
+  stageRank,
+  stageTone,
+} from "@/lib/iso/stages";
 
 function money(value: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 }
 
-/** Pipeline strip plus a filterable, sortable table of the partner's files. */
+const DATE_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+function shortDate(value: string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : DATE_FORMAT.format(date);
+}
+
+/** Pipeline strip plus a filterable, sortable table of the partner's deals. */
 export type FileColumn = { key: string; label: string };
+
+/** A floor file with the timing fields the deals table reads when they are present. */
+export type DealFile = FloorFile & {
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  status?: string | null;
+  declineReason?: string | null;
+};
 
 export function IsoFilesBoard({
   files,
-  hrefBase,
+  hrefBase = "/iso/deals",
   heading = "Pipeline",
   columns,
 }: {
-  files: FloorFile[];
+  files: DealFile[];
   hrefBase?: string;
   heading?: string;
+  /** When set, the table shows enrolled debt plus these extra columns (staff desk). */
   columns?: FileColumn[];
 }) {
   const reduced = useReducedMotion() ?? false;
@@ -40,7 +65,9 @@ export function IsoFilesBoard({
       .sort((a, b) => stageRank(b.stage) - stageRank(a.stage) || b.enrolledDebt - a.enrolledDebt);
   }, [files, stage, query]);
   const enrolledTotal = files.filter((file) => file.stage === "active").reduce((sum, file) => sum + file.enrolledDebt, 0);
-  const pipelineStages = FILE_STAGES.filter((item) => item.key !== "cancelled" && item.key !== "hold");
+  const pipelineStages = FILE_STAGES.filter((item) => !OFF_PIPELINE_STAGES.includes(item.key));
+  const offPipelineCount = OFF_PIPELINE_STAGES.reduce((sum, key) => sum + (counts.get(key) ?? 0), 0);
+  const dealsTable = !columns;
 
   return (
     <section className="min-w-0 rounded-3xl border border-line bg-card p-6">
@@ -48,7 +75,7 @@ export function IsoFilesBoard({
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-ink">{heading}</h2>
           <p className="mt-1 text-sm text-muted">
-            {files.length} {files.length === 1 ? "file" : "files"} · {money(enrolledTotal)} enrolled and active
+            {files.length} {files.length === 1 ? "deal" : "deals"} · {money(enrolledTotal)} enrolled and active
           </p>
         </div>
         <input
@@ -57,7 +84,7 @@ export function IsoFilesBoard({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search a business"
           className="w-full rounded-full border border-line px-4 py-2 text-sm sm:w-64"
-          aria-label="Search files"
+          aria-label="Search deals"
         />
       </div>
 
@@ -94,15 +121,16 @@ export function IsoFilesBoard({
           );
         })}
       </ol>
-      {(counts.get("hold") ?? 0) + (counts.get("cancelled") ?? 0) > 0 ? (
-        <div className="mt-2 flex gap-2 text-xs">
-          {(["hold", "cancelled"] as const).map((key) =>
+      {offPipelineCount > 0 ? (
+        <div className="mt-2 flex flex-wrap gap-2 text-xs">
+          {OFF_PIPELINE_STAGES.map((key) =>
             counts.get(key) ? (
               <button
                 key={key}
                 type="button"
                 onClick={() => setStage(stage === key ? "all" : key)}
                 className={`rounded-full px-3 py-1 ring-1 ${stage === key ? "bg-rose-600 text-white ring-rose-600" : stageTone(key)}`}
+                aria-pressed={stage === key}
               >
                 {stageLabel(key)} · {counts.get(key)}
               </button>
@@ -114,59 +142,89 @@ export function IsoFilesBoard({
       <div className="mt-6 overflow-x-auto">
         {visible.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line px-5 py-10 text-center">
-            <p className="font-semibold text-ink">{files.length === 0 ? "No files yet" : "Nothing matches"}</p>
+            <p className="font-semibold text-ink">{files.length === 0 ? "No deals yet" : "Nothing matches"}</p>
             <p className="mt-1 text-sm text-muted">
-              {files.length === 0 ? "Submit a deal or share your referral link to put the first one on the board." : "Clear the filter to see every file."}
+              {files.length === 0 ? "Submit a deal or share your referral link to put the first one on the board." : "Clear the filter to see every deal."}
             </p>
             {files.length === 0 ? (
               <Link href="/iso/deals/new" className="mt-4 inline-flex rounded-full bg-emerald px-5 py-2 text-sm font-semibold text-white">
-                Structure a deal
+                Submit a deal
               </Link>
             ) : null}
           </div>
         ) : (
-          <table className="w-full min-w-[36rem] text-left text-sm">
+          <table className="w-full min-w-[40rem] text-left text-sm">
             <thead>
               <tr className="text-xs tracking-[0.12em] text-muted uppercase">
                 <th className="py-2 font-semibold">Business</th>
                 <th className="font-semibold">Stage</th>
-                <th className="text-right font-semibold">Enrolled debt</th>
-                {columns ? columns.map((column) => <th key={column.key} className="text-right font-semibold">{column.label}</th>) : <th className="text-right font-semibold">Program fee</th>}
+                {dealsTable ? (
+                  <>
+                    <th className="font-semibold">What&apos;s missing</th>
+                    <th className="font-semibold">Next step</th>
+                    <th className="text-right font-semibold">Last update</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="text-right font-semibold">Enrolled debt</th>
+                    {columns.map((column) => (
+                      <th key={column.key} className="text-right font-semibold">
+                        {column.label}
+                      </th>
+                    ))}
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
-              {visible.map((file, index) => (
-                <motion.tr
-                  key={file.id}
-                  className="border-t border-line"
-                  initial={reduced ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: reduced ? 0 : Math.min(index, 8) * 0.04 }}
-                >
-                  <td className="py-3 font-semibold text-ink">
-                    {hrefBase ? (
-                      <Link href={`${hrefBase}/${file.id}`} className="hover:text-emerald hover:underline">
-                        {file.name}
-                      </Link>
+              {visible.map((file, index) => {
+                const explainer = stageExplainer(file.stage);
+                return (
+                  <motion.tr
+                    key={file.id}
+                    className="border-t border-line align-top"
+                    initial={reduced ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: reduced ? 0 : Math.min(index, 8) * 0.04 }}
+                  >
+                    <td className="py-3 pr-3 font-semibold text-ink">
+                      {hrefBase ? (
+                        <Link href={`${hrefBase}/${file.id}`} className="hover:text-emerald hover:underline">
+                          {file.name}
+                        </Link>
+                      ) : (
+                        file.name
+                      )}
+                    </td>
+                    <td className="py-3 pr-3">
+                      <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${stageTone(file.stage)}`}>
+                        {stageLabel(file.stage)}
+                      </span>
+                    </td>
+                    {dealsTable ? (
+                      <>
+                        <td className="max-w-xs py-3 pr-3 text-muted">{explainer.missing}</td>
+                        <td className="max-w-xs py-3 pr-3">
+                          <span className="font-semibold text-ink">{nextOwnerLabel(explainer.nextOwner)}</span>
+                          {explainer.nextLabel ? <span className="block text-muted">{explainer.nextLabel}</span> : null}
+                        </td>
+                        <td className="py-3 text-right tabular-nums text-muted whitespace-nowrap">
+                          {shortDate(file.updatedAt ?? file.createdAt)}
+                        </td>
+                      </>
                     ) : (
-                      file.name
+                      <>
+                        <td className="py-3 text-right tabular-nums">{money(file.enrolledDebt)}</td>
+                        {columns.map((column) => (
+                          <td key={column.key} className="py-3 text-right tabular-nums text-muted">
+                            {file.extra?.[column.key] ?? ""}
+                          </td>
+                        ))}
+                      </>
                     )}
-                  </td>
-                  <td>
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${stageTone(file.stage)}`}>{stageLabel(file.stage)}</span>
-                  </td>
-                  <td className="text-right tabular-nums">{money(file.enrolledDebt)}</td>
-                  {columns ? (
-                    columns.map((column) => (
-                      <td key={column.key} className="text-right tabular-nums text-muted">
-                        {file.extra?.[column.key] ?? ""}
-                      </td>
-                    ))
-                  ) : (
-                    <td className="text-right tabular-nums text-muted">{file.programFee == null ? "Not set" : money(file.programFee)}</td>
-                  )}
-                </motion.tr>
-              ))}
+                  </motion.tr>
+                );
+              })}
             </tbody>
           </table>
         )}

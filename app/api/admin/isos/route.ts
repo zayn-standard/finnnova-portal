@@ -25,15 +25,33 @@ export async function POST(request: Request) {
   const meta = await getRequestAuditMeta();
   if (parsed.data.action === "set_tier") {
     const founding = parsed.data.tier === "founding";
-    await admin
+    const buttonRate = founding ? 0.2 : 0.15;
+    // A tier button never lowers a partner below their negotiated starting rate,
+    // and never undoes a climb they earned on the ladder.
+    const { data: current } = await admin
+      .from("isos")
+      .select("commission_rate, negotiated_starting_rate")
+      .eq("id", parsed.data.isoId)
+      .maybeSingle();
+    if (!current) {
+      return NextResponse.json({ ok: false, error: "That partner was not found." }, { status: 404 });
+    }
+    const currentRate = Number(current.commission_rate ?? 0);
+    const negotiatedRate = Number(current.negotiated_starting_rate ?? 0);
+    const nextNegotiatedRate = Math.max(buttonRate, negotiatedRate);
+    const nextRate = Math.max(buttonRate, negotiatedRate, currentRate);
+    const { error } = await admin
       .from("isos")
       .update({
         tier_code: founding ? "founding" : "standard",
-        commission_rate: founding ? 0.2 : 0.15,
+        commission_rate: nextRate,
         founding_iso: founding,
-        negotiated_starting_rate: founding ? 0.2 : 0.15,
+        negotiated_starting_rate: nextNegotiatedRate,
       })
       .eq("id", parsed.data.isoId);
+    if (error) {
+      return NextResponse.json({ ok: false, error: "The tier could not be saved." }, { status: 500 });
+    }
     await writeIsoAudit({
       actorId: session.userId,
       actorRole: "admin",
@@ -41,7 +59,14 @@ export async function POST(request: Request) {
       recordId: parsed.data.isoId,
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
-      metadata: { tier: parsed.data.tier ?? "standard" },
+      metadata: {
+        tier: parsed.data.tier ?? "standard",
+        buttonRate,
+        commissionRateBefore: currentRate,
+        commissionRateAfter: nextRate,
+        negotiatedStartingRateBefore: negotiatedRate,
+        negotiatedStartingRateAfter: nextNegotiatedRate,
+      },
     });
   } else if (parsed.data.action === "suspend") {
     await admin

@@ -10,6 +10,7 @@ async function fillApply(page: import("@playwright/test").Page, email: string) {
   await page.getByLabel("Phone").fill("3055550144");
   await page.getByLabel("Password").fill(PASSWORD);
   await page.waitForTimeout(900);
+  await page.locator("select[name=signupSource]").selectOption("ad");
   await page.getByRole("button", { name: "Create account" }).click();
 }
 
@@ -30,7 +31,7 @@ test.describe("ISO self-serve signup", () => {
     ).toBeVisible();
   });
 
-  test("a Florida partner can sign, submit a deal, and open the dashboard", async ({ page }) => {
+  test("a Florida partner can sign, submit a deal, add payout paperwork, and open Home", async ({ page }) => {
     const stamp = Date.now();
     const email = `iso-ok-${stamp}@e2e.finnova.test`;
     await fillApply(page, email);
@@ -55,8 +56,25 @@ test.describe("ISO self-serve signup", () => {
     await page.getByLabel("I consent to electronic records and electronic signatures under ESIGN and UETA.").check();
     await page.getByPlaceholder("Type your full legal name").fill("Pat Partner");
     await page.getByRole("button", { name: "I agree and sign" }).click();
-    await page.waitForURL("**/iso/onboarding/w9");
+    await page.waitForURL("**/iso/onboarding/done");
+    await expect(page.getByText("Your referral link is live")).toBeVisible();
 
+    await page.getByRole("link", { name: "Submit your first deal" }).click();
+    await page.waitForURL("**/iso/deals/new");
+    await page.locator("input[name=businessName]").fill(`Deal Co ${stamp}`);
+    await page.locator("input[name=ownerName]").fill("Morgan Owner");
+    await page.locator("input[name=phone]").fill("3055550188");
+    await page.locator("input[name=email]").fill(`deal-${stamp}@e2e.finnova.test`);
+    await page.locator("select[name=state]").selectOption("FL");
+    await page.locator("input[name=estimatedDebt]").fill("80000");
+    await page.getByLabel(/agreed to be contacted/i).check();
+    await page.waitForTimeout(900);
+    await page.getByRole("button", { name: "Submit the deal" }).click();
+    await expect(page.getByText("Deal submitted. The merchant gets a link to start")).toBeVisible();
+
+    // W-9 and payout details are not required before the first deal; they open any time from Home.
+    await page.goto("/iso/onboarding/w9");
+    await expect(page.getByRole("heading", { level: 1, name: "W-9" })).toBeVisible();
     await page.getByLabel("Name", { exact: true }).fill("Pat Partner");
     await page.getByLabel("Entity type").fill("LLC");
     await page.getByLabel("Address", { exact: true }).fill("100 Main St");
@@ -74,25 +92,7 @@ test.describe("ISO self-serve signup", () => {
     await page.getByPlaceholder("Account number").fill("123456789");
     await page.getByLabel("I authorize FinNova to deposit ISO commissions to this account.").check();
     await page.getByRole("button", { name: "Save payout details" }).click();
-    await page.waitForURL("**/iso/onboarding/paid");
-
-    await expect(page.getByRole("heading", { level: 1, name: "How you get paid" })).toBeVisible();
-    await expect(page.getByText("Founding $171.60 per week")).toBeVisible();
-    await page.getByRole("button", { name: "Got it" }).click();
-    await page.waitForURL("**/iso/onboarding/done");
-    await expect(page.getByText("Your referral link is live")).toBeVisible();
-
-    await page.getByRole("link", { name: "Structure your first deal" }).click();
-    await page.waitForURL("**/iso/deals/new");
-    await page.locator("input[name=businessName]").fill(`Deal Co ${stamp}`);
-    await page.locator("input[name=ownerName]").fill("Morgan Owner");
-    await page.locator("input[name=phone]").fill("3055550188");
-    await page.locator("input[name=email]").fill(`deal-${stamp}@e2e.finnova.test`);
-    await page.locator("select[name=state]").selectOption("FL");
-    await page.locator("input[name=estimatedDebt]").fill("80000");
-    await page.waitForTimeout(900);
-    await page.getByRole("button", { name: "Submit the deal" }).click();
-    await expect(page.getByText("Deal submitted. The merchant gets a link to start")).toBeVisible();
+    await page.waitForURL("**/iso/dashboard");
 
     const admin = adminClient();
     const { data: iso } = await admin
@@ -111,5 +111,8 @@ test.describe("ISO self-serve signup", () => {
     await page.goto("/iso/dashboard");
     await expect(page.getByRole("heading", { level: 1, name: /Welcome back/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Submit a deal" }).first()).toBeVisible();
+    // The first-sign-in tour opens on step 1 until the partner skips or finishes it.
+    await expect(page.getByRole("heading", { name: "Send a deal two ways" })).toBeVisible();
+    await expect(page.getByText("Finish setting up")).toHaveCount(0);
   });
 });

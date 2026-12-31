@@ -98,7 +98,8 @@ export async function POST(request: Request) {
         agreement_on_file: true,
         agreement_document_path: path,
         status: "active",
-        onboarding_step: "w9",
+        onboarding_step: "done",
+        onboarding_completed_at: new Date().toISOString(),
       })
       .eq("id", iso.id);
     await writeIsoAudit({
@@ -120,7 +121,7 @@ export async function POST(request: Request) {
       template: "iso_agreement_signed",
       body: `${iso.legalName} signed the ISO agreement. Email: ${iso.email}. Code: ${iso.referralCode}.`,
     });
-    return NextResponse.json({ ok: true, next: "/iso/onboarding/w9" });
+    return NextResponse.json({ ok: true, next: "/iso/onboarding/done" });
   } catch {
     logError("iso_agreement_sign_failed");
     return NextResponse.json({ ok: false, error: "The agreement could not be signed." }, { status: 500 });

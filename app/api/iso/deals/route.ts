@@ -2,14 +2,17 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPortalSession } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isDemoMode } from "@/lib/supabase/env";
 import { loadIsoOnboarding, writeIsoAudit } from "@/lib/data/iso-onboarding";
 import { isRestrictedIsoState } from "@/lib/iso/onboarding";
 import { botCheckFailed } from "@/lib/iso/bot-check";
 import { rateLimitExceeded } from "@/lib/iso/rate-limit";
+import { createPartnerDealStub } from "@/lib/iso/partner-deals";
 import { sendPortalEmail } from "@/lib/email/send";
+import { SITE_URL } from "@/lib/marketing/site";
 import { getRequestAuditMeta } from "@/lib/request-meta";
 import { DEFAULT_MINIMUM_ENROLLED_DEBT } from "@/config/program";
-import { logError } from "@/lib/logging";
+import { logError, logInfo } from "@/lib/logging";
 
 const schema = z.object({
   businessName: z.string().trim().min(2),
@@ -19,9 +22,29 @@ const schema = z.object({
   state: z.string().trim().length(2),
   estimatedDebt: z.number(),
   notes: z.string().optional(),
+  contactConsent: z.literal(true),
   honeypot: z.string().optional(),
   startedAt: z.number().optional(),
 });
+
+/**
+ * The client invite rides on the partner stage-change automation's switch:
+ * when staff pause "iso.merchant_stage" (or it has no row yet), no invite goes out.
+ */
+async function clientInviteEnabled(admin: ReturnType<typeof createAdminClient>): Promise<boolean> {
+  if (isDemoMode()) return false;
+  try {
+    const { data, error } = await admin
+      .from("email_automations")
+      .select("paused")
+      .eq("event_name", "iso.merchant_stage")
+      .maybeSingle();
+    if (error || !data) return false;
+    return data.paused === false;
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
   const session = await getPortalSession();
@@ -30,7 +53,11 @@ export async function POST(request: Request) {
   }
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: "Complete the deal form." }, { status: 400 });
+    const consentMissing = parsed.error.issues.some((issue) => issue.path[0] === "contactConsent");
+    return NextResponse.json(
+      { ok: false, error: consentMissing ? "Confirm the client agreed to be contacted." : "Complete the deal form." },
+      { status: 400 },
+    );
   }
   if (botCheckFailed(parsed.data)) {
     return NextResponse.json({ ok: false, error: "The deal could not be submitted." }, { status: 400 });
@@ -55,53 +82,41 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  if (isDemoMode()) {
+    return NextResponse.json({ ok: false, error: "Deal submission needs the live database." }, { status: 400 });
+  }
 
   try {
     const admin = createAdminClient();
-    const [first, ...rest] = parsed.data.ownerName.split(" ");
     const email = parsed.data.email.trim().toLowerCase();
-    const tenMinutesAgo = new Date(Date.now() - 10 * 60_000).toISOString();
-    const { data: recent } = await admin
-      .from("merchants")
-      .select("id")
-      .eq("iso_id", iso.id)
-      .eq("business_email_normalized", email)
-      .gte("created_at", tenMinutesAgo)
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    if (recent) {
-      // A repeated press of "Submit the deal": the first one already went through.
-      return NextResponse.json({ ok: true, merchantId: recent.id, duplicate: true });
-    }
-    const { data: merchant, error } = await admin
-      .from("merchants")
-      .insert({
-        iso_id: iso.id,
-        referral_code_used: iso.referralCode,
-        legal_business_name: parsed.data.businessName,
-        business_phone: parsed.data.phone,
-        business_email: email,
-        business_email_normalized: email,
-        business_state: parsed.data.state.toUpperCase(),
-        owner_first_name: first,
-        owner_last_name: rest.join(" ") || first,
-        owner_email: email,
-        owner_email_normalized: email,
-        owner_phone: parsed.data.phone,
-        owner_state: parsed.data.state.toUpperCase(),
-        status: "started",
-      })
-      .select("id")
-      .single();
-    if (error || !merchant) {
-      throw error ?? new Error("deal_insert_failed");
-    }
-    await sendPortalEmail({
-      to: email,
-      template: "onboarding_invite",
-      body: `A FinNova partner referred ${parsed.data.businessName}. Start your file here: ${new URL("/qualify", request.url).origin}/qualify`,
+    const result = await createPartnerDealStub(admin, {
+      isoId: iso.id,
+      referralCode: iso.referralCode,
+      businessName: parsed.data.businessName,
+      ownerName: parsed.data.ownerName,
+      phone: parsed.data.phone,
+      email,
+      state: parsed.data.state,
+      estimatedDebt: parsed.data.estimatedDebt,
+      notes: parsed.data.notes,
+      contactConsentAt: new Date().toISOString(),
     });
+    if (result.repeat) {
+      // A repeated press of "Submit the deal": the first one already went through.
+      return NextResponse.json({ ok: true, merchantId: result.merchantId, flagged: false, duplicate: true });
+    }
+
+    if (await clientInviteEnabled(admin)) {
+      // The link carries the partner's code so the client's file keeps the partner's credit.
+      await sendPortalEmail({
+        to: email,
+        template: "onboarding_invite",
+        body: `A FinNova partner referred ${parsed.data.businessName}. Start your file here: ${SITE_URL}/r/${iso.referralCode}`,
+      });
+    } else {
+      logInfo("iso_deal_invite_skipped_paused", { merchantId: result.merchantId });
+    }
+
     await writeIsoAudit({
       actorId: session.userId,
       actorRole: "iso",
@@ -109,9 +124,9 @@ export async function POST(request: Request) {
       recordId: iso.id,
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
-      metadata: { merchantId: merchant.id },
+      metadata: { merchantId: result.merchantId, flagged: result.flagged },
     });
-    return NextResponse.json({ ok: true, merchantId: merchant.id });
+    return NextResponse.json({ ok: true, merchantId: result.merchantId, flagged: result.flagged });
   } catch {
     logError("iso_deal_failed");
     return NextResponse.json({ ok: false, error: "The deal could not be submitted." }, { status: 500 });

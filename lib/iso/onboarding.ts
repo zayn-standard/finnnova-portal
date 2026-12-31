@@ -13,6 +13,19 @@ export const ISO_ONBOARDING_STEPS = [
 
 export type IsoOnboardingStep = (typeof ISO_ONBOARDING_STEPS)[number];
 
+/** The steps a partner must finish before Home opens, in order. */
+export const ISO_REQUIRED_ONBOARDING_STEPS = ["company", "book", "agreement", "done"] as const satisfies readonly IsoOnboardingStep[];
+
+/**
+ * Pages a partner can open at any time once the agreement is signed. They
+ * gate payouts only (enforced in the payout code), never Home or deals.
+ */
+export const ISO_LATER_ONBOARDING_STEPS = ["w9", "payout", "paid"] as const satisfies readonly IsoOnboardingStep[];
+
+export function isLaterIsoOnboardingStep(step: string): step is (typeof ISO_LATER_ONBOARDING_STEPS)[number] {
+  return (ISO_LATER_ONBOARDING_STEPS as readonly string[]).includes(step);
+}
+
 export const ISO_ONBOARDING_LABELS: Record<IsoOnboardingStep, string> = {
   company: "Company",
   book: "Your book",
@@ -40,15 +53,25 @@ export function isRestrictedIsoState(state: string | null | undefined): boolean 
   return (DEFAULT_RESTRICTED_STATE_CODES as readonly string[]).includes(normalizeStateCode(state));
 }
 
+/**
+ * Where a partner goes next. Company, book and the signed agreement are the
+ * only gates; W-9 and payout details are to-dos on Home until the first
+ * payout, and the pay explainer lives in the first-sign-in tour.
+ */
 export function nextIsoOnboardingStep(iso: IsoOnboardingRecord): IsoOnboardingStep {
   if (iso.onboardingCompletedAt) return "done";
   if (!iso.companyLegalName || !iso.companyState) return "company";
   if (!iso.bookProfile || Object.keys(iso.bookProfile).length === 0) return "book";
   if (!iso.agreementOnFile) return "agreement";
-  if (!iso.w9OnFile) return "w9";
-  if (!iso.achOnFile) return "payout";
-  if (!iso.paidExplainerAckedAt) return "paid";
   return "done";
+}
+
+/** What is still missing before the first payout can go out. */
+export function isoPayoutTodos(iso: Pick<IsoOnboardingRecord, "w9OnFile" | "achOnFile">): Array<{ key: "w9" | "payout"; label: string; href: string }> {
+  const todos: Array<{ key: "w9" | "payout"; label: string; href: string }> = [];
+  if (!iso.w9OnFile) todos.push({ key: "w9", label: "Add your W-9", href: "/iso/onboarding/w9" });
+  if (!iso.achOnFile) todos.push({ key: "payout", label: "Add payout details", href: "/iso/onboarding/payout" });
+  return todos;
 }
 
 export function isoOnboardingPath(step: IsoOnboardingStep): string {

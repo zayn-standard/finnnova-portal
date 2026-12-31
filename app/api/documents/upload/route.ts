@@ -4,6 +4,8 @@ import { safeFileName, validateDocumentUpload } from "@/lib/documents/access";
 import { isDemoMode } from "@/lib/supabase/env";
 import { uploadPrivateDocument } from "@/lib/data/supabase-writes";
 import { writeDemoDocument } from "@/lib/data/portal-writes";
+import { isoOwnsMerchant, uploadIsoDealDocument } from "@/lib/data/iso-deals";
+import { isIsoDealDocumentType } from "@/lib/iso/deal-documents";
 
 export async function POST(request: Request) {
   const session = await getPortalSession();
@@ -27,6 +29,25 @@ export async function POST(request: Request) {
   let isoId: string | null = null;
   if (session.role === "iso") {
     isoId = session.isoId;
+    if (requestedMerchantId) {
+      // A partner may attach a file to a deal only when that deal is theirs.
+      // Same ownership check and same writer as /api/iso/deals/[id]/documents.
+      if (!isoId || !(await isoOwnsMerchant(isoId, requestedMerchantId))) {
+        return NextResponse.json({ ok: false, error: "That deal was not found." }, { status: 404 });
+      }
+      if (!isIsoDealDocumentType(documentType)) {
+        return NextResponse.json({ ok: false, error: "Choose what the file is." }, { status: 400 });
+      }
+      const result = await uploadIsoDealDocument({
+        merchantId: requestedMerchantId,
+        isoId,
+        documentType,
+        file,
+        uploadedBy: session.userId,
+        uploadedByName: session.fullName,
+      });
+      return NextResponse.json(result, { status: result.ok ? 200 : 400 });
+    }
   } else if (session.role === "merchant") {
     merchantId = session.merchantId;
   } else {
