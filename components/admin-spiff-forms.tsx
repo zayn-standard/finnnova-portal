@@ -1,15 +1,11 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
-async function post(body: Record<string, unknown>) {
-  const response = await fetch("/api/admin/spiffs", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  return (await response.json()) as { ok: boolean; error?: string };
+function post(body: Record<string, unknown>) {
+  return postJson("/api/admin/spiffs", body);
 }
 
 const field = "mt-1 w-full rounded-2xl border border-line bg-white px-3 py-2 text-sm";
@@ -27,21 +23,22 @@ export function SpiffRuleForm({
   amount: number;
   isActive: boolean;
 }) {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction();
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const result = await post({
-      action: "rule",
-      code,
-      name: String(form.get("name") || ""),
-      threshold: Number(form.get("threshold")),
-      amount: Number(form.get("amount")),
-      isActive: form.get("isActive") === "on",
-    });
-    setMessage(result.ok ? "Saved and audit-logged." : result.error || "Could not save.");
-    if (result.ok) router.refresh();
+    await action.run(
+      () =>
+        post({
+          action: "rule",
+          code,
+          name: String(form.get("name") || ""),
+          threshold: Number(form.get("threshold")),
+          amount: Number(form.get("amount")),
+          isActive: form.get("isActive") === "on",
+        }),
+      { success: "Saved and audit-logged.", failure: "Could not save." },
+    );
   }
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="grid gap-3 text-sm md:grid-cols-[1.4fr_0.6fr_0.8fr_auto_auto] md:items-end">
@@ -61,24 +58,38 @@ export function SpiffRuleForm({
         <input name="isActive" type="checkbox" defaultChecked={isActive} />
         Active
       </label>
-      <button className="rounded-full bg-emerald px-4 py-2 font-semibold text-white" type="submit">
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved">
         Save
-      </button>
-      {message ? <p className="text-xs text-muted md:col-span-5">{message}</p> : null}
+      </ActionButton>
+      <div className="md:col-span-5">
+        <ActionMessage state={action.state} message={action.message} />
+      </div>
     </form>
   );
 }
 
+const REVIEW_LABELS: Record<"approve" | "pay" | "void", { success: string; pending: string; done: string }> = {
+  approve: { success: "Approved and audit-logged.", pending: "Approving", done: "Approved" },
+  pay: { success: "Marked paid and audit-logged.", pending: "Marking paid", done: "Paid" },
+  void: { success: "Voided and audit-logged.", pending: "Voiding", done: "Voided" },
+};
+
 export function SpiffReviewActions({ awardId, status }: { awardId: string; status: string }) {
-  const router = useRouter();
+  const action = usePortalAction();
+  const [active, setActive] = useState<"approve" | "pay" | "void" | null>(null);
   const [notes, setNotes] = useState("");
   const [reference, setReference] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  async function act(action: "approve" | "pay" | "void") {
-    const result = await post({ action, awardId, notes, payoutReference: reference || null });
-    setMessage(result.ok ? "Updated and audit-logged." : result.error || "Could not update.");
-    if (result.ok) router.refresh();
+
+  async function act(key: "approve" | "pay" | "void") {
+    setActive(key);
+    await action.run(() => post({ action: key, awardId, notes, payoutReference: reference || null }), {
+      success: REVIEW_LABELS[key].success,
+      failure: "Could not update.",
+    });
   }
+
+  const stateFor = (key: "approve" | "pay" | "void") => (active === key ? action.state : "idle");
+
   if (status === "paid" || status === "voided") return null;
   return (
     <div className="mt-3 grid gap-2 text-sm md:grid-cols-[1fr_1fr_auto]">
@@ -100,20 +111,44 @@ export function SpiffReviewActions({ awardId, status }: { awardId: string; statu
       )}
       <div className="flex flex-wrap gap-2">
         {status === "earned" ? (
-          <button className="rounded-full bg-emerald px-4 py-2 font-semibold text-white" type="button" onClick={() => void act("approve")}>
+          <ActionButton
+            type="button"
+            state={stateFor("approve")}
+            pendingLabel={REVIEW_LABELS.approve.pending}
+            doneLabel={REVIEW_LABELS.approve.done}
+            onClick={() => void act("approve")}
+            disabled={action.pending && active !== "approve"}
+          >
             Approve
-          </button>
+          </ActionButton>
         ) : null}
         {status === "approved" ? (
-          <button className="rounded-full bg-emerald px-4 py-2 font-semibold text-white" type="button" onClick={() => void act("pay")}>
+          <ActionButton
+            type="button"
+            state={stateFor("pay")}
+            pendingLabel={REVIEW_LABELS.pay.pending}
+            doneLabel={REVIEW_LABELS.pay.done}
+            onClick={() => void act("pay")}
+            disabled={action.pending && active !== "pay"}
+          >
             Mark paid
-          </button>
+          </ActionButton>
         ) : null}
-        <button className="rounded-full border border-line px-4 py-2 font-semibold text-ink" type="button" onClick={() => void act("void")}>
+        <ActionButton
+          type="button"
+          variant="danger"
+          state={stateFor("void")}
+          pendingLabel={REVIEW_LABELS.void.pending}
+          doneLabel={REVIEW_LABELS.void.done}
+          onClick={() => void act("void")}
+          disabled={action.pending && active !== "void"}
+        >
           Void
-        </button>
+        </ActionButton>
       </div>
-      {message ? <p className="text-xs text-muted md:col-span-3">{message}</p> : null}
+      <div className="md:col-span-3">
+        <ActionMessage state={action.state} message={action.message} />
+      </div>
     </div>
   );
 }

@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   }
   try {
     const admin = createAdminClient();
-    await admin.from("iso_payout_accounts").upsert({
+    const { error: payoutError } = await admin.from("iso_payout_accounts").upsert({
       iso_id: iso.id,
       bank_name: parsed.data.bankName,
       routing_last4: last4(parsed.data.routing),
@@ -43,7 +43,13 @@ export async function POST(request: Request) {
       account_type: parsed.data.accountType,
       ach_authorized: true,
     });
-    await admin.from("isos").update({ ach_on_file: true, onboarding_step: "paid" }).eq("id", iso.id);
+    if (payoutError) {
+      throw payoutError;
+    }
+    const { error: isoError } = await admin.from("isos").update({ ach_on_file: true, onboarding_step: "paid" }).eq("id", iso.id);
+    if (isoError) {
+      throw isoError;
+    }
     const meta = await getRequestAuditMeta();
     await writeIsoAudit({
       actorId: session.userId,

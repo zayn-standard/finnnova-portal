@@ -80,7 +80,7 @@ export default async function AdminCommissionsPage() {
           <section className="rounded-3xl border border-line bg-card p-6">
             <h2 className="text-xl font-semibold tracking-tight text-ink">Record a payout</h2>
             <p className="mt-1 text-sm text-muted">Only after the money has moved. Every entry is audit-logged.</p>
-            <PayoutForm />
+            <PayoutForm partners={store.isoProfiles.map((iso) => ({ id: iso.id, name: iso.legalName }))} />
           </section>
           <section className="rounded-3xl border border-line bg-card p-6">
             <h2 className="text-xl font-semibold tracking-tight text-ink">Paid out</h2>

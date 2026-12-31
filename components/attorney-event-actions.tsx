@@ -1,32 +1,48 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 export function AttorneyEventActions({ eventId }: { eventId: string }) {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction();
+  const [active, setActive] = useState<"confirm" | "letter" | null>(null);
 
-  async function send(body: Record<string, unknown>) {
-    const response = await fetch("/api/attorney/legal-event", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ eventId, ...body }),
+  async function send(key: "confirm" | "letter", body: Record<string, unknown>) {
+    setActive(key);
+    await action.run(() => postJson("/api/attorney/legal-event", { eventId, ...body }), {
+      success: key === "confirm" ? "Deadline confirmed." : "Letter approval marked pending.",
+      failure: "Could not save.",
     });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    setMessage(data.ok ? "Saved." : data.error || "Could not save.");
-    if (data.ok) router.refresh();
   }
 
+  const stateFor = (key: "confirm" | "letter") => (active === key ? action.state : "idle");
+
   return (
-    <div className="mt-2 flex flex-wrap gap-2 text-sm">
-      <button className="rounded-full border border-line px-3 py-1" type="button" onClick={() => void send({ confirmDeadline: true })}>
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+      <ActionButton
+        size="sm"
+        variant="secondary"
+        state={stateFor("confirm")}
+        pendingLabel="Confirming"
+        doneLabel="Confirmed"
+        disabled={action.pending && active !== "confirm"}
+        onClick={() => void send("confirm", { confirmDeadline: true })}
+      >
         Confirm deadline
-      </button>
-      <button className="rounded-full border border-line px-3 py-1" type="button" onClick={() => void send({ letterApprovalStatus: "pending" })}>
+      </ActionButton>
+      <ActionButton
+        size="sm"
+        variant="secondary"
+        state={stateFor("letter")}
+        pendingLabel="Marking"
+        doneLabel="Marked"
+        disabled={action.pending && active !== "letter"}
+        onClick={() => void send("letter", { letterApprovalStatus: "pending" })}
+      >
         Mark letter approval pending
-      </button>
-      {message ? <span className="text-muted">{message}</span> : null}
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </div>
   );
 }

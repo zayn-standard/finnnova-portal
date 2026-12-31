@@ -30,11 +30,14 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, error: "Upload a signed W-9 PDF." }, { status: 400 });
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
-      await admin.storage.from("iso-documents").upload(documentPath, bytes, {
+      const { error: uploadError } = await admin.storage.from("iso-documents").upload(documentPath, bytes, {
         contentType: "application/pdf",
         upsert: true,
       });
-      await admin.from("iso_w9_records").upsert({
+      if (uploadError) {
+        throw uploadError;
+      }
+      const { error: recordError } = await admin.from("iso_w9_records").upsert({
         iso_id: iso.id,
         legal_name: iso.legalName,
         business_name: iso.dbaName,
@@ -51,6 +54,9 @@ export async function POST(request: Request) {
         document_path: documentPath,
         uploaded: true,
       });
+      if (recordError) {
+        throw recordError;
+      }
     } else {
       const body = (await request.json()) as {
         legalName?: string;
@@ -79,11 +85,14 @@ export async function POST(request: Request) {
         typedSignature: body.typedSignature,
         signedAt: new Date().toISOString(),
       });
-      await admin.storage.from("iso-documents").upload(documentPath, pdf, {
+      const { error: uploadError } = await admin.storage.from("iso-documents").upload(documentPath, pdf, {
         contentType: "application/pdf",
         upsert: true,
       });
-      await admin.from("iso_w9_records").upsert({
+      if (uploadError) {
+        throw uploadError;
+      }
+      const { error: recordError } = await admin.from("iso_w9_records").upsert({
         iso_id: iso.id,
         legal_name: body.legalName,
         business_name: body.businessName || null,
@@ -100,9 +109,15 @@ export async function POST(request: Request) {
         document_path: documentPath,
         uploaded: false,
       });
+      if (recordError) {
+        throw recordError;
+      }
     }
 
-    await admin.from("isos").update({ w9_on_file: true, w9_document_path: documentPath, onboarding_step: "payout" }).eq("id", iso.id);
+    const { error: isoError } = await admin.from("isos").update({ w9_on_file: true, w9_document_path: documentPath, onboarding_step: "payout" }).eq("id", iso.id);
+    if (isoError) {
+      throw isoError;
+    }
     await writeIsoAudit({
       actorId: session.userId,
       actorRole: "iso",

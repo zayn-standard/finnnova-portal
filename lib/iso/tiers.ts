@@ -83,7 +83,10 @@ export function evaluateIsoLevelUp(options: {
   const trainingOk = !options.trainingGateEnabled || options.trainingCompleted;
   const startingRate = Math.min(options.startingRate, 0.3);
   let targetRate = startingRate;
-  let targetTier = "starting_offer";
+  // At the base rate the ISO keeps the base tier it was given (founding,
+  // standard, starting_offer); the ladder only renames it when a rule is met.
+  let targetTier =
+    options.currentRate === startingRate && options.currentTier ? options.currentTier : "starting_offer";
   if (trainingOk) {
     for (const rule of rules) {
       if (options.activeEnrollmentCount >= rule.activeEnrollmentThreshold) {

@@ -6,6 +6,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import type { IsoGameSnapshot } from "@/lib/data/iso-game";
 import { stageLabel, stageTone } from "@/lib/iso/stages";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton } from "@/components/ui";
 
 function money(value: number, fraction = 0) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: fraction }).format(value);
@@ -382,6 +384,7 @@ function Countdown({ endsAt }: { endsAt: string }) {
 /** Wheel, challenges, badges, leaderboard, activity, and the level-up jackpot. */
 export function IsoFloorGames({ game, files }: { game: IsoGameSnapshot; files: FloorFile[] }) {
   const router = useRouter();
+  const levelUp = usePortalAction();
   const reduced = useReducedMotion() ?? false;
   const soundOn = useSound();
   const [toast, setToast] = useState<string | null>(null);
@@ -412,13 +415,9 @@ export function IsoFloorGames({ game, files }: { game: IsoGameSnapshot; files: F
   }, [toast]);
 
   async function dismissJackpot() {
-    setJackpot(false);
-    await fetch("/api/iso/game", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "seen_level_up" }),
-    });
-    router.refresh();
+    const result = await levelUp.run(() => postJson("/api/iso/game", { action: "seen_level_up" }));
+    // A second press while the first is in flight returns null; leave the overlay to the first one.
+    if (result) setJackpot(false);
   }
 
   async function spin() {
@@ -472,14 +471,16 @@ export function IsoFloorGames({ game, files }: { game: IsoGameSnapshot; files: F
           </div>
           <div className="mt-5 text-center">
             {game.wheel.available && !wheelResult ? (
-              <button
+              <ActionButton
                 type="button"
+                variant="coin"
+                state={spinning ? "pending" : "idle"}
+                pendingLabel="Spinning…"
                 onClick={() => void spin()}
-                disabled={spinning}
-                className="rounded-full bg-coin px-6 py-2.5 text-sm font-semibold text-felt transition hover:brightness-110 disabled:opacity-60"
+                className="px-6"
               >
-                {spinning ? "Spinning…" : "Spin the wheel"}
-              </button>
+                Spin the wheel
+              </ActionButton>
             ) : (
               <p className="text-sm text-white/75">
                 {wheelResult ? `Last perk: ${wheelResult}.` : "The next spin opens at your next milestone."}
@@ -705,9 +706,9 @@ export function IsoFloorGames({ game, files }: { game: IsoGameSnapshot; files: F
                 {game.pendingLevelUp.levelName}
               </p>
               <p className="mt-3 text-base text-white/80">{game.pendingLevelUp.body}</p>
-              <button className="mt-8 rounded-full bg-coin px-6 py-3 font-semibold text-felt" type="button" onClick={() => void dismissJackpot()}>
+              <ActionButton variant="coin" className="mt-8" state={levelUp.state} pendingLabel="Saving" doneLabel="Saved" type="button" onClick={() => void dismissJackpot()}>
                 Continue
-              </button>
+              </ActionButton>
             </div>
           </motion.div>
         ) : null}

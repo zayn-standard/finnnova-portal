@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { useRouter } from "next/navigation";
 import type { IsoSpiffSnapshot } from "@/lib/data/iso-spiffs";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton } from "@/components/ui";
 import { monthLabel, spiffStatusLabel } from "@/lib/iso/spiffs";
 
 function money(value: number) {
@@ -26,20 +27,16 @@ function PrizeCounter({ value, reduced }: { value: number; reduced: boolean }) {
 }
 
 export function IsoSpiffPanel({ spiffs }: { spiffs: IsoSpiffSnapshot }) {
-  const router = useRouter();
+  const action = usePortalAction();
   const reduced = useReducedMotion() ?? false;
   const [celebrating, setCelebrating] = useState(Boolean(spiffs.pendingCelebration));
   const rule = spiffs.rules[0] ?? null;
   const coins = useMemo(() => Array.from({ length: reduced ? 0 : 28 }, (_, index) => index), [reduced]);
 
   async function dismiss() {
-    setCelebrating(false);
-    await fetch("/api/iso/game", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "seen_spiff" }),
-    });
-    router.refresh();
+    const result = await action.run(() => postJson("/api/iso/game", { action: "seen_spiff" }));
+    // A second press while the first is in flight returns null; leave the overlay to the first one.
+    if (result) setCelebrating(false);
   }
 
   if (!rule) return null;
@@ -161,13 +158,17 @@ export function IsoSpiffPanel({ spiffs }: { spiffs: IsoSpiffSnapshot }) {
               <p className="mt-3 text-base text-white/80">
                 {pending.qualifyingCount} {pending.qualifyingCount === 1 ? "file" : "files"} enrolled in {monthLabel(pending.periodMonth)}. An admin reviews it, then it pays with your next statement.
               </p>
-              <button
-                className="mt-8 rounded-full bg-coin px-6 py-3 font-semibold text-felt"
+              <ActionButton
+                variant="coin"
+                className="mt-8"
+                state={action.state}
+                pendingLabel="Saving"
+                doneLabel="Saved"
                 type="button"
                 onClick={() => void dismiss()}
               >
                 Keep going
-              </button>
+              </ActionButton>
             </div>
           </motion.div>
         ) : null}

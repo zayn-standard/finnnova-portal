@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 export function EmailAutomationToggle({
   eventName,
@@ -10,33 +12,32 @@ export function EmailAutomationToggle({
   paused: boolean;
 }) {
   const [current, setCurrent] = useState(paused);
-  const [error, setError] = useState<string | null>(null);
+  const action = usePortalAction();
 
   async function toggle() {
-    setError(null);
-    const response = await fetch("/api/admin/email-automations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ eventName, paused: !current }),
+    const next = !current;
+    await action.run(() => postJson("/api/admin/email-automations", { eventName, paused: next }), {
+      failure: "The automation could not be updated.",
+      onSuccess: () => setCurrent(next),
     });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    if (!data.ok) {
-      setError(data.error || "The automation could not be updated.");
-      return;
-    }
-    setCurrent((value) => !value);
   }
 
   return (
     <div>
-      <button
+      <ActionButton
         type="button"
-        className="rounded-full border border-line px-3 py-1.5 text-sm"
+        variant="secondary"
+        size="sm"
+        state={action.state}
+        pendingLabel="Updating"
+        doneLabel={current ? "Paused" : "On"}
         onClick={() => void toggle()}
       >
         {current ? "Paused" : "On"}
-      </button>
-      {error ? <p className="mt-1 text-xs text-danger">{error}</p> : null}
+      </ActionButton>
+      <div className="mt-1">
+        <ActionMessage state={action.state} message={action.message} />
+      </div>
     </div>
   );
 }

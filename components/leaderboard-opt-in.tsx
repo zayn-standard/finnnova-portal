@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 export function LeaderboardOptIn({
   displayName,
@@ -10,27 +11,23 @@ export function LeaderboardOptIn({
   displayName: string;
   optedIn: boolean;
 }) {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const action = usePortalAction();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/iso/leaderboard", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        displayName: String(form.get("displayName") ?? ""),
-        optIn: form.get("optIn") === "on",
-      }),
-    });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    setMessage(data.ok ? "Leaderboard preference saved." : data.error || "Could not save.");
-    if (data.ok) router.refresh();
+    await action.run(
+      () =>
+        postJson("/api/iso/leaderboard", {
+          displayName: String(form.get("displayName") ?? ""),
+          optIn: form.get("optIn") === "on",
+        }),
+      { success: "Leaderboard preference saved.", failure: "Could not save." },
+    );
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-2xl border border-line bg-card p-5">
+    <form onSubmit={(event) => void onSubmit(event)} className="rounded-2xl border border-line bg-card p-5">
       <h2 className="font-semibold text-2xl text-navy">Leaderboard listing</h2>
       <p className="mt-2 text-sm text-muted">
         Only an opted-in display name and totals appear. Legal names stay private.
@@ -48,10 +45,12 @@ export function LeaderboardOptIn({
         <input name="optIn" type="checkbox" defaultChecked={optedIn} />
         Show this display name on the leaderboard
       </label>
-      <button className="mt-3 rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">
+      <ActionButton type="submit" state={action.state} pendingLabel="Saving" doneLabel="Saved" className="mt-3">
         Save listing
-      </button>
-      {message ? <p className="mt-2 text-sm text-navy">{message}</p> : null}
+      </ActionButton>
+      <div className="mt-2">
+        <ActionMessage state={action.state} message={action.message} />
+      </div>
     </form>
   );
 }

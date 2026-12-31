@@ -1,39 +1,49 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
-export function PayoutForm() {
-  const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+export function PayoutForm({ partners = [] }: { partners?: { id: string; name: string }[] }) {
+  const action = usePortalAction();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/payouts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reference: String(form.get("reference") || "") }),
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const reference = String(data.get("reference") || "");
+    const isoId = String(data.get("isoId") || "") || undefined;
+    const result = await action.run(() => postJson("/api/payouts", { reference, isoId }), {
+      success: "Payout marked paid.",
+      failure: "Could not mark paid.",
     });
-    const data = (await response.json()) as { ok: boolean; error?: string };
-    setMessage(data.ok ? "Payout marked paid." : data.error || "Could not mark paid.");
-    if (data.ok) {
-      router.refresh();
-    }
+    if (result?.ok) form.reset();
   }
 
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="mt-6 flex gap-2">
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-6 flex flex-wrap items-center gap-2">
+      {partners.length > 0 ? (
+        <select className="rounded-2xl border border-line bg-card px-3 py-2 text-sm" name="isoId" required defaultValue="">
+          <option value="" disabled>
+            Partner
+          </option>
+          {partners.map((partner) => (
+            <option key={partner.id} value={partner.id}>
+              {partner.name}
+            </option>
+          ))}
+        </select>
+      ) : null}
       <input
         className="rounded-2xl border border-line px-3 py-2 text-sm"
         name="reference"
         placeholder="Payment reference"
         required
       />
-      <button className="rounded-full bg-emerald px-3 py-2 text-sm text-white" type="submit">
+      <ActionButton type="submit" state={action.state} pendingLabel="Marking paid" doneLabel="Marked paid">
         Mark payout paid
-      </button>
-      {message ? <p className="text-sm text-navy">{message}</p> : null}
+      </ActionButton>
+      <ActionMessage state={action.state} message={action.message} />
     </form>
   );
 }

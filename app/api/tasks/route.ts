@@ -19,6 +19,6 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Invalid task." }, { status: 400 });
   }
-  await writeTask({ ...parsed.data, actorRole: session.role, actorId: session.userId });
-  return NextResponse.json({ ok: true });
+  const result = await writeTask({ ...parsed.data, actorRole: session.role, actorId: session.userId });
+  return NextResponse.json(result, { status: result.ok ? 200 : 400 });
 }

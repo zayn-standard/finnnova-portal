@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 type Signer = { name: string; email: string; role: "signer" | "cc"; signingOrder: number };
 type Field = { signerIndex: number; kind: "signature" | "initials" | "date" | "name" | "text" | "checkbox"; page: number; x: number; y: number; width: number; height: number; label: string; required: boolean };
@@ -61,8 +62,11 @@ export function NewEnvelopeForm({ merchants }: { merchants: Array<{ id: string; 
     );
     const response = await fetch("/api/esign/envelopes", { method: "POST", body });
     const data = (await response.json().catch(() => ({ ok: false }))) as { ok: boolean; error?: string; next?: string };
-    setBusy(false);
-    if (!data.ok || !data.next) return setError(data.error || "The envelope could not be created.");
+    if (!data.ok || !data.next) {
+      setBusy(false);
+      return setError(data.error || "The envelope could not be created.");
+    }
+    // Keep the button locked while the envelope page loads.
     router.push(data.next);
   }
 
@@ -147,10 +151,10 @@ export function NewEnvelopeForm({ merchants }: { merchants: Array<{ id: string; 
         )}
       </div>
 
-      <button type="button" disabled={busy} className="rounded-md bg-emerald px-5 py-2.5 text-sm font-medium text-white disabled:opacity-60" onClick={() => void submit()}>
-        {busy ? "Creating…" : "Create draft"}
-      </button>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      <ActionButton type="button" state={busy ? "pending" : error ? "error" : "idle"} pendingLabel="Creating" doneLabel="Created" onClick={() => void submit()}>
+        Create draft
+      </ActionButton>
+      <ActionMessage state="error" message={error} />
     </div>
   );
 }
@@ -172,21 +176,21 @@ export function EnvelopeActions({ id, status }: { id: string; status: string }) 
     setShowVoid(false);
     router.refresh();
   }
-  const btn = "rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60";
+  const stateFor = (action: "send" | "remind" | "void") => (busy === action ? "pending" : "idle");
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-3">
-        {status === "draft" ? <button type="button" disabled={busy !== null} className={`${btn} bg-emerald text-white`} onClick={() => void act("send")}>{busy === "send" ? "Sending…" : "Send for signature"}</button> : null}
-        {status === "sent" ? <button type="button" disabled={busy !== null} className={`${btn} border border-emerald text-emerald`} onClick={() => void act("remind")}>{busy === "remind" ? "Sending…" : "Send reminder"}</button> : null}
-        {["draft", "sent", "declined", "expired"].includes(status) ? <button type="button" className={`${btn} border border-danger text-danger`} onClick={() => setShowVoid(!showVoid)}>Void</button> : null}
+        {status === "draft" ? <ActionButton type="button" state={stateFor("send")} pendingLabel="Sending" doneLabel="Sent" disabled={busy !== null} onClick={() => void act("send")}>Send for signature</ActionButton> : null}
+        {status === "sent" ? <ActionButton type="button" variant="secondary" state={stateFor("remind")} pendingLabel="Sending" doneLabel="Sent" disabled={busy !== null} onClick={() => void act("remind")}>Send reminder</ActionButton> : null}
+        {["draft", "sent", "declined", "expired"].includes(status) ? <ActionButton type="button" variant="danger" disabled={busy !== null} onClick={() => setShowVoid(!showVoid)}>Void</ActionButton> : null}
       </div>
       {showVoid ? (
         <div className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-3">
           <label className="block text-sm"><span className="text-muted">Reason (sent to signers)</span><input id="void-reason" className="mt-1 w-72 rounded-md border border-line px-3 py-2" value={voidReason} onChange={(e) => setVoidReason(e.target.value)} /></label>
-          <button type="button" disabled={busy !== null} className={`${btn} bg-danger text-white`} onClick={() => void act("void")}>{busy === "void" ? "Voiding…" : "Confirm void"}</button>
+          <ActionButton type="button" variant="danger" state={stateFor("void")} pendingLabel="Voiding" doneLabel="Voided" disabled={busy !== null} onClick={() => void act("void")}>Confirm void</ActionButton>
         </div>
       ) : null}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      <ActionMessage state="error" message={error} />
     </div>
   );
 }

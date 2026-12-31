@@ -58,7 +58,7 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    await admin
+    const { error } = await admin
       .from("isos")
       .update({
         legal_name: parsed.data.legalName,
@@ -72,6 +72,9 @@ export async function POST(request: Request) {
         onboarding_step: "book",
       })
       .eq("id", iso.id);
+    if (error) {
+      return NextResponse.json({ ok: false, error: "That could not be saved. Try again." }, { status: 500 });
+    }
     await writeIsoAudit({
       actorId: session.userId,
       actorRole: "iso",
@@ -90,7 +93,7 @@ export async function POST(request: Request) {
     }
     const products = parsed.data.products.filter((item) => (ISO_PRODUCTS as readonly string[]).includes(item));
     const sources = parsed.data.sources.filter((item) => (ISO_SOURCE_OPTIONS as readonly string[]).includes(item));
-    await admin
+    const { error } = await admin
       .from("isos")
       .update({
         book_profile: {
@@ -103,6 +106,9 @@ export async function POST(request: Request) {
         onboarding_step: "agreement",
       })
       .eq("id", iso.id);
+    if (error) {
+      return NextResponse.json({ ok: false, error: "That could not be saved. Try again." }, { status: 500 });
+    }
     await writeIsoAudit({
       actorId: session.userId,
       actorRole: "iso",
@@ -115,7 +121,7 @@ export async function POST(request: Request) {
   }
 
   if (body.step === "paid") {
-    await admin
+    const { error } = await admin
       .from("isos")
       .update({
         paid_explainer_acked_at: new Date().toISOString(),
@@ -123,6 +129,9 @@ export async function POST(request: Request) {
         onboarding_step: "done",
       })
       .eq("id", iso.id);
+    if (error) {
+      return NextResponse.json({ ok: false, error: "That could not be saved. Try again." }, { status: 500 });
+    }
     await writeIsoAudit({
       actorId: session.userId,
       actorRole: "iso",

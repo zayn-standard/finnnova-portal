@@ -17,6 +17,6 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Invalid note." }, { status: 400 });
   }
-  await writeNote({ ...parsed.data, actorRole: session.role, actorId: session.userId });
-  return NextResponse.json({ ok: true });
+  const result = await writeNote({ ...parsed.data, actorRole: session.role, actorId: session.userId });
+  return NextResponse.json(result, { status: result.ok ? 200 : 400 });
 }
