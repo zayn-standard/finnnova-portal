@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { US_STATES } from "@/config/us-states";
+import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { ActionButton, ActionMessage } from "@/components/ui";
 
 type Address = {
   line1: string;
@@ -28,12 +29,41 @@ type BankAddress = {
   address: Address;
 };
 
+const DEBT_TYPES = ["mca", "working_capital", "loan", "other", "secured", "consumer"] as const;
+
 type Debt = {
-  debtType: "mca" | "working_capital" | "loan" | "other" | "secured" | "consumer";
+  debtType: (typeof DEBT_TYPES)[number];
   funderName: string;
   currentBalance: string;
   weeklyPayment: string;
   relatedEntityName: string;
+};
+
+/** Everything the form holds, as typed. This is what "Save and finish later" stores. */
+export type QualificationFormValues = {
+  legalBusinessName: string;
+  dbaName: string;
+  ein: string;
+  businessPhone: string;
+  businessEmail: string;
+  industry: string;
+  yearsInBusiness: string;
+  monthlyRevenue: string;
+  businessAddress: Address;
+  entities: Entity[];
+  ownerFirstName: string;
+  ownerLastName: string;
+  ownerEmail: string;
+  ownerPhone: string;
+  ownerAddress: Address;
+  bankStatementAddresses: BankAddress[];
+  debts: Debt[];
+  pendingLawsuit: boolean;
+  otherProgramEnrolled: boolean;
+  affordableWeeklyPayment: string;
+  affordabilityNotes: string;
+  callConsent: boolean;
+  textConsent: boolean;
 };
 
 const emptyAddress = (): Address => ({
@@ -53,6 +83,120 @@ const emptyEntity = (isPrimary = false): Entity => ({
   address: emptyAddress(),
   isPrimary,
 });
+
+const emptyBank = (): BankAddress => ({ bankName: "", accountLast4: "", address: emptyAddress() });
+
+const emptyDebt = (): Debt => ({
+  debtType: "working_capital",
+  funderName: "",
+  currentBalance: "",
+  weeklyPayment: "",
+  relatedEntityName: "",
+});
+
+// Saved values come back from storage, so each piece is checked before it is trusted.
+function str(value: unknown, fallback = ""): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return fallback;
+}
+
+function bool(value: unknown): boolean {
+  return value === true;
+}
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+function normalizeAddress(value: unknown): Address {
+  const input = record(value);
+  const base = emptyAddress();
+  return {
+    line1: str(input.line1),
+    line2: str(input.line2),
+    city: str(input.city),
+    state: str(input.state, base.state) || base.state,
+    zip: str(input.zip),
+  };
+}
+
+function normalizeList<T>(value: unknown, item: (entry: unknown, index: number) => T, fallback: () => T): T[] {
+  if (!Array.isArray(value) || value.length === 0) return [fallback()];
+  return value.map(item);
+}
+
+function normalizeValues(input: Partial<QualificationFormValues> | undefined): QualificationFormValues {
+  const raw = record(input);
+  return {
+    legalBusinessName: str(raw.legalBusinessName),
+    dbaName: str(raw.dbaName),
+    ein: str(raw.ein),
+    businessPhone: str(raw.businessPhone),
+    businessEmail: str(raw.businessEmail),
+    industry: str(raw.industry),
+    yearsInBusiness: str(raw.yearsInBusiness, "1"),
+    monthlyRevenue: str(raw.monthlyRevenue),
+    businessAddress: normalizeAddress(raw.businessAddress),
+    entities: normalizeList(
+      raw.entities,
+      (entry, index) => {
+        const item = record(entry);
+        const base = emptyEntity(index === 0);
+        return {
+          legalName: str(item.legalName),
+          dbaName: str(item.dbaName),
+          ein: str(item.ein),
+          entityType: str(item.entityType, base.entityType) || base.entityType,
+          stateOfFormation: str(item.stateOfFormation, base.stateOfFormation) || base.stateOfFormation,
+          address: normalizeAddress(item.address),
+          isPrimary: typeof item.isPrimary === "boolean" ? item.isPrimary : index === 0,
+        };
+      },
+      () => emptyEntity(true),
+    ),
+    ownerFirstName: str(raw.ownerFirstName),
+    ownerLastName: str(raw.ownerLastName),
+    ownerEmail: str(raw.ownerEmail),
+    ownerPhone: str(raw.ownerPhone),
+    ownerAddress: normalizeAddress(raw.ownerAddress),
+    bankStatementAddresses: normalizeList(
+      raw.bankStatementAddresses,
+      (entry) => {
+        const item = record(entry);
+        return {
+          bankName: str(item.bankName),
+          accountLast4: str(item.accountLast4),
+          address: normalizeAddress(item.address),
+        };
+      },
+      emptyBank,
+    ),
+    debts: normalizeList(
+      raw.debts,
+      (entry) => {
+        const item = record(entry);
+        const debtType = (DEBT_TYPES as readonly string[]).includes(str(item.debtType))
+          ? (str(item.debtType) as Debt["debtType"])
+          : "working_capital";
+        return {
+          debtType,
+          funderName: str(item.funderName),
+          currentBalance: str(item.currentBalance),
+          weeklyPayment: str(item.weeklyPayment),
+          relatedEntityName: str(item.relatedEntityName),
+        };
+      },
+      emptyDebt,
+    ),
+    pendingLawsuit: bool(raw.pendingLawsuit),
+    otherProgramEnrolled: bool(raw.otherProgramEnrolled),
+    affordableWeeklyPayment: str(raw.affordableWeeklyPayment),
+    affordabilityNotes: str(raw.affordabilityNotes),
+    callConsent: bool(raw.callConsent),
+    textConsent: bool(raw.textConsent),
+  };
+}
 
 function Field({
   label,
@@ -129,65 +273,98 @@ function AddressFields({
   );
 }
 
+function ResumeLinkBox({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <div className="rounded-md border border-line bg-cream p-4 text-sm">
+      <p className="font-medium text-ink">Open this link on any device to pick up where you left off. We saved it for 30 days.</p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <input
+          className={`${inputClass} font-mono text-sm`}
+          value={url}
+          readOnly
+          aria-label="Resume link"
+          onFocus={(event) => event.currentTarget.select()}
+        />
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:bg-cream"
+        >
+          {copied ? "Copied" : "Copy link"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function QualificationForm({
   referralCode,
   referralActive,
+  initialValues,
+  resumeCode = null,
 }: {
   referralCode: string | null;
   referralActive: boolean;
+  /** Saved answers from "Save and finish later". Anything missing falls back to a blank field. */
+  initialValues?: Partial<QualificationFormValues>;
+  resumeCode?: string | null;
 }) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [initial] = useState(() => normalizeValues(initialValues));
+  const submitAction = usePortalAction<{ qualified?: boolean; existingFile?: boolean }>();
+  const draftAction = usePortalAction<{ resumeUrl?: string; resumeCode?: string }>();
+  const [existingFile, setExistingFile] = useState(false);
+  const [resumeUrl, setResumeUrl] = useState<string | null>(null);
+  const [savedResumeCode, setSavedResumeCode] = useState<string | null>(resumeCode);
+  const [honeypot, setHoneypot] = useState("");
+  const startedAt = useRef(0);
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
 
-  const [legalBusinessName, setLegalBusinessName] = useState("");
-  const [dbaName, setDbaName] = useState("");
-  const [ein, setEin] = useState("");
-  const [businessPhone, setBusinessPhone] = useState("");
-  const [businessEmail, setBusinessEmail] = useState("");
-  const [industry, setIndustry] = useState("");
-  const [yearsInBusiness, setYearsInBusiness] = useState("1");
-  const [monthlyRevenue, setMonthlyRevenue] = useState("");
-  const [businessAddress, setBusinessAddress] = useState<Address>(emptyAddress());
-  const [entities, setEntities] = useState<Entity[]>([emptyEntity(true)]);
-  const [ownerFirstName, setOwnerFirstName] = useState("");
-  const [ownerLastName, setOwnerLastName] = useState("");
-  const [ownerEmail, setOwnerEmail] = useState("");
-  const [ownerPhone, setOwnerPhone] = useState("");
-  const [ownerAddress, setOwnerAddress] = useState<Address>(emptyAddress());
-  const [banks, setBanks] = useState<BankAddress[]>([
-    { bankName: "", accountLast4: "", address: emptyAddress() },
-  ]);
-  const [pendingLawsuit, setPendingLawsuit] = useState(false);
-  const [otherProgramEnrolled, setOtherProgramEnrolled] = useState(false);
-  const [affordableWeeklyPayment, setAffordableWeeklyPayment] = useState("");
-  const [affordabilityNotes, setAffordabilityNotes] = useState("");
-  const [callConsent, setCallConsent] = useState(false);
-  const [textConsent, setTextConsent] = useState(false);
-  const [debts, setDebts] = useState<Debt[]>([
-    {
-      debtType: "working_capital",
-      funderName: "",
-      currentBalance: "",
-      weeklyPayment: "",
-      relatedEntityName: "",
-    },
-  ]);
+  const [legalBusinessName, setLegalBusinessName] = useState(initial.legalBusinessName);
+  const [dbaName, setDbaName] = useState(initial.dbaName);
+  const [ein, setEin] = useState(initial.ein);
+  const [businessPhone, setBusinessPhone] = useState(initial.businessPhone);
+  const [businessEmail, setBusinessEmail] = useState(initial.businessEmail);
+  const [industry, setIndustry] = useState(initial.industry);
+  const [yearsInBusiness, setYearsInBusiness] = useState(initial.yearsInBusiness);
+  const [monthlyRevenue, setMonthlyRevenue] = useState(initial.monthlyRevenue);
+  const [businessAddress, setBusinessAddress] = useState<Address>(initial.businessAddress);
+  const [entities, setEntities] = useState<Entity[]>(initial.entities);
+  const [ownerFirstName, setOwnerFirstName] = useState(initial.ownerFirstName);
+  const [ownerLastName, setOwnerLastName] = useState(initial.ownerLastName);
+  const [ownerEmail, setOwnerEmail] = useState(initial.ownerEmail);
+  const [ownerPhone, setOwnerPhone] = useState(initial.ownerPhone);
+  const [ownerAddress, setOwnerAddress] = useState<Address>(initial.ownerAddress);
+  const [banks, setBanks] = useState<BankAddress[]>(initial.bankStatementAddresses);
+  const [pendingLawsuit, setPendingLawsuit] = useState(initial.pendingLawsuit);
+  const [otherProgramEnrolled, setOtherProgramEnrolled] = useState(initial.otherProgramEnrolled);
+  const [affordableWeeklyPayment, setAffordableWeeklyPayment] = useState(initial.affordableWeeklyPayment);
+  const [affordabilityNotes, setAffordabilityNotes] = useState(initial.affordabilityNotes);
+  const [callConsent, setCallConsent] = useState(initial.callConsent);
+  const [textConsent, setTextConsent] = useState(initial.textConsent);
+  const [debts, setDebts] = useState<Debt[]>(initial.debts);
 
   const referralNote = useMemo(() => {
     if (!referralCode) return null;
     if (!referralActive) {
-      return "This referral link is not active yet. You may still submit directly. The file will not be tagged to an ISO until the partner link is active.";
+      return "This referral link is not active yet. You may still submit directly. The file will not be tagged to a partner until the partner link is active.";
     }
     return `Referral code ${referralCode} will be attached to this file.`;
   }, [referralActive, referralCode]);
 
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-
-    const payload = {
+  function currentValues(): QualificationFormValues {
+    return {
       legalBusinessName,
       dbaName,
       ein,
@@ -204,53 +381,71 @@ export function QualificationForm({
       ownerPhone,
       ownerAddress,
       bankStatementAddresses: banks,
-      debts: debts.map((debt) => ({
+      debts,
+      pendingLawsuit,
+      otherProgramEnrolled,
+      affordableWeeklyPayment,
+      affordabilityNotes,
+      callConsent,
+      textConsent,
+    };
+  }
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setExistingFile(false);
+    const values = currentValues();
+    const payload = {
+      ...values,
+      debts: values.debts.map((debt) => ({
         ...debt,
         currentBalance: Number(debt.currentBalance),
         weeklyPayment: Number(debt.weeklyPayment),
       })),
       referralCode: referralActive ? referralCode : "",
-      pendingLawsuit,
-      otherProgramEnrolled,
-      affordableWeeklyPayment: affordableWeeklyPayment
-        ? Number(affordableWeeklyPayment)
+      resumeCode: savedResumeCode ?? "",
+      affordableWeeklyPayment: values.affordableWeeklyPayment
+        ? Number(values.affordableWeeklyPayment)
         : undefined,
-      affordabilityNotes,
-      callConsent,
-      textConsent,
     };
 
-    try {
-      const response = await fetch("/api/qualify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = (await response.json()) as {
-        ok: boolean;
-        qualified?: boolean;
-        existingFile?: boolean;
-        error?: string;
-      };
-      if (!response.ok || !data.ok) {
-        setError(data.error || "Please review the form and try again.");
-        setPending(false);
-        return;
-      }
-      if (data.existingFile) {
-        setError("A file already exists for this business. Sign in to continue that enrollment.");
-        setPending(false);
-        return;
-      }
-      router.push(data.qualified ? "/qualify/plan" : "/qualify/declined");
-    } catch {
-      setError("The form could not be submitted. Please try again.");
-      setPending(false);
-    }
+    await submitAction.run(() => postJson("/api/qualify", payload), {
+      failure: "Please review the form and try again.",
+      refresh: false,
+      next: (data) => {
+        if (data.existingFile) return undefined;
+        return data.qualified ? "/qualify/plan" : "/qualify/declined";
+      },
+      onSuccess: (data) => {
+        if (data.existingFile) setExistingFile(true);
+      },
+    });
+  }
+
+  async function saveForLater() {
+    await draftAction.run(
+      () =>
+        postJson("/api/qualify/draft", {
+          values: currentValues(),
+          referralCode: referralCode ?? "",
+          resumeCode: savedResumeCode ?? "",
+          honeypot,
+          startedAt: startedAt.current,
+        }),
+      {
+        success: "Saved.",
+        failure: "The form could not be saved.",
+        refresh: false,
+        onSuccess: (data) => {
+          if (data.resumeUrl) setResumeUrl(data.resumeUrl);
+          if (data.resumeCode) setSavedResumeCode(data.resumeCode);
+        },
+      },
+    );
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-8">
+    <form onSubmit={(event) => void onSubmit(event)} className="space-y-8">
       {referralNote ? (
         <p className="rounded-md border border-line bg-card px-4 py-3 text-sm text-navy">
           {referralNote}
@@ -445,12 +640,7 @@ export function QualificationForm({
           <button
             type="button"
             className="text-sm text-navy underline"
-            onClick={() =>
-              setBanks((current) => [
-                ...current,
-                { bankName: "", accountLast4: "", address: emptyAddress() },
-              ])
-            }
+            onClick={() => setBanks((current) => [...current, emptyBank()])}
           >
             Add bank address
           </button>
@@ -527,18 +717,7 @@ export function QualificationForm({
           <button
             type="button"
             className="text-sm text-navy underline"
-            onClick={() =>
-              setDebts((current) => [
-                ...current,
-                {
-                  debtType: "working_capital",
-                  funderName: "",
-                  currentBalance: "",
-                  weeklyPayment: "",
-                  relatedEntityName: "",
-                },
-              ])
-            }
+            onClick={() => setDebts((current) => [...current, emptyDebt()])}
           >
             Add debt
           </button>
@@ -698,19 +877,50 @@ export function QualificationForm({
         </label>
       </section>
 
-      {error ? (
+      <input
+        className="hidden"
+        name="company_website"
+        tabIndex={-1}
+        autoComplete="off"
+        value={honeypot}
+        onChange={(e) => setHoneypot(e.target.value)}
+      />
+
+      {existingFile ? (
         <p className="rounded-md border border-danger/30 bg-card px-4 py-3 text-sm text-danger">
-          {error}
+          A file already exists for this business. Sign in to continue that enrollment.
         </p>
       ) : null}
+      <ActionMessage state={submitAction.state} message={submitAction.message} />
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-emerald px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-bright disabled:opacity-60"
-      >
-        {pending ? "Submitting" : "Submit qualification"}
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <ActionButton
+          type="submit"
+          state={submitAction.state}
+          pendingLabel="Submitting"
+          doneLabel="Submitted"
+          disabled={draftAction.pending}
+          className="px-6 py-3"
+        >
+          Submit qualification
+        </ActionButton>
+        <ActionButton
+          type="button"
+          variant="secondary"
+          state={draftAction.state}
+          pendingLabel="Saving"
+          doneLabel="Saved"
+          disabled={submitAction.pending}
+          onClick={() => void saveForLater()}
+          className="px-6 py-3"
+        >
+          Save and finish later
+        </ActionButton>
+      </div>
+      {draftAction.state === "error" ? (
+        <ActionMessage state={draftAction.state} message={draftAction.message} />
+      ) : null}
+      {resumeUrl ? <ResumeLinkBox url={resumeUrl} /> : null}
     </form>
   );
 }

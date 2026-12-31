@@ -114,7 +114,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const { error: isoError } = await admin.from("isos").update({ w9_on_file: true, w9_document_path: documentPath, onboarding_step: "payout" }).eq("id", iso.id);
+    const { error: isoError } = await admin.from("isos").update({ w9_on_file: true, w9_document_path: documentPath }).eq("id", iso.id);
     if (isoError) {
       throw isoError;
     }
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
-    return NextResponse.json({ ok: true, next: "/iso/onboarding/payout" });
+    return NextResponse.json({ ok: true, next: "/iso/dashboard" });
   } catch {
     logError("iso_w9_failed");
     return NextResponse.json({ ok: false, error: "The W-9 could not be saved." }, { status: 500 });

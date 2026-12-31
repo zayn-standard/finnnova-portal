@@ -1,39 +1,48 @@
 import { NextResponse } from "next/server";
 import { getPortalSession } from "@/lib/auth/session";
-import { getPhase2Store } from "@/lib/data/phase2-store";
-import { statementCsv, statementPdf } from "@/lib/statements/export";
-import { emitEmailEvent } from "@/lib/email/dispatch";
+import { loadIsoFiles, loadIsoMoney } from "@/lib/data/iso-files";
+import { loadIsoOnboarding } from "@/lib/data/iso-onboarding";
+import { buildEarningsRows, entriesForMonth, MONTH_PATTERN } from "@/lib/data/iso-earnings";
+import { statementCsv, statementFilename, statementPdf } from "@/lib/statements/export";
 
+// Downloading your own statement must not queue mail. The monthly
+// "statement ready" email is Phase 3 work and is sent from a scheduled job, not from here.
 export async function GET(request: Request) {
   const session = await getPortalSession();
   if (!session || !["iso", "admin", "staff"].includes(session.role)) {
     return NextResponse.json({ ok: false }, { status: 403 });
   }
-  const store = await getPhase2Store();
-  const commissions = store.commissions.filter(
-    (entry) => !session.isoId || entry.isoId === session.isoId,
-  );
-  const format = new URL(request.url).searchParams.get("format") || "csv";
-  if (session.email) {
-    await emitEmailEvent({
-      event: "iso.statement_ready",
-      recipient: session.email,
-      relatedId: session.isoId,
-    });
+  const params = new URL(request.url).searchParams;
+  const format = params.get("format") === "pdf" ? "pdf" : "csv";
+  const month = params.get("month");
+  if (month && !MONTH_PATTERN.test(month)) {
+    return NextResponse.json({ ok: false, error: "Choose a month as YYYY-MM." }, { status: 400 });
   }
+
+  const [money, files, iso] = await Promise.all([
+    loadIsoMoney(session.isoId),
+    loadIsoFiles(session.isoId),
+    loadIsoOnboarding(session.isoId),
+  ]);
+  const entries = month ? entriesForMonth(money.entries, month) : money.entries;
+  // The partner's rate only drives estimates and the fallback rate on a row with no ledger entry;
+  // the statement itself reads the rate from each posted entry.
+  const rows = buildEarningsRows(entries, files, iso?.commissionRate ?? null);
+  const filename = statementFilename(month, format);
+
   if (format === "pdf") {
-    const pdf = await statementPdf(commissions, store.merchants);
+    const pdf = await statementPdf(rows, { month, partnerName: iso?.legalName ?? "" });
     return new NextResponse(Buffer.from(pdf), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": "attachment; filename=iso-statement.pdf",
+        "Content-Disposition": `attachment; filename=${filename}`,
       },
     });
   }
-  return new NextResponse(statementCsv(commissions, store.merchants), {
+  return new NextResponse(statementCsv(rows), {
     headers: {
       "Content-Type": "text/csv",
-      "Content-Disposition": "attachment; filename=iso-statement.csv",
+      "Content-Disposition": `attachment; filename=${filename}`,
     },
   });
 }

@@ -24,6 +24,12 @@ export type IsoOnboardingRow = IsoOnboardingRecord & {
   signerTitle: string | null;
   principalAddress: string | null;
   profileId: string | null;
+  /** The name shown on the leaderboard and to the team; the partner can change it. */
+  displayName: string | null;
+  managerId: string | null;
+  signupSource: string | null;
+  firstDealAt: string | null;
+  tourSeenAt: string | null;
 };
 
 function mapRow(row: Record<string, unknown>): IsoOnboardingRow {
@@ -51,11 +57,16 @@ function mapRow(row: Record<string, unknown>): IsoOnboardingRow {
     onboardingCompletedAt: row.onboarding_completed_at ? String(row.onboarding_completed_at) : null,
     status: String(row.status ?? "pending"),
     profileId: row.profile_id ? String(row.profile_id) : null,
+    displayName: row.display_name ? String(row.display_name) : null,
+    managerId: row.manager_id ? String(row.manager_id) : null,
+    signupSource: row.signup_source ? String(row.signup_source) : null,
+    firstDealAt: row.first_deal_at ? String(row.first_deal_at) : null,
+    tourSeenAt: row.tour_seen_at ? String(row.tour_seen_at) : null,
   };
 }
 
 const ISO_SELECT =
-  "id, profile_id, legal_name, email, phone, referral_code, tier_code, commission_rate, dba_name, entity_type, company_state, website, years_in_business, signer_title, principal_address, book_profile, agreement_on_file, w9_on_file, ach_on_file, paid_explainer_acked_at, onboarding_completed_at, status";
+  "id, profile_id, legal_name, email, phone, referral_code, tier_code, commission_rate, dba_name, entity_type, company_state, website, years_in_business, signer_title, principal_address, book_profile, agreement_on_file, w9_on_file, ach_on_file, paid_explainer_acked_at, onboarding_completed_at, status, display_name, manager_id, signup_source, first_deal_at, tour_seen_at";
 
 const DEMO_ISO: IsoOnboardingRow = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -81,6 +92,11 @@ const DEMO_ISO: IsoOnboardingRow = {
   onboardingCompletedAt: "2026-12-29T00:00:00.000Z",
   status: "active",
   profileId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  displayName: "Founding Desk",
+  managerId: "99999999-9999-4999-8999-999999999999",
+  signupSource: "direct",
+  firstDealAt: "2026-12-23T16:00:00.000Z",
+  tourSeenAt: "2026-12-29T00:00:00.000Z",
 };
 
 export async function loadIsoOnboarding(isoId: string | null): Promise<IsoOnboardingRow | null> {
@@ -111,6 +127,11 @@ export async function loadIsoOnboardingByEmail(email: string): Promise<IsoOnboar
   return data ? mapRow(data as Record<string, unknown>) : null;
 }
 
+/**
+ * Where a partner lands after sign-in: the first unfinished required step
+ * (company, book, agreement), otherwise Home. W-9 and payout details never
+ * redirect; they are to-dos on Home.
+ */
 export async function destinationForIsoSession(isoId: string | null): Promise<string> {
   const iso = await loadIsoOnboarding(isoId);
   if (!iso) return "/iso/dashboard";
@@ -119,6 +140,20 @@ export async function destinationForIsoSession(isoId: string | null): Promise<st
     return isoOnboardingPath(nextIsoOnboardingStep(iso));
   }
   return "/iso/dashboard";
+}
+
+/** Stamps the first-sign-in tour as seen. Demo mode has nothing to write. */
+export async function markIsoTourSeen(isoId: string): Promise<boolean> {
+  if (isDemoMode()) return true;
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase.from("isos").update({ tour_seen_at: new Date().toISOString() }).eq("id", isoId).is("tour_seen_at", null);
+    if (error) throw error;
+    return true;
+  } catch {
+    logError("iso_tour_seen_failed");
+    return false;
+  }
 }
 
 export async function uniqueReferralCode(): Promise<string> {

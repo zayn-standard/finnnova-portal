@@ -26,6 +26,8 @@ import {
   demoSaveSession,
 } from "@/lib/data/demo-store";
 import { findIsoByReferralCode, isoReferralIsActive } from "@/lib/data/isos";
+import { decryptPii, encryptPii } from "@/lib/iso/crypto";
+import { generateReferralCode } from "@/lib/iso/tiers";
 import type {
   QualificationOverride,
   QualificationSession,
@@ -88,6 +90,10 @@ export async function submitQualification(options: {
     return locked;
   }
 
+  // A partner may have started this file already. The client finishing on
+  // their own adopts that row, so the partner's credit survives.
+  const partnerStub = isDemoMode() ? null : await findPartnerStub(identity);
+
   const existing = await findExistingMerchant(identity);
   if (existing?.qualified) {
     logInfo("qualification_existing_file", { sessionId: existing.id });
@@ -118,6 +124,10 @@ export async function submitQualification(options: {
       referralCodeUsed = iso.referralCode;
     }
   }
+  if (!isoId && partnerStub?.isoId) {
+    isoId = partnerStub.isoId;
+    referralCodeUsed = partnerStub.referralCodeUsed;
+  }
 
   const settings = await loadProgramSettings();
   const stateRules = await loadStateProgramRules();
@@ -137,9 +147,10 @@ export async function submitQualification(options: {
       )
     : null;
 
+  const adoptedStubId = partnerStub?.id ?? null;
   const session: QualificationSession = {
     id: randomUUID(),
-    merchantId: randomUUID(),
+    merchantId: adoptedStubId ?? randomUUID(),
     isoId,
     referralCodeUsed,
     qualified: decision.qualified,
@@ -163,7 +174,7 @@ export async function submitQualification(options: {
   }
 
   try {
-    await persistQualificationToSupabase(session, options.ipAddress, options.userAgent);
+    await persistQualificationToSupabase(session, options.ipAddress, options.userAgent, adoptedStubId);
   } catch (error) {
     if (error instanceof Error && error.message === "qualification_duplicate") {
       for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -264,6 +275,57 @@ async function findMerchantByIdentity(
   return merchants ?? [];
 }
 
+type PartnerStub = {
+  id: string;
+  isoId: string | null;
+  referralCodeUsed: string | null;
+};
+
+/**
+ * The oldest partner-submitted row for this identity that the client has not
+ * finished yet: status "started" and no qualification result. Hosted mode only.
+ */
+async function findPartnerStub(
+  identity: QualificationSession["identity"],
+): Promise<PartnerStub | null> {
+  try {
+    const supabase = createAdminClient();
+    const { data: stubs } = await supabase
+      .from("merchants")
+      .select("id, iso_id, referral_code_used")
+      .or(
+        [
+          `ein_normalized.eq.${quotedFilterValue(identity.einNormalized)}`,
+          `business_email_normalized.eq.${quotedFilterValue(identity.businessEmailNormalized)}`,
+          `owner_email_normalized.eq.${quotedFilterValue(identity.ownerEmailNormalized)}`,
+          `owner_key.eq.${quotedFilterValue(identity.ownerKey)}`,
+        ].join(","),
+      )
+      .eq("status", "started")
+      .order("created_at", { ascending: true })
+      .limit(10);
+    for (const stub of stubs ?? []) {
+      const { data: result } = await supabase
+        .from("qualification_results")
+        .select("id")
+        .eq("merchant_id", stub.id)
+        .limit(1)
+        .maybeSingle();
+      if (!result) {
+        return {
+          id: String(stub.id),
+          isoId: stub.iso_id ? String(stub.iso_id) : null,
+          referralCodeUsed: stub.referral_code_used ? String(stub.referral_code_used) : null,
+        };
+      }
+    }
+    return null;
+  } catch {
+    logError("partner_stub_lookup_failed");
+    return null;
+  }
+}
+
 async function findExistingMerchant(
   identity: QualificationSession["identity"],
 ): Promise<QualificationSession | null> {
@@ -313,12 +375,12 @@ async function persistQualificationToSupabase(
   session: QualificationSession,
   ipAddress: string | null,
   userAgent: string | null,
+  adoptedStubId: string | null = null,
 ) {
   const supabase = createAdminClient();
   const form = session.form;
 
-  const { error: merchantError } = await supabase.from("merchants").insert({
-    id: session.merchantId,
+  const merchantColumns = {
     iso_id: session.isoId,
     referral_code_used: session.referralCodeUsed,
     legal_business_name: form.legalBusinessName,
@@ -352,13 +414,21 @@ async function persistQualificationToSupabase(
     other_program_enrolled: Boolean(form.otherProgramEnrolled),
     affordability_notes: form.affordabilityNotes || null,
     program_weekly_payment: form.affordableWeeklyPayment ?? null,
-  });
+  };
+
+  // A partner-started row is completed in place; anything else is a new file.
+  const { error: merchantError } = adoptedStubId
+    ? await supabase.from("merchants").update(merchantColumns).eq("id", adoptedStubId)
+    : await supabase.from("merchants").insert({ id: session.merchantId, ...merchantColumns });
   if (merchantError) {
     if (merchantError.code === "23505") {
       throw new Error("qualification_duplicate");
     }
-    logError("merchant_insert_failed", { sessionId: session.id });
+    logError(adoptedStubId ? "merchant_stub_update_failed" : "merchant_insert_failed", { sessionId: session.id });
     throw new Error("Unable to save qualification");
+  }
+  if (adoptedStubId) {
+    logInfo("qualification_adopted_partner_stub", { sessionId: session.id, merchantId: adoptedStubId });
   }
 
   const { error: consentError } = await supabase.from("contact_consents").insert({
@@ -927,5 +997,128 @@ export async function applyAdminOverride(options: {
   } catch {
     logError("qualification_override_failed", { sessionId: options.sessionId });
     return { ok: false, error: "Unable to record the override." };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Saved applications: the client stops on one device and finishes on another.
+// Service role only; the payload is encrypted at rest.
+// ---------------------------------------------------------------------------
+
+export type QualificationDraftRecord = {
+  id: string;
+  resumeCode: string;
+  referralCode: string | null;
+  isoId: string | null;
+  values: Record<string, unknown>;
+  expiresAt: string;
+};
+
+export const QUALIFICATION_DRAFT_TTL_DAYS = 30;
+
+export function normalizeResumeCode(code: string): string {
+  return code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
+}
+
+/** An open, unexpired draft, or null. Never anything in demo mode. */
+export async function loadQualificationDraft(code: string): Promise<QualificationDraftRecord | null> {
+  const resumeCode = normalizeResumeCode(code);
+  if (!resumeCode || isDemoMode()) return null;
+  try {
+    const supabase = createAdminClient();
+    const { data } = await supabase
+      .from("qualification_drafts")
+      .select("id, resume_code, referral_code, iso_id, payload_encrypted, expires_at, completed_merchant_id")
+      .eq("resume_code", resumeCode)
+      .is("completed_merchant_id", null)
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (!data) return null;
+    const parsed: unknown = JSON.parse(decryptPii(String(data.payload_encrypted)));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return {
+      id: String(data.id),
+      resumeCode: String(data.resume_code),
+      referralCode: data.referral_code ? String(data.referral_code) : null,
+      isoId: data.iso_id ? String(data.iso_id) : null,
+      values: parsed as Record<string, unknown>,
+      expiresAt: String(data.expires_at),
+    };
+  } catch {
+    logError("qualification_draft_load_failed");
+    return null;
+  }
+}
+
+/**
+ * Stores (or, with an existing open code, replaces) a saved application and
+ * returns the resume code. Throws when the database refuses.
+ */
+export async function saveQualificationDraft(input: {
+  values: Record<string, unknown>;
+  emailNormalized: string | null;
+  referralCode: string | null;
+  isoId: string | null;
+  existingResumeCode?: string | null;
+}): Promise<{ resumeCode: string }> {
+  const supabase = createAdminClient();
+  const payload = encryptPii(JSON.stringify(input.values));
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + QUALIFICATION_DRAFT_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
+  if (input.existingResumeCode) {
+    const code = normalizeResumeCode(input.existingResumeCode);
+    const { data: updated, error } = await supabase
+      .from("qualification_drafts")
+      .update({
+        email_normalized: input.emailNormalized,
+        referral_code: input.referralCode,
+        iso_id: input.isoId,
+        payload_encrypted: payload,
+        updated_at: now.toISOString(),
+        expires_at: expiresAt,
+      })
+      .eq("resume_code", code)
+      .is("completed_merchant_id", null)
+      .select("resume_code")
+      .maybeSingle();
+    if (!error && updated) {
+      return { resumeCode: String(updated.resume_code) };
+    }
+  }
+
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const resumeCode = generateReferralCode(10);
+    const { error } = await supabase.from("qualification_drafts").insert({
+      resume_code: resumeCode,
+      email_normalized: input.emailNormalized,
+      referral_code: input.referralCode,
+      iso_id: input.isoId,
+      payload_encrypted: payload,
+      expires_at: expiresAt,
+    });
+    if (!error) {
+      return { resumeCode };
+    }
+    if (error.code !== "23505") {
+      throw error;
+    }
+  }
+  throw new Error("qualification_draft_code_exhausted");
+}
+
+/** Ties a finished file to the draft it came from, so the link cannot be reused. */
+export async function markQualificationDraftCompleted(code: string, merchantId: string): Promise<void> {
+  const resumeCode = normalizeResumeCode(code);
+  if (!resumeCode || isDemoMode()) return;
+  try {
+    const supabase = createAdminClient();
+    await supabase
+      .from("qualification_drafts")
+      .update({ completed_merchant_id: merchantId, updated_at: new Date().toISOString() })
+      .eq("resume_code", resumeCode)
+      .is("completed_merchant_id", null);
+  } catch {
+    logError("qualification_draft_complete_failed");
   }
 }

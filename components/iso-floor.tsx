@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import type { IsoGameSnapshot } from "@/lib/data/iso-game";
+import type { PartnerManagerContact } from "@/lib/data/partner-managers";
+import { DEFAULT_ISO_LEVEL_NAMES, DEFAULT_LEVEL_UP_RULES } from "@/lib/iso/tiers";
 import { stageLabel, stageTone } from "@/lib/iso/stages";
 import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
 import { ActionButton } from "@/components/ui";
@@ -60,7 +62,21 @@ function playChaChing(enabled: boolean) {
   oscillator.stop(context.currentTime + 0.3);
 }
 
-export type FloorStats = { submitted: number; active: number; earned: number; pending: number };
+
+export type FloorStats = {
+  /** Every deal the partner has sent, whatever the stage. */
+  submitted: number;
+  /** Stage in started, qualified or enrolling. */
+  inProgress: number;
+  /** Stage active. */
+  enrolled: number;
+  /** Commission earned to date. */
+  earned: number;
+  /** Earned but not yet paid out. */
+  pending: number;
+  /** Same as `enrolled`; kept for older callers. */
+  active: number;
+};
 export type FloorFile = {
   id: string;
   name: string;
@@ -70,8 +86,21 @@ export type FloorFile = {
   feeCollected?: number;
   settlementAvailable?: number;
   weeklyPayment?: number;
+  status?: string | null;
+  declineReason?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
   extra?: Record<string, string>;
 };
+
+/** A to-do that blocks the first payout, never the first deal. */
+export type FloorSetupTodo = { key: string; label: string; href: string };
+
+function shortDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
 
 function ProgressRing({ value, max, reduced }: { value: number; max: number; reduced: boolean }) {
   const radius = 54;
@@ -110,30 +139,26 @@ function ProgressRing({ value, max, reduced }: { value: number; max: number; red
   );
 }
 
-/** The top of the floor: level, meters, referral table, and the ticker. */
+/** The top of Home: what is still missing before a payout, the referral link, and the four numbers. */
 export function IsoFloorBoard({
   game,
   stats,
   referralUrl,
   qr,
-  readiness,
+  setupTodos,
 }: {
   game: IsoGameSnapshot | null;
   stats: FloorStats;
   referralUrl: string | null;
   qr: string | null;
-  readiness: { agreement: boolean; w9: boolean; ach: boolean } | null;
+  setupTodos: FloorSetupTodo[];
 }) {
   const reduced = useReducedMotion() ?? false;
   const soundOn = useSound();
   const [copied, setCopied] = useState(false);
-  const progressMax = game?.nextThreshold ?? Math.max(game?.activeEnrollmentCount ?? 0, 1);
   const tickerItems = useMemo(() => {
     const items: string[] = [];
     for (const note of game?.notifications.slice(0, 6) ?? []) items.push(note.title);
-    for (const row of game?.leaderboardMonth.slice(0, 3) ?? []) {
-      items.push(`${row.displayName} has ${money(row.enrolledDebt)} enrolled this month`);
-    }
     for (const teaser of game?.teasers ?? []) items.push(`${teaser.name}: ${teaser.remainingLabel}`);
     return items.length ? items : ["Submit a deal to light up the board."];
   }, [game]);
@@ -149,137 +174,236 @@ export function IsoFloorBoard({
     }
   }
 
+  const tiles = [
+    { label: "Deals sent", value: stats.submitted, moneyValue: false, lead: false },
+    { label: "In progress", value: stats.inProgress, moneyValue: false, lead: false },
+    { label: "Enrolled", value: stats.enrolled, moneyValue: false, lead: false },
+    { label: "Earned", value: stats.earned, moneyValue: true, lead: true },
+  ];
+
   return (
-    <section className="felt overflow-hidden rounded-3xl text-white">
-      <div className="grid gap-6 p-6 md:p-8 lg:grid-cols-[1.35fr_0.9fr]">
-        <div>
-          <div className="flex flex-wrap items-center gap-4">
-            <motion.span
-              className="coin-ring inline-flex items-center gap-2 rounded-full bg-white/5 px-4 py-2"
-              animate={reduced ? undefined : { boxShadow: ["0 0 0 1px rgba(228,189,94,0.5), 0 0 12px rgba(228,189,94,0.15)", "0 0 0 1px rgba(228,189,94,0.8), 0 0 28px rgba(228,189,94,0.4)", "0 0 0 1px rgba(228,189,94,0.5), 0 0 12px rgba(228,189,94,0.15)"] }}
-              transition={{ duration: 2.2, repeat: Infinity }}
-            >
-              <span className="text-[11px] font-semibold tracking-[0.18em] text-white/60 uppercase">Level</span>
-              <span className="coin-text text-xl font-semibold">{game?.levelName ?? "Partner"}</span>
-              <span className="text-sm text-white/70">{Math.round((game?.commissionRate ?? 0) * 100)}%</span>
-            </motion.span>
-            {game && game.streak > 0 ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-sm text-white/80 ring-1 ring-white/10">
-                <span className="flame inline-block text-coin" aria-hidden="true">
-                  ▲
-                </span>
-                {game.streak}-week streak
-              </span>
-            ) : null}
-            <label className="ml-auto flex items-center gap-2 text-xs text-white/60">
-              <input
-                type="checkbox"
-                checked={soundOn}
-                onChange={(event) => {
-                  window.localStorage.setItem("finnova_iso_sound", event.target.checked ? "on" : "off");
-                  window.dispatchEvent(new Event("finnova-iso-sound"));
-                }}
-              />
-              Sound
-            </label>
+    <div className="space-y-6">
+      {setupTodos.length > 0 ? (
+        <section className="rounded-3xl border border-coin/50 bg-amber-50 p-6" aria-labelledby="finish-setup-title">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="finish-setup-title" className="text-xl font-semibold tracking-tight text-ink">Finish setting up</h2>
+            <p className="text-sm text-muted">Needed before your first payout, not before your first deal.</p>
+          </div>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {setupTodos.map((todo) => (
+              <li key={todo.key}>
+                <Link
+                  href={todo.href}
+                  className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink transition hover:bg-cream"
+                >
+                  <span className="inline-block h-2 w-2 rounded-full bg-coin" aria-hidden="true" />
+                  {todo.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section className="felt overflow-hidden rounded-3xl text-white">
+        <div className="grid gap-6 p-6 md:p-8 lg:grid-cols-[0.95fr_1.05fr]">
+          <div className="flex flex-col rounded-2xl bg-white/6 p-5 ring-1 ring-white/10">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[11px] font-semibold tracking-[0.18em] text-coin uppercase">Your referral link</p>
+              <label className="flex items-center gap-2 text-xs text-white/60">
+                <input
+                  type="checkbox"
+                  checked={soundOn}
+                  onChange={(event) => {
+                    window.localStorage.setItem("finnova_iso_sound", event.target.checked ? "on" : "off");
+                    window.dispatchEvent(new Event("finnova-iso-sound"));
+                  }}
+                />
+                Sound
+              </label>
+            </div>
+            {referralUrl ? (
+              <>
+                <p className="mt-2 break-all text-sm text-white/85">{referralUrl}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void copyLink()}
+                    className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15"
+                  >
+                    {copied ? "Copied" : "Copy link"}
+                  </button>
+                  <Link href="/iso/deals/new" className="rounded-full bg-coin px-4 py-2 text-sm font-semibold text-felt transition hover:brightness-110">
+                    Submit a deal
+                  </Link>
+                </div>
+                {qr ? (
+                  <div className="mt-4 flex items-center gap-4">
+                    {/* Server-generated QR for this partner's link. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="h-24 w-24 rounded-lg bg-white p-1" src={qr} alt="Referral QR code" />
+                    <p className="text-xs leading-5 text-white/60">Clients who scan this land on the qualifier tagged to you.</p>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-xs text-white/60">The link turns on once your agreement is signed.</p>
+                )}
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-white/75">Your referral link appears once onboarding is complete.</p>
+            )}
           </div>
 
-          <div className="mt-6 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
-            <ProgressRing value={game?.activeEnrollmentCount ?? stats.active} max={progressMax} reduced={reduced} />
-            <div>
-              <p className="text-sm text-white/70">{game?.progressLabel ?? "Active files move you up the ladder."}</p>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                {[
-                  { label: "Earned", value: stats.earned, moneyValue: true, lead: true },
-                  { label: "Next payout", value: stats.pending, moneyValue: true, lead: false },
-                  { label: "Active files", value: stats.active, moneyValue: false, lead: false },
-                  { label: "Files submitted", value: stats.submitted, moneyValue: false, lead: false },
-                ].map((tile) => (
-                  <div key={tile.label} className="rounded-2xl bg-white/5 px-4 py-3 ring-1 ring-white/10">
-                    <p className="text-[11px] tracking-[0.14em] text-white/55 uppercase">{tile.label}</p>
-                    <p className={`mt-1 text-xl font-semibold tracking-tight ${tile.lead ? "coin-text" : ""}`}>
-                      <Meter value={tile.value} reduced={reduced} plain={!tile.moneyValue} />
-                    </p>
-                  </div>
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-coin uppercase">Your numbers</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {tiles.map((tile) => (
+                <div key={tile.label} className="rounded-2xl bg-white/5 px-4 py-3 ring-1 ring-white/10">
+                  <p className="text-[11px] tracking-[0.14em] text-white/55 uppercase">{tile.label}</p>
+                  <p className={`mt-1 text-xl font-semibold tracking-tight ${tile.lead ? "coin-text" : ""}`}>
+                    <Meter value={tile.value} reduced={reduced} plain={!tile.moneyValue} />
+                  </p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-xs leading-5 text-white/55">
+              Earned is commission posted on program fees FinNova has collected. In progress covers deals sent, qualified, or enrolling.
+            </p>
+          </div>
+        </div>
+        <div className="border-t border-white/10 bg-black/20 py-2.5 text-sm text-white/80" aria-label="Floor activity">
+          {reduced ? (
+            <p className="truncate px-6">{tickerItems.join("   ·   ")}</p>
+          ) : (
+            <div className="overflow-hidden whitespace-nowrap">
+              <div className="ticker-track inline-flex gap-10">
+                {[...tickerItems, ...tickerItems].map((item, index) => (
+                  <span key={`${item}-${index}`} className="inline-flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-coin" aria-hidden="true" />
+                    {item}
+                  </span>
                 ))}
               </div>
             </div>
-          </div>
-
-          {game?.teasers.length ? (
-            <ul className="mt-5 flex flex-wrap gap-2">
-              {game.teasers.map((teaser) => (
-                <li key={teaser.code} className="rounded-full bg-white/5 px-3 py-1.5 text-xs text-white/75 ring-1 ring-white/10">
-                  <span className="font-semibold text-white">{teaser.name}</span> · {teaser.remainingLabel}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-
-        <div className="flex flex-col rounded-2xl bg-white/6 p-5 ring-1 ring-white/10">
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-coin uppercase">Your table</p>
-          {referralUrl ? (
-            <>
-              <p className="mt-2 break-all text-sm text-white/85">{referralUrl}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => void copyLink()}
-                  className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15"
-                >
-                  {copied ? "Copied" : "Copy link"}
-                </button>
-                <Link href="/iso/deals/new" className="rounded-full bg-coin px-4 py-2 text-sm font-semibold text-felt transition hover:brightness-110">
-                  Submit a deal
-                </Link>
-              </div>
-              {qr ? (
-                <div className="mt-4 flex items-center gap-4">
-                  {/* Server-generated QR for this partner's link. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="h-24 w-24 rounded-lg bg-white p-1" src={qr} alt="Referral QR code" />
-                  <p className="text-xs leading-5 text-white/60">Merchants who scan this land on the qualifier tagged to you.</p>
-                </div>
-              ) : (
-                <p className="mt-4 text-xs text-white/60">The link turns on once your agreement is signed.</p>
-              )}
-            </>
-          ) : (
-            <p className="mt-2 text-sm text-white/75">Your referral link appears once onboarding is complete.</p>
           )}
-          {readiness ? (
-            <ul className="mt-auto grid grid-cols-3 gap-2 pt-5 text-xs">
-              {[
-                ["Agreement", readiness.agreement],
-                ["W-9", readiness.w9],
-                ["ACH", readiness.ach],
-              ].map(([label, on]) => (
-                <li key={String(label)} className="rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/10">
-                  <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${on ? "bg-emerald-bright" : "bg-coin"}`} aria-hidden="true" />
-                  <span className="text-white/80">{label}</span>
-                  <span className="block text-white/50">{on ? "On file" : "Needed to pay"}</span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
         </div>
+      </section>
+    </div>
+  );
+}
+
+/** The partner's newest deals, each opening its own page. */
+export function IsoLatestDeals({ files, limit = 5 }: { files: FloorFile[]; limit?: number }) {
+  const sorted = [...files].sort((a, b) => (b.updatedAt ?? b.createdAt ?? "").localeCompare(a.updatedAt ?? a.createdAt ?? ""));
+  return (
+    <section className="rounded-3xl border border-line bg-card p-6" aria-labelledby="latest-deals-title">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="latest-deals-title" className="text-xl font-semibold tracking-tight text-ink">Latest deals</h2>
+        <Link href="/iso/files" className="text-sm font-semibold text-emerald hover:underline">
+          All deals
+        </Link>
       </div>
-      <div className="border-t border-white/10 bg-black/20 py-2.5 text-sm text-white/80" aria-label="Floor activity">
-        {reduced ? (
-          <p className="truncate px-6">{tickerItems.join("   ·   ")}</p>
-        ) : (
-          <div className="overflow-hidden whitespace-nowrap">
-            <div className="ticker-track inline-flex gap-10">
-              {[...tickerItems, ...tickerItems].map((item, index) => (
-                <span key={`${item}-${index}`} className="inline-flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-coin" aria-hidden="true" />
-                  {item}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
+      {sorted.length === 0 ? (
+        <p className="mt-3 text-sm text-muted">No deals yet. Submit a deal or share your link.</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-line">
+          {sorted.slice(0, limit).map((file) => (
+            <li key={file.id}>
+              <Link href={`/iso/deals/${file.id}`} className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 transition hover:bg-cream">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-ink">{file.name}</p>
+                  <p className="text-xs text-muted">
+                    {file.enrolledDebt > 0 ? `${money(file.enrolledDebt)} enrolled` : "Balances not confirmed yet"}
+                    {file.updatedAt ? ` · Updated ${shortDate(file.updatedAt)}` : ""}
+                  </p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${stageTone(file.stage)}`}>{stageLabel(file.stage)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Who looks after this partner, with one-tap phone and email. */
+export function IsoPartnerManagerCard({ manager }: { manager: PartnerManagerContact | null }) {
+  const digits = manager?.phone?.replace(/\D/g, "") ?? "";
+  const prettyPhone = digits.length === 10 ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : manager?.phone ?? "";
+  return (
+    <section className="rounded-3xl border border-line bg-card p-6" aria-labelledby="partner-manager-title">
+      <p className="text-[11px] font-semibold tracking-[0.18em] text-emerald uppercase">Your partner manager</p>
+      {manager ? (
+        <>
+          <h2 id="partner-manager-title" className="mt-2 text-xl font-semibold tracking-tight text-ink">{manager.displayName}</h2>
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {manager.phone ? (
+              <li>
+                <a className="font-semibold text-emerald hover:underline" href={`tel:${digits || manager.phone}`}>{prettyPhone}</a>
+              </li>
+            ) : null}
+            <li>
+              <a className="break-all font-semibold text-emerald hover:underline" href={`mailto:${manager.email}`}>{manager.email}</a>
+            </li>
+          </ul>
+          <Link href="/iso/messages" className="mt-4 inline-flex rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink transition hover:bg-cream">
+            Message the team
+          </Link>
+        </>
+      ) : (
+        <>
+          <h2 id="partner-manager-title" className="mt-2 text-xl font-semibold tracking-tight text-ink">Your partner manager is being assigned.</h2>
+          <p className="mt-2 text-sm text-muted">Message us any time.</p>
+          <Link href="/iso/messages" className="mt-4 inline-flex rounded-full bg-emerald px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-bright">
+            Open Messages
+          </Link>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The next level by its active-deal threshold, from the game snapshot or the default ladder. */
+function nextLevelFor(game: IsoGameSnapshot): { name: string; rate: number } | null {
+  if (game.nextThreshold == null) return null;
+  const rule = DEFAULT_LEVEL_UP_RULES.find((item) => item.activeEnrollmentThreshold === game.nextThreshold);
+  if (!rule) return null;
+  return { name: rule.displayName ?? DEFAULT_ISO_LEVEL_NAMES[rule.code] ?? rule.code, rate: rule.commissionRate };
+}
+
+/** Level badge, progress ring, and the exact distance to the next level. */
+export function IsoTierCard({ game, fallbackActive }: { game: IsoGameSnapshot | null; fallbackActive: number }) {
+  const reduced = useReducedMotion() ?? false;
+  const active = game?.activeEnrollmentCount ?? fallbackActive;
+  const progressMax = game?.nextThreshold ?? Math.max(active, 1);
+  const nextLevel = game ? nextLevelFor(game) : null;
+  const remaining = game?.nextThreshold != null ? Math.max(0, game.nextThreshold - active) : 0;
+  return (
+    <section className="felt rounded-3xl p-6 text-white" aria-labelledby="tier-title">
+      <div className="flex flex-wrap items-center gap-3">
+        <motion.span
+          className="coin-ring inline-flex items-center gap-2 rounded-full bg-white/5 px-4 py-2"
+          animate={reduced ? undefined : { boxShadow: ["0 0 0 1px rgba(228,189,94,0.5), 0 0 12px rgba(228,189,94,0.15)", "0 0 0 1px rgba(228,189,94,0.8), 0 0 28px rgba(228,189,94,0.4)", "0 0 0 1px rgba(228,189,94,0.5), 0 0 12px rgba(228,189,94,0.15)"] }}
+          transition={{ duration: 2.2, repeat: Infinity }}
+        >
+          <span className="text-[11px] font-semibold tracking-[0.18em] text-white/60 uppercase">Level</span>
+          <span id="tier-title" className="coin-text text-xl font-semibold">{game?.levelName ?? "Partner"}</span>
+          <span className="text-sm text-white/70">{Math.round((game?.commissionRate ?? 0) * 100)}%</span>
+        </motion.span>
+      </div>
+      <div className="mt-5 grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
+        <ProgressRing value={active} max={progressMax} reduced={reduced} />
+        <div>
+          <p className="text-sm text-white/70">{game?.progressLabel || "Active deals move you up the ladder."}</p>
+          <p className="mt-2 text-sm font-semibold text-white">
+            {game?.nextThreshold == null
+              ? "You are at the top level."
+              : nextLevel
+                ? `${remaining} more active ${remaining === 1 ? "deal" : "deals"} to reach ${nextLevel.name} at ${Math.round(nextLevel.rate * 100)}%`
+                : `${remaining} more active ${remaining === 1 ? "deal" : "deals"} to reach the next level`}
+          </p>
+          <p className="mt-2 text-xs text-white/50">Rate changes apply to fees collected after the change. Nothing is retroactive.</p>
+        </div>
       </div>
     </section>
   );
@@ -382,7 +506,7 @@ function Countdown({ endsAt }: { endsAt: string }) {
 }
 
 /** Wheel, challenges, badges, leaderboard, activity, and the level-up jackpot. */
-export function IsoFloorGames({ game, files }: { game: IsoGameSnapshot; files: FloorFile[] }) {
+export function IsoFloorGames({ game }: { game: IsoGameSnapshot }) {
   const router = useRouter();
   const levelUp = usePortalAction();
   const reduced = useReducedMotion() ?? false;
@@ -615,31 +739,10 @@ export function IsoFloorGames({ game, files }: { game: IsoGameSnapshot; files: F
         </section>
 
         <section className="rounded-3xl border border-line bg-card p-6">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-xl font-semibold tracking-tight text-ink">Your files</h2>
-            <Link href="/iso/files" className="text-sm font-semibold text-emerald hover:underline">
-              All files
-            </Link>
-          </div>
-          {files.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">No files yet. Submit a deal or share your link.</p>
-          ) : (
-            <ul className="mt-4 divide-y divide-line">
-              {files.slice(0, 5).map((file) => (
-                <li key={file.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-ink">{file.name}</p>
-                    <p className="text-xs text-muted">{money(file.enrolledDebt)} enrolled</p>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${stageTone(file.stage)}`}>{stageLabel(file.stage)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <h3 className="mt-6 text-sm font-semibold text-ink">Activity</h3>
-          <ul className="mt-2 space-y-1.5 text-sm text-muted">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">Activity</h2>
+          <ul className="mt-3 space-y-1.5 text-sm text-muted">
             {game.notifications.length === 0 ? <li>Nothing yet. Your first referral starts the feed.</li> : null}
-            {game.notifications.slice(0, 5).map((note) => (
+            {game.notifications.slice(0, 6).map((note) => (
               <li key={note.id} className="flex gap-2">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-coin" aria-hidden="true" />
                 <span>

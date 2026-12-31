@@ -3,6 +3,7 @@ import { isValidAbaRouting } from "@/lib/iso/aba";
 import { illustrateIsoEarnings } from "@/lib/iso/earnings";
 import {
   isRestrictedIsoState,
+  isoPayoutTodos,
   nextIsoOnboardingStep,
   type IsoOnboardingRecord,
 } from "@/lib/iso/onboarding";
@@ -24,10 +25,16 @@ describe("ISO onboarding", () => {
     expect(nextIsoOnboardingStep({ ...base, companyState: null })).toBe("company");
     expect(nextIsoOnboardingStep({ ...base, bookProfile: {} })).toBe("book");
     expect(nextIsoOnboardingStep({ ...base, agreementOnFile: false })).toBe("agreement");
-    expect(nextIsoOnboardingStep({ ...base, w9OnFile: false })).toBe("w9");
-    expect(nextIsoOnboardingStep({ ...base, achOnFile: false })).toBe("payout");
-    expect(nextIsoOnboardingStep({ ...base, paidExplainerAckedAt: null })).toBe("paid");
+    // W-9, payout details and the pay explainer no longer gate Home: they block payouts only.
+    expect(nextIsoOnboardingStep({ ...base, w9OnFile: false })).toBe("done");
+    expect(nextIsoOnboardingStep({ ...base, achOnFile: false })).toBe("done");
+    expect(nextIsoOnboardingStep({ ...base, paidExplainerAckedAt: null })).toBe("done");
     expect(nextIsoOnboardingStep(base)).toBe("done");
+  });
+
+  it("lists what is still missing before the first payout", () => {
+    expect(isoPayoutTodos({ w9OnFile: true, achOnFile: true })).toEqual([]);
+    expect(isoPayoutTodos({ w9OnFile: false, achOnFile: false }).map((todo) => todo.key)).toEqual(["w9", "payout"]);
   });
 
   it("blocks Washington, New Jersey, and Pennsylvania partners", () => {

@@ -51,6 +51,31 @@ test.describe("ISO", () => {
     await expect(page.getByText("Other ISO Merchant LLC")).toHaveCount(0);
   });
 
+  test("a partner cannot open another partner's deal, files, messages, or statement", async ({ page }) => {
+    await loginWithMagicLink(page, EMAILS.iso);
+    // Own deal opens.
+    await page.goto(`/iso/deals/${IDS.merchant}`);
+    await expect(page.getByText("E2E Merchant LLC").first()).toBeVisible();
+    // Another partner's deal, by changing the address, does not.
+    const other = await page.goto(`/iso/deals/${IDS.otherMerchant}`);
+    expect(other?.status()).toBe(404);
+    await expect(page.getByText("Other ISO Merchant LLC")).toHaveCount(0);
+    // Uploading to it is refused.
+    const upload = await page.request.post(`/api/iso/deals/${IDS.otherMerchant}/documents`, {
+      multipart: { documentType: "other", file: { name: "note.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") } },
+    });
+    expect([403, 404]).toContain(upload.status());
+    // Messaging about it is refused.
+    const message = await page.request.post("/api/iso/messages", {
+      data: { merchantId: IDS.otherMerchant, body: "Hello" },
+    });
+    expect([403, 404]).toContain(message.status());
+    // The statement never names the other partner's deal.
+    const statement = await page.request.get("/api/iso/statement?format=csv");
+    expect(statement.ok()).toBeTruthy();
+    expect(await statement.text()).not.toContain("Other ISO Merchant LLC");
+  });
+
   test("leaderboard shows display names only", async ({ page }) => {
     await loginWithMagicLink(page, EMAILS.iso);
     await page.goto("/iso/leaderboard");

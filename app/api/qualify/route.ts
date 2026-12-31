@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { submitQualification } from "@/lib/data/qualification";
+import {
+  loadQualificationDraft,
+  markQualificationDraftCompleted,
+  submitQualification,
+} from "@/lib/data/qualification";
 import { logError } from "@/lib/logging";
 import { getRequestAuditMeta } from "@/lib/request-meta";
 import { merchantIsoEmail } from "@/lib/email/contacts";
@@ -28,8 +32,16 @@ export async function POST(request: Request) {
 
     const cookieStore = await cookies();
     const referralFromCookie = cookieStore.get(REFERRAL_COOKIE)?.value ?? null;
-    const referralCode =
+    let referralCode =
       parsed.data.referralCode?.trim() || referralFromCookie || null;
+
+    // A form resumed on another device has no referral cookie; the saved
+    // draft remembers which partner it came from.
+    const resumeCode = parsed.data.resumeCode?.trim() || null;
+    const draft = resumeCode ? await loadQualificationDraft(resumeCode) : null;
+    if (!referralCode && draft?.referralCode) {
+      referralCode = draft.referralCode;
+    }
     const meta = await getRequestAuditMeta();
 
     const session = await submitQualification({
@@ -38,6 +50,10 @@ export async function POST(request: Request) {
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
+
+    if (draft && !session.reusedExisting) {
+      await markQualificationDraftCompleted(draft.resumeCode, session.merchantId);
+    }
 
     const currentSessionId = cookieStore.get(QUALIFICATION_COOKIE)?.value ?? null;
     const sameVisitor = currentSessionId === session.id;

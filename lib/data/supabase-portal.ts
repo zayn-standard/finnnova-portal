@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import type { Phase2Store } from "@/lib/data/phase2-store";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { DemoIsoProfile, Phase2Store } from "@/lib/data/phase2-store";
 import { logError } from "@/lib/logging";
 
 function emptyEnrollment(): import("@/lib/data/phase2-store").EnrollmentRecord {
@@ -47,6 +48,58 @@ function emptyEnrollment(): import("@/lib/data/phase2-store").EnrollmentRecord {
 
 function roundMoney(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+const STAFF_ROLES_FOR_ISO_PROFILES = new Set(["admin", "staff", "team_lead"]);
+
+function mapIsoProfile(row: Record<string, unknown>): DemoIsoProfile {
+  return {
+    id: String(row.id),
+    legalName: String(row.legal_name ?? ""),
+    tierCode: String(row.tier_code ?? "standard"),
+    commissionRate: Number(row.commission_rate ?? 0),
+    negotiatedStartingRate: Number(row.negotiated_starting_rate ?? row.commission_rate ?? 0),
+    foundingIso: Boolean(row.founding_iso),
+    trainingCompleted: Boolean(row.training_completed),
+    tierHeldUntil: row.tier_held_until ? String(row.tier_held_until) : null,
+    activeEnrollmentCount: Number(row.active_enrollment_count ?? 0),
+  };
+}
+
+/**
+ * Every partner's profile, for staff and admin screens only. Uses the admin
+ * client, so callers must already have checked the session role. Partners
+ * never receive this list: it would show them other partners' names.
+ */
+export async function loadIsoProfilesForStaff(): Promise<DemoIsoProfile[]> {
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("isos")
+      .select(
+        "id, legal_name, tier_code, commission_rate, negotiated_starting_rate, founding_iso, training_completed, tier_held_until, active_enrollment_count",
+      )
+      .order("legal_name", { ascending: true });
+    if (error) {
+      logError("iso_profiles_load_failed");
+      return [];
+    }
+    return (data ?? []).map((row) => mapIsoProfile(row as Record<string, unknown>));
+  } catch {
+    logError("iso_profiles_load_failed");
+    return [];
+  }
+}
+
+/** The signed-in role as the database sees it, or null when it cannot be read. */
+async function currentRoleForStore(supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.rpc("current_app_role");
+    if (error || data == null) return null;
+    return String(data);
+  } catch {
+    return null;
+  }
 }
 
 export async function loadSupabasePortalStore(): Promise<Phase2Store> {
@@ -138,6 +191,10 @@ export async function loadSupabasePortalStore(): Promise<Phase2Store> {
     supabase.from("plan_cost_sheets").select("merchant_id, program_fee_amount, weekly_payment_total, citadel_selected, created_at"),
     supabase.from("wire_records").select("merchant_id, status, amount, wire_date, reference, purpose, confirmed_by"),
   ]);
+
+  // Partner profiles carry other partners' names, so only staff and admin get them.
+  const role = await currentRoleForStore(supabase);
+  const isoProfiles = role && STAFF_ROLES_FOR_ISO_PROFILES.has(role) ? await loadIsoProfilesForStaff() : [];
 
   const firstError = [merchantsResult.error, debtsResult.error, paymentsResult.error].find(Boolean);
   if (firstError) {
@@ -428,7 +485,7 @@ export async function loadSupabasePortalStore(): Promise<Phase2Store> {
       paidAt: payout.paid_at,
       reference: payout.payment_reference,
     })),
-    isoProfiles: [],
+    isoProfiles,
     isoTierChanges: [],
     audit: [],
   };
@@ -438,7 +495,9 @@ export async function loadIsoMerchantSummaries() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("iso_merchant_summaries")
-    .select("id, business_name, stage, enrolled_debt, program_fee");
+    .select(
+      "id, business_name, stage, enrolled_debt, program_fee, status, enrollment_status, created_at, updated_at, iso_estimated_debt, duplicate_flagged_at, decline_reason",
+    );
   if (error) {
     logError("iso_summary_load_failed");
     return [];

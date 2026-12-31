@@ -80,8 +80,10 @@ async function factsFor(iso: IsoRow, rules: IsoSpiffRule[], now: Date): Promise<
     .eq("iso_id", iso.id)
     .gte("occurred_at", lastWeekStart.toISOString())
     .lt("occurred_at", thisWeekStart.toISOString());
+  // Reversal rows are stored with a negative commission_amount (see reverseCommission),
+  // so a plain sum already subtracts clawbacks once.
   const commissionPostedLastWeek = (ledger ?? []).reduce(
-    (sum, row) => sum + (row.entry_type === "reversal" ? -1 : 1) * Number(row.commission_amount ?? 0),
+    (sum, row) => sum + Number(row.commission_amount ?? 0),
     0,
   );
 

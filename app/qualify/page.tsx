@@ -1,15 +1,27 @@
 import { cookies } from "next/headers";
-import { QualificationForm } from "@/components/qualification-form";
+import { QualificationForm, type QualificationFormValues } from "@/components/qualification-form";
 import { findIsoByReferralCode, isoReferralIsActive } from "@/lib/data/isos";
+import { loadQualificationDraft } from "@/lib/data/qualification";
 import { REFERRAL_COOKIE } from "@/lib/session-cookie";
 
 export const metadata = {
   title: "Merchant qualification",
 };
 
-export default async function QualifyPage() {
+export default async function QualifyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ resume?: string | string[] }>;
+}) {
+  const { resume } = await searchParams;
+  const resumeParam = Array.isArray(resume) ? resume[0] : resume;
+
+  // A saved form opened on another device: the draft carries the fields and the partner.
+  const draft = resumeParam ? await loadQualificationDraft(resumeParam) : null;
+  const resumeMissing = Boolean(resumeParam) && !draft;
+
   const cookieStore = await cookies();
-  const referralCode = cookieStore.get(REFERRAL_COOKIE)?.value ?? null;
+  const referralCode = draft?.referralCode ?? cookieStore.get(REFERRAL_COOKIE)?.value ?? null;
   let referralActive = false;
   if (referralCode) {
     const iso = await findIsoByReferralCode(referralCode);
@@ -25,10 +37,22 @@ export default async function QualifyPage() {
         information. A declined file cannot proceed and cannot be resubmitted
         to get around the decision. This review is not an offer to settle any debt.
       </p>
+      {draft ? (
+        <p className="mt-4 rounded-md border border-line bg-card px-4 py-3 text-sm text-ink">
+          Welcome back. Your saved answers are filled in below. Check them and finish when you are ready.
+        </p>
+      ) : null}
+      {resumeMissing ? (
+        <p className="mt-4 rounded-md border border-line bg-card px-4 py-3 text-sm text-ink">
+          That saved link has expired or was already used. You can start a new form below.
+        </p>
+      ) : null}
       <div className="mt-6 rounded-3xl border border-line bg-card p-5 md:p-7">
         <QualificationForm
           referralCode={referralCode}
           referralActive={referralActive}
+          initialValues={draft ? (draft.values as Partial<QualificationFormValues>) : undefined}
+          resumeCode={draft?.resumeCode ?? null}
         />
       </div>
     </main>

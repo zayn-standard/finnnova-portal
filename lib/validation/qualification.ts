@@ -94,6 +94,7 @@ export const qualificationFormSchema = z.object({
     .min(1, "Add every bank statement address"),
   debts: z.array(debtSchema).min(1, "List at least one unsecured business debt"),
   referralCode: z.string().trim().max(32).optional().or(z.literal("")),
+  resumeCode: z.string().trim().max(16).optional().or(z.literal("")),
   pendingLawsuit: z.boolean().optional(),
   otherProgramEnrolled: z.boolean().optional(),
   affordableWeeklyPayment: money.optional(),

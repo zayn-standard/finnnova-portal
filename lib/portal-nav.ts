@@ -1,12 +1,18 @@
 export type PortalNavItem = { href: string; label: string; group?: string };
 
 export const ISO_NAV: PortalNavItem[] = [
-  { href: "/iso/dashboard", label: "Floor" },
-  { href: "/iso/files", label: "Files" },
-  { href: "/iso/deals/new", label: "Structure a deal" },
-  { href: "/iso/commissions", label: "Payouts" },
-  { href: "/iso/leaderboard", label: "Leaderboard" },
-  { href: "/iso/resources", label: "Resources" },
+  { href: "/iso/dashboard", label: "Home" },
+  { href: "/iso/files", label: "My deals" },
+  { href: "/iso/commissions", label: "Earnings" },
+  { href: "/iso/resources", label: "Tools" },
+  { href: "/iso/messages", label: "Messages" },
+];
+
+/** The partner's own account pages, shown under their name. */
+export const ISO_ACCOUNT_NAV: PortalNavItem[] = [
+  { href: "/iso/account", label: "Profile" },
+  { href: "/iso/onboarding/w9", label: "W-9" },
+  { href: "/iso/onboarding/payout", label: "Payout info" },
 ];
 
 export const STAFF_NAV: PortalNavItem[] = [
@@ -15,6 +21,7 @@ export const STAFF_NAV: PortalNavItem[] = [
   { href: "/staff/deal-calculator", label: "Deal calculator", group: "Files" },
   { href: "/staff/creditors", label: "Creditor desk", group: "Files" },
   { href: "/staff/commissions", label: "Team commissions", group: "Payouts" },
+  { href: "/staff/partner-messages", label: "Partner messages", group: "Partners" },
   { href: "/admin/esign", label: "E-sign", group: "Operations" },
 ];
 
@@ -24,7 +31,8 @@ export const ADMIN_NAV: PortalNavItem[] = [
   { href: "/admin/state-review", label: "State review", group: "Files" },
   { href: "/admin/deal-calculator", label: "Deal calculator", group: "Files" },
   { href: "/admin/esign", label: "E-sign", group: "Files" },
-  { href: "/admin/isos", label: "ISO rates", group: "Partners" },
+  { href: "/admin/isos", label: "Partners", group: "Partners" },
+  { href: "/staff/partner-messages", label: "Partner messages", group: "Partners" },
   { href: "/admin/iso-agreements", label: "ISO agreements", group: "Partners" },
   { href: "/admin/iso-game", label: "ISO game", group: "Partners" },
   { href: "/admin/spiffs", label: "Spiffs", group: "Partners" },

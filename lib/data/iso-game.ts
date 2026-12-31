@@ -357,7 +357,7 @@ export async function loadIsoGame(isoId: string | null): Promise<IsoGameSnapshot
       return false;
     });
     const { data: challenges } = await supabase.from("iso_challenges").select("*").order("ends_at");
-    const { data: commissions } = await supabase.from("commission_ledger").select("amount").eq("iso_id", isoId);
+    const { data: commissions } = await supabase.from("commission_ledger").select("commission_amount").eq("iso_id", isoId);
     const monthBoard = await supabase.rpc("iso_public_leaderboard", { period: "month" });
     const allBoard = await supabase.rpc("iso_public_leaderboard", { period: "all_time" });
     return {
@@ -369,7 +369,7 @@ export async function loadIsoGame(isoId: string | null): Promise<IsoGameSnapshot
       activeEnrollmentCount: progress.activeEnrollmentCount,
       progressLabel: progress.progressLabel,
       nextThreshold: next ? Number(next.active_enrollment_threshold) : null,
-      earnedCommission: (commissions ?? []).reduce((sum, row) => sum + Number(row.amount ?? 0), 0),
+      earnedCommission: (commissions ?? []).reduce((sum, row) => sum + Number(row.commission_amount ?? 0), 0),
       streak: stats.weeklyStreak,
       soundDefault: false,
       badges: (badges.length ? badges : DEFAULT_ISO_BADGES).map((badge) => ({

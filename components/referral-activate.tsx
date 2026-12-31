@@ -23,7 +23,7 @@ export function ReferralActivate({ code }: { code: string }) {
         setBlocked(true);
         setMessage(
           data.status === "inactive"
-            ? "This ISO partner link stays inactive until the partner agreement, W-9, and ACH information are marked on file."
+            ? "This partner link is not active yet. The partner needs to sign their agreement first."
             : "This referral code is not on file.",
         );
       } catch {
