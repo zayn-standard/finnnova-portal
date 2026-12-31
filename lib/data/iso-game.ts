@@ -640,6 +640,7 @@ export async function listAdminIsoGame() {
       isos: store.isoProfiles.map((iso) => ({
         id: iso.id,
         displayName: iso.legalName,
+        tierCode: iso.tierCode as string,
         levelName: game.levels[iso.tierCode]?.displayName ?? isoLevelName(iso.tierCode),
         commissionRate: iso.commissionRate,
         activeEnrollmentCount: iso.activeEnrollmentCount,
@@ -663,6 +664,7 @@ export async function listAdminIsoGame() {
     isos: (isos ?? []).map((iso) => ({
       id: iso.id,
       displayName: iso.display_name || iso.legal_name,
+      tierCode: String(iso.tier_code),
       levelName: levelMap[iso.tier_code]?.display_name ?? iso.tier_code,
       commissionRate: Number(iso.commission_rate),
       activeEnrollmentCount: Number(iso.active_enrollment_count ?? 0),
