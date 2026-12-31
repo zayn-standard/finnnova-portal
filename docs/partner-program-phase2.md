@@ -41,7 +41,7 @@ Migration `20261231180000_partner_program_phase2.sql`:
 
 ## Still to decide
 
-- Where a structured debt schedule lives. Today partners upload it as a file. Per-funder entry (funder, original amount, payoff, payment and frequency, secured or unsecured, zero-balance letters) would need its own table or careful reuse of the negotiator's debt table, which drives enrolled debt and fee math. Proposal: a partner-entered table that staff promote into the negotiator table on the first call.
+- Where a structured debt schedule lives. Built as proposed, see docs/partner-debt-schedule.md: a partner-entered table that staff promote into the negotiator table with one click.
 - Whether the daily call list should also notify the manager in the portal bell. Built OFF; Phase 3.
 
 ## Tested locally

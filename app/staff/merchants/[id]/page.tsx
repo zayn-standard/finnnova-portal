@@ -23,6 +23,8 @@ import { formatUsd } from "@/lib/format";
 import { PortalShell } from "@/components/portal-shell";
 import { ADMIN_NAV, STAFF_NAV } from "@/lib/portal-nav";
 import { StaffFileActions } from "@/components/staff-file-actions";
+import { StaffPartnerDebts } from "@/components/staff-partner-debts";
+import { loadPartnerDebts } from "@/lib/data/partner-debts";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/env";
 
@@ -52,6 +54,7 @@ export default async function StaffMerchantPage({
     exceptionReason: merchant.weeklyMinimumExceptionReason,
   });
   const wirePosition = await loadWireStepPosition();
+  const partnerDebts = merchant.isoId ? await loadPartnerDebts(merchant.id) : [];
   const disclosureBody = await loadRenderedDisclosure();
   const calculator = await loadDealCalculatorContext();
 
@@ -160,6 +163,7 @@ export default async function StaffMerchantPage({
           ))}
         </ul>
       </section>
+      {partnerDebts.length > 0 ? <StaffPartnerDebts entries={partnerDebts} /> : null}
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="font-semibold text-2xl text-navy">Tasks and notes</h2>
         <ul className="mt-3 space-y-2 text-sm">

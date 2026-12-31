@@ -33,7 +33,7 @@ export const CHECKLIST_ITEMS: ReadonlyArray<Omit<ChecklistItem, "received">> = [
   {
     key: "debt_schedule",
     label: "Debt schedule",
-    hint: "Each funder with the original amount, payoff amount, payment amount and how often, secured or unsecured, and any zero-balance letters.",
+    hint: "List each funder below: original amount, payoff amount, payment and how often, secured or not, and whether you have a zero-balance letter. Or upload the schedule as a file.",
   },
 ];
 
@@ -42,6 +42,8 @@ export type ChecklistInput = {
   merchantStatus: string | null;
   /** documents.document_type for every file on this deal. */
   documentTypes: string[];
+  /** Funders the partner listed in the debt schedule on this deal. */
+  debtEntryCount?: number;
 };
 
 export function dealChecklist(input: ChecklistInput): ChecklistItem[] {
@@ -51,7 +53,9 @@ export function dealChecklist(input: ChecklistInput): ChecklistItem[] {
     received:
       item.key === "application"
         ? Boolean(input.merchantStatus) && input.merchantStatus !== "started"
-        : types.has(item.key),
+        : item.key === "debt_schedule"
+          ? types.has(item.key) || (input.debtEntryCount ?? 0) > 0
+          : types.has(item.key),
   }));
 }
 

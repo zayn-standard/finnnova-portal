@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getPortalSession } from "@/lib/auth/session";
 import { loadIsoDeal } from "@/lib/data/iso-deals";
 import { loadIsoGame } from "@/lib/data/iso-game";
+import { loadPartnerDebts } from "@/lib/data/partner-debts";
 import { markRead } from "@/lib/data/iso-messages";
 import { formatUsd } from "@/lib/format";
 import { dealDocumentTypeLabel } from "@/lib/iso/deal-documents";
@@ -11,6 +12,7 @@ import { PIPELINE_STAGES, declineReasonText, nextOwnerLabel, stageExplainer, sta
 import { IsoShell } from "@/components/iso-shell";
 import { IsoDealMessageComposer, IsoDealUploadForm } from "@/components/iso-deal-actions";
 import { IsoMessageThread } from "@/components/iso-messages";
+import { IsoDebtSchedule } from "@/components/iso-debt-schedule";
 import { US_STATES } from "@/config/us-states";
 
 export const metadata = { title: "Deal" };
@@ -36,6 +38,7 @@ export default async function IsoDealPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const [deal, game] = await Promise.all([loadIsoDeal(session, id), loadIsoGame(session.isoId)]);
   if (!deal) notFound();
+  const debtEntries = await loadPartnerDebts(deal.id);
   if (session.role === "iso" && session.isoId) {
     // Opening the deal counts as reading FinNova's replies on it.
     await markRead(session.isoId, deal.id, "iso");
@@ -46,7 +49,11 @@ export default async function IsoDealPage({ params }: { params: Promise<{ id: st
   const currentIndex = PIPELINE_STAGES.indexOf(deal.stage as (typeof PIPELINE_STAGES)[number]);
   const lastUpdate = longDate(deal.updatedAt ?? deal.createdAt);
   const state = stateName(deal.state);
-  const checklist = dealChecklist({ merchantStatus: deal.status, documentTypes: deal.documents.map((doc) => doc.documentType) });
+  const checklist = dealChecklist({
+    merchantStatus: deal.status,
+    documentTypes: deal.documents.map((doc) => doc.documentType),
+    debtEntryCount: debtEntries.length,
+  });
   const fileSummary = checklistSummary(checklist);
 
   return (
@@ -159,6 +166,20 @@ export default async function IsoDealPage({ params }: { params: Promise<{ id: st
               </li>
             ))}
           </ul>
+          <div className="mt-6 border-t border-line pt-5" aria-labelledby="debt-schedule-title">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 id="debt-schedule-title" className="text-lg font-semibold tracking-tight text-ink">
+                Debt schedule
+              </h3>
+              <p className="text-xs text-muted">Only you and FinNova see this.</p>
+            </div>
+            <p className="mt-1 text-sm text-muted">
+              One line per funder, straight from the funding agreements. FinNova confirms each one on the first call and takes it into the file.
+            </p>
+            <div className="mt-4">
+              <IsoDebtSchedule dealId={deal.id} entries={debtEntries} canEdit={session.role === "iso"} />
+            </div>
+          </div>
         </section>
       ) : null}
 
