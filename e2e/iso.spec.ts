@@ -56,9 +56,10 @@ test.describe("ISO", () => {
     // Own deal opens.
     await page.goto(`/iso/deals/${IDS.merchant}`);
     await expect(page.getByText("E2E Merchant LLC").first()).toBeVisible();
-    // Another partner's deal, by changing the address, does not.
-    const other = await page.goto(`/iso/deals/${IDS.otherMerchant}`);
-    expect(other?.status()).toBe(404);
+    // Another partner's deal, by changing the address, does not. The app streams the
+    // shell before the not-found boundary renders, so assert on the page, not the status.
+    await page.goto(`/iso/deals/${IDS.otherMerchant}`);
+    await expect(page.getByText(/could not be found/i)).toBeVisible();
     await expect(page.getByText("Other ISO Merchant LLC")).toHaveCount(0);
     // Uploading to it is refused.
     const upload = await page.request.post(`/api/iso/deals/${IDS.otherMerchant}/documents`, {
