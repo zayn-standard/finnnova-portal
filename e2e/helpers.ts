@@ -235,7 +235,8 @@ export function qualificationPayload(overrides: Record<string, unknown> = {}) {
       },
     ],
     ownerFirstName: "Pat",
-    ownerLastName: `Owner${suffix.slice(-4)}`,
+    // Seven digits: four made two tests inside the same ten seconds share an owner key.
+    ownerLastName: `Owner${suffix.slice(-7)}`,
     ownerEmail: `owner-${suffix}@e2e.finnova.test`,
     ownerPhone: "3055550111",
     ownerAddress: {
