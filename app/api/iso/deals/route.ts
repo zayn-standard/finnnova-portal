@@ -8,6 +8,7 @@ import { isRestrictedIsoState } from "@/lib/iso/onboarding";
 import { botCheckFailed } from "@/lib/iso/bot-check";
 import { rateLimitExceeded } from "@/lib/iso/rate-limit";
 import { createPartnerDealStub } from "@/lib/iso/partner-deals";
+import { alertFirstPartnerDeal } from "@/lib/data/partner-mail";
 import { sendPortalEmail } from "@/lib/email/send";
 import { SITE_URL } from "@/lib/marketing/site";
 import { getRequestAuditMeta } from "@/lib/request-meta";
@@ -105,6 +106,12 @@ export async function POST(request: Request) {
       // A repeated press of "Submit the deal": the first one already went through.
       return NextResponse.json({ ok: true, merchantId: result.merchantId, flagged: false, duplicate: true });
     }
+    await alertFirstPartnerDeal({
+      isoId: iso.id,
+      partnerName: iso.legalName,
+      businessName: parsed.data.businessName.trim(),
+      wasFirst: !iso.firstDealAt,
+    });
 
     if (await clientInviteEnabled(admin)) {
       // The link carries the partner's code so the client's file keeps the partner's credit.

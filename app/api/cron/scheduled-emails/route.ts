@@ -4,6 +4,8 @@ import { esignComplete } from "@/lib/email/contacts";
 import { emitEmailEvent, sendAutomationEmail } from "@/lib/email/dispatch";
 import { listedAdminEmails } from "@/lib/auth/account-link";
 import { runIsoHourlyJobs } from "@/lib/data/iso-mail";
+import { partnerContentFor, partnerHasFirstDeal, runPartnerFollowUps } from "@/lib/data/partner-mail";
+import { parseNudgeHour } from "@/lib/iso/spiffs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { logError } from "@/lib/logging";
@@ -52,12 +54,20 @@ export async function GET(request: Request) {
         await supabase.from("scheduled_emails").update({ status: "stopped" }).eq("id", row.id);
         continue;
       }
-      await sendAutomationEmail({
+      if (row.stop_condition === "partner_first_deal" && row.related_id && (await partnerHasFirstDeal(row.related_id))) {
+        await supabase.from("scheduled_emails").update({ status: "stopped" }).eq("id", row.id);
+        continue;
+      }
+      // Partner mail is written at send time so the manager and the call card are current.
+      const partner = row.event_name.startsWith("partner.") && row.related_id ? await partnerContentFor(row.event_name, row.related_id) : null;
+      const status = await sendAutomationEmail({
         event: row.event_name,
         recipient: row.recipient,
         relatedId: row.related_id,
+        content: partner?.content ?? null,
+        replyTo: partner?.replyTo ?? null,
       });
-      await supabase.from("scheduled_emails").update({ status: "sent" }).eq("id", row.id);
+      await supabase.from("scheduled_emails").update({ status: status === "sent" ? "sent" : `skipped_${status}` }).eq("id", row.id);
       processed += 1;
     }
 
@@ -69,7 +79,11 @@ export async function GET(request: Request) {
 
     const iso = await runIsoHourlyJobs();
 
-    return NextResponse.json({ ok: true, processed, iso });
+    // Partner follow-ups go out once a day, at the same hour as the partner reminders.
+    const { data: hourSetting } = await supabase.from("program_settings").select("value").eq("key", "iso_nudge_hour_utc").maybeSingle();
+    const partners = new Date().getUTCHours() === parseNudgeHour(hourSetting?.value) ? await runPartnerFollowUps() : { considered: 0, emitted: 0 };
+
+    return NextResponse.json({ ok: true, processed, iso, partners });
   } catch {
     logError("scheduled_email_cron_failed");
     return NextResponse.json({ ok: false, error: "The queue could not be processed." }, { status: 500 });

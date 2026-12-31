@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AccountMenu } from "@/components/account-menu";
+import { TeamBell } from "@/components/team-bell";
 import { PortalNav } from "@/components/portal-nav";
 import { StaffIdleLogout } from "@/components/staff-idle-logout";
 import type { PortalNavItem } from "@/lib/portal-nav";
@@ -44,7 +45,9 @@ export function PortalShell({
   children: ReactNode;
 }) {
   const railTitle = brand ?? eyebrow;
-  const showTopBar = Boolean(action || account);
+  // The team bell rides with the Partners desk: staff, team leads and admin have it in their nav.
+  const showBell = Boolean(nav?.some((item) => item.href === "/staff/partners"));
+  const showTopBar = Boolean(action || account || showBell);
   return (
     <div className={`mx-auto px-4 py-6 md:px-6 md:py-8 ${wide ? "max-w-[90rem]" : "max-w-7xl"}`}>
       {idleMinutes ? <StaffIdleLogout minutes={idleMinutes} /> : null}
@@ -52,6 +55,7 @@ export function PortalShell({
         <div className="sticky top-0 z-30 -mx-4 -mt-6 mb-4 flex items-center justify-between gap-3 bg-background px-4 py-3 md:-mx-6 md:-mt-8 md:px-6 lg:hidden">
           <p className="hidden min-w-0 truncate text-[11px] font-semibold tracking-[0.18em] text-emerald uppercase sm:block">{railTitle}</p>
           <div className="flex shrink-0 items-center gap-2">
+            {showBell ? <TeamBell /> : null}
             {account ? <AccountMenu name={account.name} items={account.items} logoutHref={account.logoutHref} /> : null}
             {action ? (
               <Link
@@ -96,9 +100,14 @@ export function PortalShell({
               <h1 className="mt-1 text-3xl font-semibold tracking-tight text-ink md:text-4xl">{title}</h1>
               {description ? <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{description}</p> : null}
             </div>
-            {header || account ? (
+            {header || account || showBell ? (
               <div className="flex flex-wrap items-center gap-3">
                 {header}
+                {showBell ? (
+                  <div className="hidden lg:block">
+                    <TeamBell />
+                  </div>
+                ) : null}
                 {account ? (
                   <div className="hidden lg:block">
                     <AccountMenu name={account.name} items={account.items} logoutHref={account.logoutHref} />

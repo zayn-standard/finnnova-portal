@@ -6,6 +6,8 @@ import { loadIsoGame } from "@/lib/data/iso-game";
 import { syncIsoSpiffs } from "@/lib/data/iso-spiffs";
 import { floorStats, loadIsoFiles, loadIsoMoney } from "@/lib/data/iso-files";
 import { loadPartnerManagerForIso } from "@/lib/data/partner-managers";
+import { loadPartnerCallCard } from "@/lib/data/partner-mail";
+import { IsoWeeklyCallCard } from "@/components/iso-call-card";
 import { isoPayoutTodos } from "@/lib/iso/onboarding";
 import { IsoShell } from "@/components/iso-shell";
 import { IsoFloorBoard, IsoLatestDeals, IsoPartnerManagerCard, IsoTierCard } from "@/components/iso-floor";
@@ -27,13 +29,14 @@ export default async function IsoDashboardPage() {
       redirect(next);
     }
   }
-  const [files, money, progress, game, iso, manager] = await Promise.all([
+  const [files, money, progress, game, iso, manager, callCard] = await Promise.all([
     loadIsoFiles(session.isoId),
     loadIsoMoney(session.isoId),
     loadIsoProgress(session.isoId),
     loadIsoGame(session.isoId),
     loadIsoOnboarding(session.isoId),
     loadPartnerManagerForIso(session.isoId),
+    loadPartnerCallCard(),
   ]);
   const spiffs = await syncIsoSpiffs(game?.isoId ?? session.isoId ?? "");
   const stats = floorStats(files, money);
@@ -55,7 +58,10 @@ export default async function IsoDashboardPage() {
       <IsoFloorBoard game={game} stats={stats} referralUrl={referralUrl} qr={qr} setupTodos={setupTodos} />
       <IsoLatestDeals files={files} />
       <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-        <IsoPartnerManagerCard manager={manager} />
+        <div className="space-y-5">
+          <IsoPartnerManagerCard manager={manager} />
+          <IsoWeeklyCallCard card={callCard} />
+        </div>
         <IsoTierCard game={game} fallbackActive={stats.active} />
       </div>
       {progress && (progress.held || !progress.trainingCompleted) ? (

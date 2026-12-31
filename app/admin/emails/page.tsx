@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { EmailAutomationToggle } from "@/components/email-automation-toggle";
 import { PortalShell } from "@/components/portal-shell";
 import { getPortalSession } from "@/lib/auth/session";
-import { AUTOMATION_EVENTS } from "@/lib/email/automations";
+import { AUTOMATION_EVENTS, AUTOMATION_LABELS, PARTNER_FOLLOW_UP_EVENTS, configuredEmailMailingAddress, isAutomationEvent } from "@/lib/email/automations";
+import { AdminPartnerCallCard } from "@/components/admin-partner-call-card";
+import { loadPartnerCallCard } from "@/lib/data/partner-mail";
 import { ADMIN_NAV } from "@/lib/portal-nav";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/env";
@@ -20,6 +22,8 @@ export default async function AdminEmailsPage() {
   let events: Array<{ id: string; event_name: string; template_id: string; status: string; created_at: string }> = [];
   let scheduled: Array<{ id: string; event_name: string; status: string; send_after: string }> = [];
   let unavailable = isDemoMode();
+  const callCard = await loadPartnerCallCard();
+  const mailingAddress = configuredEmailMailingAddress();
 
   if (!isDemoMode()) {
     try {
@@ -51,7 +55,7 @@ export default async function AdminEmailsPage() {
     <PortalShell
       eyebrow="Admin"
       title="Email automations"
-      description="Every automation starts paused. Sent rows store the template id, not the message body."
+      description="Every automation starts paused. A row shows why an email did not go out. Sent rows store the template id, not the message body."
       nav={ADMIN_NAV}
       idleMinutes={30}
     >
@@ -61,13 +65,55 @@ export default async function AdminEmailsPage() {
         </p>
       ) : null}
       <section className="mt-6 space-y-3">
-        <h2 className="text-xl font-semibold">Automations</h2>
-        {automations.map((row) => (
-          <div key={row.event_name} className="flex items-center justify-between rounded-2xl bg-card px-4 py-3">
-            <p className="text-sm">{row.event_name}</p>
-            <EmailAutomationToggle eventName={row.event_name} paused={row.paused} />
-          </div>
-        ))}
+        <h2 className="text-xl font-semibold">Partner follow-ups</h2>
+        <p className="text-sm text-muted">
+          From FinNova, signed by the partner&apos;s manager, replies to the manager. Each one checks the mailing address, the unsubscribe
+          list, the team skip and the three-day gap before it sends. The welcome series stops the moment a partner sends a deal.
+        </p>
+        {mailingAddress ? null : (
+          <p className="rounded-2xl border border-coin/50 bg-amber-50 px-4 py-3 text-sm text-ink">
+            No mailing address is set, so none of these send even when switched on. Set NEXT_PUBLIC_FINNOVA_MAILING_ADDRESS in Vercel to a business
+            mailing address, never a home address.
+          </p>
+        )}
+        {automations
+          .filter((row) => isAutomationEvent(row.event_name) && PARTNER_FOLLOW_UP_EVENTS.includes(row.event_name))
+          .map((row) => (
+            <div key={row.event_name} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-ink">{isAutomationEvent(row.event_name) ? AUTOMATION_LABELS[row.event_name] : row.event_name}</p>
+                <a
+                  href={`/api/admin/email-preview?event=${encodeURIComponent(row.event_name)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-emerald hover:underline"
+                >
+                  Preview
+                </a>
+              </div>
+              <EmailAutomationToggle eventName={row.event_name} paused={row.paused} />
+            </div>
+          ))}
+      </section>
+      <section className="mt-8 rounded-3xl border border-line bg-card p-5">
+        <h2 className="text-xl font-semibold">Weekly partner call</h2>
+        <div className="mt-3">
+          <AdminPartnerCallCard card={callCard} />
+        </div>
+      </section>
+      <section className="mt-8 space-y-3">
+        <h2 className="text-xl font-semibold">Everything else</h2>
+        {automations
+          .filter((row) => !(isAutomationEvent(row.event_name) && PARTNER_FOLLOW_UP_EVENTS.includes(row.event_name)))
+          .map((row) => (
+            <div key={row.event_name} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-ink">{isAutomationEvent(row.event_name) ? AUTOMATION_LABELS[row.event_name] : row.event_name}</p>
+                <p className="text-xs text-muted">{row.event_name}</p>
+              </div>
+              <EmailAutomationToggle eventName={row.event_name} paused={row.paused} />
+            </div>
+          ))}
       </section>
       <section className="mt-8">
         <h2 className="text-xl font-semibold">Recent events</h2>
