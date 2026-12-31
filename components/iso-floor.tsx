@@ -346,9 +346,21 @@ export function IsoPartnerManagerCard({ manager }: { manager: PartnerManagerCont
               <a className="break-all font-semibold text-emerald hover:underline" href={`mailto:${manager.email}`}>{manager.email}</a>
             </li>
           </ul>
-          <Link href="/iso/messages" className="mt-4 inline-flex rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink transition hover:bg-cream">
-            Message the team
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {manager.bookingUrl ? (
+              <a
+                href={manager.bookingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex rounded-full bg-emerald px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-bright"
+              >
+                Book a call
+              </a>
+            ) : null}
+            <Link href="/iso/messages" className="inline-flex rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink transition hover:bg-cream">
+              Message the team
+            </Link>
+          </div>
         </>
       ) : (
         <>

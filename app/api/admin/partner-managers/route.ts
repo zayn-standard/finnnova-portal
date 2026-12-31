@@ -11,6 +11,7 @@ const addSchema = z.object({
   displayName: z.string().trim().min(2).max(120),
   email: z.string().trim().email(),
   phone: z.string().trim().max(40).optional(),
+  bookingUrl: z.string().trim().url().max(500).startsWith("https://", "The booking link must start with https://").or(z.literal("")).optional(),
   rotationOrder: z.number().int().min(1).max(999),
 });
 
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
           display_name: parsed.data.displayName,
           email,
           phone: parsed.data.phone || null,
+          booking_url: parsed.data.bookingUrl || null,
           rotation_order: parsed.data.rotationOrder,
         })
         .select("id")

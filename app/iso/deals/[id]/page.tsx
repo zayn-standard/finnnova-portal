@@ -6,6 +6,7 @@ import { loadIsoGame } from "@/lib/data/iso-game";
 import { markRead } from "@/lib/data/iso-messages";
 import { formatUsd } from "@/lib/format";
 import { dealDocumentTypeLabel } from "@/lib/iso/deal-documents";
+import { checklistSummary, dealChecklist } from "@/lib/iso/deal-checklist";
 import { PIPELINE_STAGES, declineReasonText, nextOwnerLabel, stageExplainer, stageLabel, stageTone } from "@/lib/iso/stages";
 import { IsoShell } from "@/components/iso-shell";
 import { IsoDealMessageComposer, IsoDealUploadForm } from "@/components/iso-deal-actions";
@@ -45,6 +46,8 @@ export default async function IsoDealPage({ params }: { params: Promise<{ id: st
   const currentIndex = PIPELINE_STAGES.indexOf(deal.stage as (typeof PIPELINE_STAGES)[number]);
   const lastUpdate = longDate(deal.updatedAt ?? deal.createdAt);
   const state = stateName(deal.state);
+  const checklist = dealChecklist({ merchantStatus: deal.status, documentTypes: deal.documents.map((doc) => doc.documentType) });
+  const fileSummary = checklistSummary(checklist);
 
   return (
     <IsoShell
@@ -131,6 +134,33 @@ export default async function IsoDealPage({ params }: { params: Promise<{ id: st
           <p className="mt-4 text-xs text-muted">Contact details, bank information, and identity documents stay with FinNova.</p>
         </section>
       </div>
+
+      {deal.stage !== "declined" && deal.stage !== "cancelled" ? (
+        <section className="rounded-3xl border border-line bg-card p-6" aria-labelledby="complete-file-title">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="complete-file-title" className="text-xl font-semibold tracking-tight text-ink">
+              A complete file
+            </h2>
+            <p className={`text-sm font-semibold ${fileSummary.complete ? "text-emerald" : "text-amber-800"}`}>
+              {fileSummary.complete ? "Everything is in" : `${fileSummary.received} of ${fileSummary.total} in`}
+            </p>
+          </div>
+          <p className="mt-1 text-sm text-muted">Nothing here holds the deal up. The more that is in, the faster the first call goes.</p>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {checklist.map((item) => (
+              <li key={item.key} className={`rounded-2xl border px-4 py-3 ${item.received ? "border-emerald/40 bg-emerald-50" : "border-line bg-white"}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold text-ink">{item.label}</p>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${item.received ? "bg-emerald text-white" : "bg-cream text-muted"}`}>
+                    {item.received ? "In" : "Missing"}
+                  </span>
+                </div>
+                {!item.received ? <p className="mt-1 text-xs text-muted">{item.hint}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {deal.stage === "declined" ? (
         <section className="rounded-3xl border border-rose-200 bg-rose-50 p-6">

@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { logError } from "@/lib/logging";
 
 /** What a partner may see about the person looking after them. */
-export type PartnerManagerContact = { displayName: string; email: string; phone: string | null };
+export type PartnerManagerContact = { displayName: string; email: string; phone: string | null; bookingUrl: string | null };
 
 export type PartnerManagerRow = PartnerManagerContact & {
   id: string;
@@ -21,6 +21,7 @@ const DEMO_MANAGER: PartnerManagerRow = {
   displayName: "Kiana Reyes",
   email: "kiana@example.com",
   phone: "3055550122",
+  bookingUrl: "https://calendly.com/example/kiana",
   rotationOrder: 1,
   active: true,
   lastAssignedAt: null,
@@ -33,6 +34,7 @@ function mapManager(row: Record<string, unknown>): PartnerManagerRow {
     displayName: String(row.display_name ?? ""),
     email: String(row.email ?? ""),
     phone: row.phone ? String(row.phone) : null,
+    bookingUrl: row.booking_url ? String(row.booking_url) : null,
     rotationOrder: Number(row.rotation_order ?? 100),
     active: Boolean(row.active),
     lastAssignedAt: row.last_assigned_at ? String(row.last_assigned_at) : null,
@@ -44,7 +46,7 @@ export async function loadPartnerManagerForIso(isoId: string | null): Promise<Pa
   if (!isoId) return null;
   if (isDemoMode()) {
     if (isoId !== DEMO_ISO_ID) return null;
-    return { displayName: DEMO_MANAGER.displayName, email: DEMO_MANAGER.email, phone: DEMO_MANAGER.phone };
+    return { displayName: DEMO_MANAGER.displayName, email: DEMO_MANAGER.email, phone: DEMO_MANAGER.phone, bookingUrl: DEMO_MANAGER.bookingUrl };
   }
   try {
     const supabase = createAdminClient();
@@ -54,7 +56,7 @@ export async function loadPartnerManagerForIso(isoId: string | null): Promise<Pa
     if (!managerId) return null;
     const { data, error } = await supabase
       .from("partner_managers")
-      .select("display_name, email, phone")
+      .select("display_name, email, phone, booking_url")
       .eq("id", managerId)
       .maybeSingle();
     if (error) throw error;
@@ -64,6 +66,7 @@ export async function loadPartnerManagerForIso(isoId: string | null): Promise<Pa
       displayName: String(row.display_name ?? ""),
       email: String(row.email ?? ""),
       phone: row.phone ? String(row.phone) : null,
+      bookingUrl: row.booking_url ? String(row.booking_url) : null,
     };
   } catch {
     logError("partner_manager_load_failed");
@@ -78,7 +81,7 @@ export async function listPartnerManagers(): Promise<PartnerManagerRow[]> {
     const supabase = createAdminClient();
     const { data, error } = await supabase
       .from("partner_managers")
-      .select("id, profile_id, display_name, email, phone, rotation_order, active, last_assigned_at")
+      .select("id, profile_id, display_name, email, phone, booking_url, rotation_order, active, last_assigned_at")
       .order("active", { ascending: false })
       .order("rotation_order", { ascending: true });
     if (error) throw error;

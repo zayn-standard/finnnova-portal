@@ -1,6 +1,7 @@
 /** Document types a partner may attach to a deal. Stored in documents.document_type. */
 export const ISO_DEAL_DOCUMENT_TYPES = [
   { value: "bank_statements", label: "Bank statements" },
+  { value: "funding_contracts", label: "Funding contracts" },
   { value: "debt_schedule", label: "Debt schedule" },
   { value: "other", label: "Other" },
 ] as const;

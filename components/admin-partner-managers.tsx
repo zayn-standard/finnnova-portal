@@ -9,6 +9,7 @@ export type PartnerManagerRow = {
   displayName: string;
   email: string;
   phone: string | null;
+  bookingUrl: string | null;
   rotationOrder: number;
   active: boolean;
   partnerCount: number;
@@ -55,6 +56,7 @@ export function AdminPartnerManagers({ managers }: { managers: PartnerManagerRow
           displayName: String(form.get("displayName") || ""),
           email: String(form.get("email") || ""),
           phone: String(form.get("phone") || ""),
+          bookingUrl: String(form.get("bookingUrl") || ""),
           rotationOrder: Number(form.get("rotationOrder") || 100),
         }),
       { success: "Manager added. New partners rotate to them from now on.", failure: "Could not add the manager." },
@@ -85,6 +87,7 @@ export function AdminPartnerManagers({ managers }: { managers: PartnerManagerRow
                 <p className="text-xs text-muted">
                   {manager.email}
                   {manager.phone ? ` · ${manager.phone}` : ""} · {manager.partnerCount} {manager.partnerCount === 1 ? "partner" : "partners"}
+                  {manager.bookingUrl ? " · booking link set" : " · no booking link"}
                 </p>
               </div>
               <ManagerToggle manager={manager} />
@@ -104,6 +107,11 @@ export function AdminPartnerManagers({ managers }: { managers: PartnerManagerRow
         <label className="text-sm">
           <span className="mb-1 block font-medium text-ink">Phone</span>
           <input className="w-full rounded-xl border border-line px-3 py-2" name="phone" type="tel" />
+        </label>
+        <label className="text-sm sm:col-span-2">
+          <span className="mb-1 block font-medium text-ink">Booking link</span>
+          <input className="w-full rounded-xl border border-line px-3 py-2" name="bookingUrl" type="url" placeholder="https://" />
+          <span className="mt-1 block text-xs text-muted">Partners see a Book a call button when this is set.</span>
         </label>
         <label className="text-sm">
           <span className="mb-1 block font-medium text-ink">Rotation order</span>
