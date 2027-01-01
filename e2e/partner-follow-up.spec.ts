@@ -31,8 +31,11 @@ test.describe("partner follow-ups and the team bell", () => {
     await page.goto("/staff/partners?manager=all");
     const bell = page.getByRole("button", { name: /Team alerts, \d+ unread/ }).first();
     await expect(bell).toBeVisible();
+    // Opening the bell marks the alerts read in the background; wait for that request to land.
+    const marked = page.waitForResponse((response) => response.url().includes("/api/staff/alerts") && response.request().method() === "POST");
     await bell.click();
     await expect(page.getByText("E2E alert: new partner")).toBeVisible();
+    await marked;
 
     const after = await page.request.get("/api/staff/alerts");
     const body = (await after.json()) as { alerts: Array<{ title: string; read: boolean }> };

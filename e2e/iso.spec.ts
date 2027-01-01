@@ -22,6 +22,7 @@ test.describe("ISO", () => {
     }
 
     // An inactive link lands on the intake form with a plain note and no partner attached.
+    await page.context().clearCookies();
     await page.goto("/r/PENDING1");
     await page.waitForURL("**/qualify?ref=inactive");
     await expect(page.getByText("That partner link is not active yet")).toBeVisible();
