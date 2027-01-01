@@ -127,8 +127,8 @@ export function IsoMessagesPanel({
 }) {
   const selected = threads.find((thread) => thread.key === selectedKey) ?? threads[0];
   return (
-    <div className="grid min-w-0 gap-5 lg:grid-cols-[18rem_1fr]">
-      <nav aria-label="Conversations" className="rounded-3xl border border-line bg-card p-3">
+    <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <nav aria-label="Conversations" className="min-w-0 rounded-3xl border border-line bg-card p-3">
         <ul className="space-y-1">
           {threads.map((thread) => {
             const active = thread.key === selected?.key;

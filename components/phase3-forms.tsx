@@ -326,7 +326,7 @@ export function CancellationForm({ merchantId }: { merchantId: string }) {
     <form onSubmit={(event) => void onSubmit(event)} className="mt-4 space-y-2 rounded-2xl border border-line bg-cream p-4">
       <h3 className="font-semibold text-lg text-navy">Cancellation request</h3>
       <p className="text-xs text-muted">
-        Five-business-day refund window is calculated from signing. Refund approval stays pending for admin.
+        The five-business-day refund window is counted from the day you signed. FinNova reviews every refund request before it is approved.
       </p>
       <input className="w-full rounded-2xl border border-line px-3 py-2" name="reason" placeholder="Reason" required />
       <ActionButton type="submit" variant="danger" state={action.state} pendingLabel="Requesting" doneLabel="Requested">
@@ -447,7 +447,7 @@ export function DocumentUploadForm({
   }
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="mt-3 flex flex-wrap items-center gap-2">
-      <input name="file" type="file" className="w-full min-w-0 text-sm" required />
+      <input name="file" type="file" className="block w-full min-w-0 text-sm text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink" required />
       <ActionButton type="submit" state={action.state} pendingLabel="Uploading" doneLabel="Uploaded">
         Upload
       </ActionButton>
@@ -480,7 +480,7 @@ export function CreditorImportForm() {
         Header: legal_name, department, phone, email, address, portal_url, source_url.
         Departments: collections, recovery, legal, settlements, iso_broker.
       </p>
-      <input name="file" type="file" accept=".csv,text/csv" className="w-full min-w-0 text-sm" required />
+      <input name="file" type="file" accept=".csv,text/csv" className="block w-full min-w-0 text-sm text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink" required />
       <ActionButton type="submit" state={action.state} pendingLabel="Importing" doneLabel="Imported">
         Import
       </ActionButton>
