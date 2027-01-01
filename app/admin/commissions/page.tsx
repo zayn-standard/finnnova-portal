@@ -40,7 +40,7 @@ export default async function AdminCommissionsPage() {
           { label: "Paid out", value: paid, note: "Recorded payouts" },
         ]}
       />
-      <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+      <div className="grid gap-5">
         <section className="min-w-0 rounded-3xl border border-line bg-card p-6">
           <h2 className="text-xl font-semibold tracking-tight text-ink">Ledger</h2>
           {ledger.length === 0 ? (
@@ -76,7 +76,7 @@ export default async function AdminCommissionsPage() {
             </div>
           )}
         </section>
-        <div className="space-y-5">
+        <div className="grid gap-5 lg:grid-cols-2">
           <section className="rounded-3xl border border-line bg-card p-6">
             <h2 className="text-xl font-semibold tracking-tight text-ink">Record a payout</h2>
             <p className="mt-1 text-sm text-muted">Only after the money has moved. Every entry is audit-logged.</p>

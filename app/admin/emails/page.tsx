@@ -61,7 +61,7 @@ export default async function AdminEmailsPage() {
     >
       {unavailable ? (
         <p className="text-sm text-muted">
-          Email automation tables are not on this database yet. Apply the repo migration only after Zayn approves it.
+          The email automation tables are not on this database yet, so nothing here can send.
         </p>
       ) : null}
       <section className="mt-6 space-y-3">
@@ -117,6 +117,7 @@ export default async function AdminEmailsPage() {
       </section>
       <section className="mt-8">
         <h2 className="text-xl font-semibold">Recent events</h2>
+        {events.length === 0 ? <p className="mt-3 text-sm text-muted">No email has been sent or skipped yet.</p> : null}
         <ul className="mt-3 space-y-2 text-sm">
           {events.map((row) => (
             <li key={row.id}>
@@ -127,6 +128,7 @@ export default async function AdminEmailsPage() {
       </section>
       <section className="mt-8">
         <h2 className="text-xl font-semibold">Scheduled</h2>
+        {scheduled.length === 0 ? <p className="mt-3 text-sm text-muted">Nothing is waiting to send.</p> : null}
         <ul className="mt-3 space-y-2 text-sm">
           {scheduled.map((row) => (
             <li key={row.id}>

@@ -266,7 +266,7 @@ export function DealCalculator({
 
         {audience === "staff" ? (
           <label className="mt-4 block text-sm">
-            ISO tier
+            <span className="block">ISO tier</span>
             <select
               className="mt-1 w-full border border-line bg-white px-3 py-2 sm:max-w-xs"
               value={isoRate}
