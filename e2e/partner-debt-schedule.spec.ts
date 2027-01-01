@@ -40,7 +40,7 @@ test.describe("partner debt schedule", () => {
     await page.getByLabel("How often").selectOption("daily");
     await page.getByRole("button", { name: "Add funder" }).click();
     await expect(page.getByText("Added. FinNova can see it now.")).toBeVisible();
-    await expect(page.getByRole("cell", { name: FUNDER })).toBeVisible();
+    await expect(page.getByRole("cell", { name: FUNDER, exact: true })).toBeVisible();
     await expect(page.getByText("$450 daily")).toBeVisible();
 
     const admin = adminClient();
