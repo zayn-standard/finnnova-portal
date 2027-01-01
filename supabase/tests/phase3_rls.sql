@@ -545,4 +545,37 @@ select pg_temp.assert_true(
 );
 
 reset role;
+
+-- Advisor hardening: helpers are not executable anonymously, trigger functions
+-- are not callable by signed-in users, and every foreign key has an index.
+select pg_temp.assert_true(
+  not has_function_privilege('anon', 'public.state_status(text)', 'execute')
+  and not has_function_privilege('anon', 'public.is_team_lead()', 'execute')
+  and not has_function_privilege('anon', 'public.contact_is_blocked(text, text)', 'execute'),
+  'anon cannot execute role helpers'
+);
+select pg_temp.assert_true(
+  has_function_privilege('authenticated', 'public.is_team_lead()', 'execute')
+  and has_function_privilege('service_role', 'public.contact_is_blocked(text, text)', 'execute'),
+  'authenticated and service_role keep helper access'
+);
+select pg_temp.assert_true(
+  not has_function_privilege('authenticated', 'public.stamp_iso_first_deal()', 'execute')
+  and not has_function_privilege('authenticated', 'public.touch_esign_envelope()', 'execute'),
+  'trigger functions are not callable directly'
+);
+select pg_temp.assert_true(
+  (
+    select count(*) from pg_constraint c
+    join pg_namespace n on n.oid = c.connamespace
+    where c.contype = 'f' and n.nspname = 'public'
+      and not exists (
+        select 1 from pg_index i
+        where i.indrelid = c.conrelid
+          and (i.indkey::int2[])[0:array_length(c.conkey, 1) - 1] = c.conkey
+      )
+  ) = 0,
+  'every foreign key has a covering index'
+);
+
 select 'phase3 rls checks passed' as result;
