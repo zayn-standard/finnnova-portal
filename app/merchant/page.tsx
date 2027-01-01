@@ -72,7 +72,7 @@ export default async function MerchantPortalPage() {
       ) : null}
       <section id="enrollment" className="min-w-0 rounded-3xl border border-line bg-card p-6">
         <h2 className="text-xl font-semibold tracking-tight text-ink">Enrollment steps</h2>
-        <p className="mt-1 text-sm text-muted">Each step unlocks the next. The first payment is the first scheduled deposit into the Reliant account after signing.</p>
+        <p className="mt-1 text-sm text-muted">Each step unlocks the next.</p>
         <div className="mt-4">
           <EnrollmentTracker
             merchantId={merchant.id}

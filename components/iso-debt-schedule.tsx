@@ -68,13 +68,13 @@ export function IsoDebtSchedule({ dealId, entries, canEdit }: { dealId: string; 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {entries.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line px-4 py-5 text-center text-sm text-muted">
           No funders listed yet. Add each one below, or upload the schedule as a file under Your documents.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative w-full overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
             <thead>
               <tr className="text-left text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">

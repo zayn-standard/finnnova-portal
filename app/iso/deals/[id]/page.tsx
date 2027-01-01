@@ -143,7 +143,7 @@ export default async function IsoDealPage({ params }: { params: Promise<{ id: st
       </div>
 
       {deal.stage !== "declined" && deal.stage !== "cancelled" ? (
-        <section className="rounded-3xl border border-line bg-card p-6" aria-labelledby="complete-file-title">
+        <section className="min-w-0 rounded-3xl border border-line bg-card p-6" aria-labelledby="complete-file-title">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="complete-file-title" className="text-xl font-semibold tracking-tight text-ink">
               A complete file

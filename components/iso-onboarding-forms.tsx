@@ -217,7 +217,7 @@ export function IsoW9Form({ nextHref = "/iso/dashboard" }: { nextHref?: string }
       </form>
       <form onSubmit={(event) => void upload(event)} className="space-y-3">
         <p className="text-sm text-muted">Or upload a signed W-9 PDF.</p>
-        <input type="file" name="file" accept="application/pdf" required />
+        <input type="file" name="file" accept="application/pdf" required className="block w-full max-w-full text-sm text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink" />
         <ActionButton type="submit" variant="secondary" state={stateFor("upload")} pendingLabel="Uploading" doneLabel="Uploaded" disabled={action.pending && active !== "upload"}>
           Upload W-9
         </ActionButton>
