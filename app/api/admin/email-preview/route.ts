@@ -37,6 +37,7 @@ export async function GET(request: Request) {
     dashboardUrl: `${SITE_URL}/iso/dashboard`,
     dealsUrl: `${SITE_URL}/iso/files`,
     dealsSent: 2,
+    commissionRate: 0.2,
   };
   const content =
     event === "partner.welcome_0"

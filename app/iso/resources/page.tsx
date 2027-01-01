@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IsoTrainingQuiz } from "@/components/admin-program-forms";
 import { CopyButton } from "@/components/copy-button";
@@ -129,6 +130,18 @@ export default async function IsoResourcesPage() {
             <p className="text-sm text-white/75">Your flyer unlocks once your agreement is on file.</p>
           )}
         </div>
+      </section>
+
+      {/* Price a deal */}
+      <section className={CARD}>
+        <p className={`${EYEBROW} text-emerald`}>Price a deal</p>
+        <h2 className={`mt-1 ${HEADING}`}>The calculator lives on the Submit a deal page</h2>
+        <p className="mt-2 text-sm text-muted">
+          Put in the enrolled debt and it shows the program fee, the weekly payment, and what the deal pays you at your rate. Illustration only; commission posts on fees that clear.
+        </p>
+        <Link href="/iso/deals/new" className="mt-4 inline-flex items-center rounded-full bg-emerald px-4 py-2 text-sm font-semibold text-white">
+          Open the calculator
+        </Link>
       </section>
 
       {/* 4. Ready to copy */}

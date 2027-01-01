@@ -7,6 +7,7 @@
  * go to the manager. Nothing here promises savings, timelines, approvals or
  * income, and partners are never told to have a client stop paying anyone.
  */
+import { foundingWelcomeLines, isFoundingRate } from "@/lib/partners/welcome";
 import type { AutomationContent } from "@/lib/email/automation-templates";
 
 export const NEVER_SENT_EVERY_DAYS = 7;
@@ -49,6 +50,7 @@ export type PartnerMailFacts = {
   dashboardUrl: string;
   dealsUrl: string;
   dealsSent: number;
+  commissionRate: number;
 };
 
 function signOff(facts: PartnerMailFacts): string[] {
@@ -75,8 +77,10 @@ export function buildPartnerWelcome(day: 0 | 2 | 5 | 10, facts: PartnerMailFacts
       subject: "Welcome to FinNova. Here is how to send your first deal",
       heading: "Welcome aboard",
       lines: [
-        greeting(facts),
-        "Thank you for signing on. Your referral link and the deal form are on your partner Home. Send a client who is carrying short-term working capital, and we take it from there.",
+        ...(isFoundingRate(facts.commissionRate)
+          ? foundingWelcomeLines(facts.partnerName, facts.commissionRate)
+          : [greeting(facts), "Thank you for signing on."]),
+        "Your referral link and the deal form are on your partner Home. Send a client who is carrying short-term working capital, and we take it from there.",
         "We are not a lender and not a law firm. Results vary, and nothing is promised to a client before we review the file.",
         facts.bookingUrl ? "When you have a file and want to walk through it, book a call with me." : "When you have a file and want to walk through it, reply here.",
         ...signOff(facts),

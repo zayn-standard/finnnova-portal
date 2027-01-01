@@ -24,6 +24,7 @@ const facts: PartnerMailFacts = {
   dashboardUrl: "https://example.com/iso/dashboard",
   dealsUrl: "https://example.com/iso/files",
   dealsSent: 3,
+  commissionRate: 0.2,
 };
 
 describe("partner follow-up copy", () => {

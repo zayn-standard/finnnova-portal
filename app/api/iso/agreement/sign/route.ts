@@ -12,6 +12,8 @@ import { ISO_AGREEMENT_VERSION } from "@/lib/iso/agreement-master";
 import { buildSignedAgreementPdf } from "@/lib/iso/pdfs";
 import { sendPortalEmail } from "@/lib/email/send";
 import { startPartnerWelcome } from "@/lib/data/partner-mail";
+import { sendIsoMessage } from "@/lib/data/iso-messages";
+import { foundingWelcomeLines, isFoundingRate } from "@/lib/partners/welcome";
 import { addTeamAlert } from "@/lib/data/team-alerts";
 import { getRequestAuditMeta } from "@/lib/request-meta";
 import { logError } from "@/lib/logging";
@@ -130,7 +132,17 @@ export async function POST(request: Request) {
       href: `/staff/partners/${iso.id}`,
       isoId: iso.id,
     });
-    // The welcome drip. Each email checks its own switch and every send gate when its time comes.
+    // The welcome note in the partner's own Messages, then the welcome drip.
+    // Each email checks its own switch and every send gate when its time comes.
+    if (isFoundingRate(iso.commissionRate)) {
+      await sendIsoMessage({
+        isoId: iso.id,
+        merchantId: null,
+        senderRole: "staff",
+        senderProfileId: null,
+        body: foundingWelcomeLines(iso.legalName, iso.commissionRate).join("\n\n"),
+      });
+    }
     await startPartnerWelcome(iso.id);
     return NextResponse.json({ ok: true, next: "/iso/onboarding/done" });
   } catch {

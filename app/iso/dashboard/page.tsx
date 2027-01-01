@@ -15,6 +15,7 @@ import { IsoSpiffPanel } from "@/components/iso-spiff-panel";
 import { IsoTour } from "@/components/iso-tour";
 import { SITE_URL } from "@/lib/marketing/site";
 import { referralQrDataUrl } from "@/lib/iso/qr";
+import { foundingWelcomeLines, isFoundingRate } from "@/lib/partners/welcome";
 
 export const metadata = { title: "Home" };
 
@@ -45,6 +46,11 @@ export default async function IsoDashboardPage() {
   const level = game ? { name: game.levelName, rate: game.commissionRate } : iso ? { name: "Partner", rate: iso.commissionRate } : null;
   const setupTodos = iso ? isoPayoutTodos(iso) : [];
   const showTour = session.role === "iso" && Boolean(iso) && iso?.tourSeenAt == null;
+  // The founding note stays on Home until the first deal is in.
+  const welcome =
+    session.role === "iso" && iso && iso.agreementOnFile && !iso.firstDealAt && isFoundingRate(iso.commissionRate)
+      ? foundingWelcomeLines(iso.displayName || iso.legalName, iso.commissionRate)
+      : null;
 
   return (
     <IsoShell
@@ -55,6 +61,17 @@ export default async function IsoDashboardPage() {
       partnerName={iso?.legalName}
     >
       {showTour ? <IsoTour /> : null}
+      {welcome ? (
+        <section className="felt rounded-3xl p-6 text-white">
+          <p className="text-[11px] font-semibold tracking-[0.18em] text-coin uppercase">Founding partner</p>
+          <h2 className="mt-1 text-xl font-semibold tracking-tight">{welcome[0]}</h2>
+          {welcome.slice(1).map((line) => (
+            <p key={line} className="mt-2 text-sm leading-6 text-white/80">
+              {line}
+            </p>
+          ))}
+        </section>
+      ) : null}
       <IsoFloorBoard game={game} stats={stats} referralUrl={referralUrl} qr={qr} setupTodos={setupTodos} />
       <IsoLatestDeals files={files} />
       <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">

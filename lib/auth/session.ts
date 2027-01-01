@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -104,7 +105,13 @@ export function demoUserForRole(role: AppRole): PortalSession {
   return DEMO_USERS[role];
 }
 
-export async function getPortalSession(): Promise<PortalSession | null> {
+/**
+ * The signed-in person, read once per request. Every page, shell and data
+ * loader that asks for the session in the same render shares this one
+ * lookup (React `cache`), and the profile, merchant and partner rows are
+ * fetched together instead of one after another.
+ */
+export const getPortalSession = cache(async function getPortalSession(): Promise<PortalSession | null> {
   if (isDemoMode()) {
     const cookieStore = await cookies();
     const role = cookieStore.get(DEMO_SESSION_COOKIE)?.value;
@@ -127,25 +134,15 @@ export async function getPortalSession(): Promise<PortalSession | null> {
     } catch {
       // Linking is best-effort; a failed sync must not drop an otherwise valid session.
     }
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, email, full_name")
-      .eq("id", user.id)
-      .maybeSingle();
+    const [{ data: profile }, { data: merchant }, { data: iso }, { data: assurance }] = await Promise.all([
+      supabase.from("profiles").select("role, email, full_name").eq("id", user.id).maybeSingle(),
+      supabase.from("merchants").select("id, iso_id").eq("profile_id", user.id).maybeSingle(),
+      supabase.from("isos").select("id").eq("profile_id", user.id).maybeSingle(),
+      supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    ]);
     if (!profile || !isAppRole(profile.role)) {
       return null;
     }
-    const { data: merchant } = await supabase
-      .from("merchants")
-      .select("id, iso_id")
-      .eq("profile_id", user.id)
-      .maybeSingle();
-    const { data: iso } = await supabase
-      .from("isos")
-      .select("id")
-      .eq("profile_id", user.id)
-      .maybeSingle();
-    const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     return {
       userId: user.id,
       email: profile.email || user.email || "",
@@ -159,7 +156,7 @@ export async function getPortalSession(): Promise<PortalSession | null> {
   } catch {
     return null;
   }
-}
+});
 
 export async function requirePortalSession(
   allowed?: AppRole[],

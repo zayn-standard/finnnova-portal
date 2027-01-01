@@ -11,10 +11,11 @@ export const metadata = {
 export default async function QualifyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ resume?: string | string[] }>;
+  searchParams: Promise<{ resume?: string | string[]; ref?: string | string[] }>;
 }) {
-  const { resume } = await searchParams;
+  const { resume, ref } = await searchParams;
   const resumeParam = Array.isArray(resume) ? resume[0] : resume;
+  const referralInactive = (Array.isArray(ref) ? ref[0] : ref) === "inactive";
 
   // A saved form opened on another device: the draft carries the fields and the partner.
   const draft = resumeParam ? await loadQualificationDraft(resumeParam) : null;
@@ -40,6 +41,11 @@ export default async function QualifyPage({
       {draft ? (
         <p className="mt-4 rounded-md border border-line bg-card px-4 py-3 text-sm text-ink">
           Welcome back. Your saved answers are filled in below. Check them and finish when you are ready.
+        </p>
+      ) : null}
+      {referralInactive ? (
+        <p className="mt-4 rounded-md border border-line bg-card px-4 py-3 text-sm text-ink">
+          That partner link is not active yet, so no partner is attached. You can still start your file below.
         </p>
       ) : null}
       {resumeMissing ? (

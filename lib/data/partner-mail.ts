@@ -69,6 +69,7 @@ type IsoMailRow = {
   manager_id: string | null;
   status: string | null;
   agreement_on_file: boolean | null;
+  commission_rate: number | string | null;
 };
 
 async function partnerFacts(isoId: string): Promise<{ facts: PartnerMailFacts; email: string; replyTo: string | null } | null> {
@@ -77,7 +78,7 @@ async function partnerFacts(isoId: string): Promise<{ facts: PartnerMailFacts; e
     const admin = createAdminClient();
     const { data: iso } = await admin
       .from("isos")
-      .select("id, legal_name, display_name, email, manager_id, status, agreement_on_file")
+      .select("id, legal_name, display_name, email, manager_id, status, agreement_on_file, commission_rate")
       .eq("id", isoId)
       .maybeSingle();
     if (!iso) return null;
@@ -103,6 +104,7 @@ async function partnerFacts(isoId: string): Promise<{ facts: PartnerMailFacts; e
         dashboardUrl: `${SITE_URL}/iso/dashboard`,
         dealsUrl: `${SITE_URL}/iso/files`,
         dealsSent: count ?? 0,
+        commissionRate: Number(row.commission_rate ?? 0),
       },
     };
   } catch {
