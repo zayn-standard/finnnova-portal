@@ -1,3 +1,4 @@
+import { gradeTraining } from "@/lib/iso/training";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -1597,12 +1598,9 @@ export async function completeDemoIsoTraining(options: {
   if (!iso) {
     return { ok: false, error: "ISO not found." };
   }
-  const passed =
-    options.answers.q1 === "collected_fees" &&
-    options.answers.q2 === "active_paying" &&
-    options.answers.q3 === "no";
+  const { score, total, passed } = gradeTraining(options.answers);
   if (!passed) {
-    return { ok: false, error: "Training quiz was not passed. Review the ISO resources and retry." };
+    return { ok: false, error: `${score} of ${total} right. Review the answers above and try again.` };
   }
   iso.trainingCompleted = true;
   reevaluateDemoIsoTier(store, iso.id, options.actorRole);

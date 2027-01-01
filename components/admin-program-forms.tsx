@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import { postJson, usePortalAction } from "@/lib/hooks/use-portal-action";
+import { TRAINING_QUESTIONS } from "@/lib/iso/training";
 import { ActionButton, ActionMessage } from "@/components/ui";
 
 export function IsoRateForm({ isoId }: { isoId: string }) {
@@ -280,49 +281,31 @@ export function IsoTrainingQuiz() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    await action.run(
-      () =>
-        postJson("/api/iso/training", {
-          q1: String(form.get("q1") || ""),
-          q2: String(form.get("q2") || ""),
-          q3: String(form.get("q3") || ""),
-        }),
-      { success: "Training marked complete.", failure: "Could not save." },
-    );
+    const answers: Record<string, string> = {};
+    for (const question of TRAINING_QUESTIONS) {
+      answers[question.key] = String(form.get(question.key) || "");
+    }
+    await action.run(() => postJson("/api/iso/training", answers), {
+      success: "Training marked complete.",
+      failure: "Could not save.",
+    });
   }
 
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="mt-4 grid gap-3 text-sm">
-      <label>
-        ISO commissions accrue on
-        <select className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="q1" required defaultValue="">
-          <option value="" disabled>
-            Choose
-          </option>
-          <option value="submitted">Submitted files</option>
-          <option value="collected_fees">FinNova Relief fees actually collected</option>
-        </select>
-      </label>
-      <label>
-        Level-ups count
-        <select className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="q2" required defaultValue="">
-          <option value="" disabled>
-            Choose
-          </option>
-          <option value="submitted">Submitted enrollments</option>
-          <option value="active_paying">Active enrollments that are paying</option>
-        </select>
-      </label>
-      <label>
-        Can an ISO change their own commission rate?
-        <select className="mt-1 w-full rounded-2xl border border-line px-3 py-2" name="q3" required defaultValue="">
-          <option value="" disabled>
-            Choose
-          </option>
-          <option value="yes">Yes</option>
-          <option value="no">No</option>
-        </select>
-      </label>
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-4 grid gap-5 text-sm">
+      {TRAINING_QUESTIONS.map((question, index) => (
+        <fieldset key={question.key} className="grid gap-2">
+          <legend className="font-medium">
+            {index + 1}. {question.prompt}
+          </legend>
+          {question.options.map((option) => (
+            <label key={option.value} className="flex cursor-pointer items-start gap-2 rounded-xl border border-white/15 px-3 py-2 has-checked:border-coin has-checked:bg-white/10">
+              <input type="radio" name={question.key} value={option.value} required className="mt-1 shrink-0" />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </fieldset>
+      ))}
       <ActionButton type="submit" state={action.state} pendingLabel="Submitting" doneLabel="Submitted">
         Submit training quiz
       </ActionButton>

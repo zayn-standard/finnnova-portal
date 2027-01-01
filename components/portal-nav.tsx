@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import type { PortalNavItem } from "@/lib/portal-nav";
+import { LinkPending } from "@/components/link-pending";
 
 const ICONS: Record<string, string> = {
   "/iso/dashboard": "M3 11.5 12 4l9 7.5M5 10v10h5v-6h4v6h5V10",
@@ -94,6 +95,7 @@ export function PortalNav({ items, layoutKey = "portal" }: { items: PortalNavIte
                 <span className="relative flex items-center gap-2.5">
                   <Icon href={item.href} active={active} />
                   {item.label}
+                  <LinkPending className="ml-auto text-coin" />
                 </span>
               </Link>
             );

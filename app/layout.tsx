@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/json-ld";
+import { NavProgress } from "@/components/nav-progress";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { LEGAL_NAME, SITE_NAME, SITE_URL } from "@/lib/marketing/site";
@@ -32,6 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${jakarta.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-background text-ink">
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         <JsonLd
           data={[
             {

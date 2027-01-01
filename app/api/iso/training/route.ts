@@ -5,13 +5,11 @@ import { completeDemoIsoTraining } from "@/lib/data/phase2-store";
 import { reevaluateIsoTier } from "@/lib/data/iso-progress";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { TRAINING_KEYS, gradeTraining } from "@/lib/iso/training";
 
-const schema = z.object({
-  q1: z.string(),
-  q2: z.string(),
-  q3: z.string(),
-  isoId: z.string().uuid().optional(),
-});
+const schema = z
+  .object({ isoId: z.string().uuid().optional() })
+  .catchall(z.string());
 
 export async function POST(request: Request) {
   const session = await getPortalSession();
@@ -22,7 +20,11 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Answer every training question." }, { status: 400 });
   }
-  const isoId = session.role === "admin" ? parsed.data.isoId ?? null : session.isoId;
+  const { isoId: isoIdParam, ...answers } = parsed.data;
+  if (TRAINING_KEYS.some((key) => !answers[key])) {
+    return NextResponse.json({ ok: false, error: "Answer every training question." }, { status: 400 });
+  }
+  const isoId = session.role === "admin" ? isoIdParam ?? null : session.isoId;
   if (!isoId) {
     return NextResponse.json(
       { ok: false, error: "An ISO file is required." },
@@ -32,25 +34,22 @@ export async function POST(request: Request) {
   if (isDemoMode()) {
     const result = await completeDemoIsoTraining({
       isoId,
-      answers: parsed.data,
+      answers,
       actorRole: session.role,
     });
     return NextResponse.json(result, { status: result.ok ? 200 : 400 });
   }
-  const passed =
-    parsed.data.q1 === "collected_fees" &&
-    parsed.data.q2 === "active_paying" &&
-    parsed.data.q3 === "no";
+  const { score, total, passed } = gradeTraining(answers);
   const supabase = createAdminClient();
   await supabase.from("iso_training_attempts").insert({
     iso_id: isoId,
-    score: passed ? 3 : 0,
+    score,
     passed,
-    answers: parsed.data,
+    answers,
   });
   if (!passed) {
     return NextResponse.json(
-      { ok: false, error: "Training quiz was not passed. Review the ISO resources and retry." },
+      { ok: false, error: `${score} of ${total} right. Review the answers above and try again.` },
       { status: 400 },
     );
   }

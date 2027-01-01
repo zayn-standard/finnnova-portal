@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AccountMenu } from "@/components/account-menu";
 import { TeamBell } from "@/components/team-bell";
 import { PortalNav } from "@/components/portal-nav";
+import { LinkPending } from "@/components/link-pending";
 import { StaffIdleLogout } from "@/components/staff-idle-logout";
 import type { PortalNavItem } from "@/lib/portal-nav";
 
@@ -60,9 +61,10 @@ export function PortalShell({
             {action ? (
               <Link
                 href={action.href}
-                className="inline-flex items-center justify-center rounded-full bg-emerald px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-bright"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-bright"
               >
                 {action.label}
+                <LinkPending />
               </Link>
             ) : null}
           </div>
@@ -86,9 +88,10 @@ export function PortalShell({
           {action ? (
             <Link
               href={action.href}
-              className="mt-5 hidden w-full items-center justify-center rounded-full bg-coin px-4 py-2.5 text-sm font-semibold text-felt transition hover:brightness-110 lg:inline-flex"
+              className="mt-5 hidden w-full items-center justify-center gap-2 rounded-full bg-coin px-4 py-2.5 text-sm font-semibold text-felt transition hover:brightness-110 lg:inline-flex"
             >
               {action.label}
+              <LinkPending />
             </Link>
           ) : null}
           {nav && nav.length > 0 ? <PortalNav items={nav} layoutKey={nav[0]?.href ?? "portal"} /> : null}

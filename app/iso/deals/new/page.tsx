@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IsoDealForm } from "@/components/iso-onboarding-forms";
 import { IsoEarningsCalculator } from "@/components/iso-earnings-calculator";
@@ -20,7 +21,29 @@ const STEPS = [
 
 export default async function IsoDealPage() {
   const session = await getPortalSession();
-  if (!session || session.role !== "iso" || !session.isoId) redirect("/login?as=iso");
+  if (!session) redirect("/login?as=iso");
+  if (session.role !== "iso" || !session.isoId) {
+    // Staff and admin can open the page from the partner rail. The form itself
+    // posts to the signed-in partner's account, so it only runs under a partner login.
+    return (
+      <IsoShell eyebrow="Structure a deal" title="Structure a deal" action={null} partnerName={session.fullName}>
+        <section className="rounded-3xl border border-line bg-card p-6">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">This form belongs to a partner login</h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+            A deal submitted here is credited to the partner who is signed in, so it only runs under a partner account. You are signed in as {session.role === "admin" ? "admin" : "staff"}. To try the form, sign in with a partner login. To see a partner&apos;s deals, open them under Partners on your desk.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link href="/staff/partners" className="inline-flex items-center rounded-full bg-emerald px-4 py-2 text-sm font-semibold text-white">
+              Partners
+            </Link>
+            <Link href="/iso/dashboard" className="inline-flex items-center rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink">
+              Partner Home
+            </Link>
+          </div>
+        </section>
+      </IsoShell>
+    );
+  }
   const [iso, game, submitVideo] = await Promise.all([
     loadIsoOnboarding(session.isoId),
     loadIsoGame(session.isoId),

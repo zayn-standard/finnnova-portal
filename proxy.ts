@@ -90,11 +90,11 @@ export async function proxy(request: NextRequest) {
     return redirectToLogin(request, pathname);
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
+  // The profile and the idle setting go out together: one round trip, not two.
+  const [{ data: profile }, { data: idleSetting }] = await Promise.all([
+    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    supabase.from("program_settings").select("value").eq("key", "staff_idle_minutes").maybeSingle(),
+  ]);
   const role = isAppRole(profile?.role) ? profile.role : null;
   if (role && !isApi && pathname !== "/mfa" && !canAccessPath(role, pathname) && pathname !== "/portal") {
     return NextResponse.redirect(new URL("/login", request.url));
@@ -111,11 +111,6 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(mfa);
     }
 
-    const { data: idleSetting } = await supabase
-      .from("program_settings")
-      .select("value")
-      .eq("key", "staff_idle_minutes")
-      .maybeSingle();
     const idleMinutes = Number(
       process.env.FINNOVA_STAFF_IDLE_MINUTES || idleSetting?.value || 30,
     );
