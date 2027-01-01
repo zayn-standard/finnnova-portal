@@ -578,4 +578,59 @@ select pg_temp.assert_true(
   'every foreign key has a covering index'
 );
 
+-- Lead desk: staff, team leads and admins work leads; partners and merchants
+-- never see them; nobody deletes a lead through the API roles.
+reset role;
+insert into public.leads (id, source, legal_name, state, phones, status)
+values ('77777777-7777-4777-8777-777777777777', 'manual', 'RLS Lead LLC', 'TX', '[]'::jsonb, 'new')
+on conflict (id) do nothing;
+
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', false);
+set role authenticated;
+select pg_temp.assert_true(
+  (select count(*) from public.leads where id = '77777777-7777-4777-8777-777777777777') = 1,
+  'staff can read leads'
+);
+update public.leads set status = 'working', attempts = 1 where id = '77777777-7777-4777-8777-777777777777';
+select pg_temp.assert_true(
+  (select status from public.leads where id = '77777777-7777-4777-8777-777777777777') = 'working',
+  'staff can update a lead'
+);
+insert into public.lead_events (lead_id, actor_profile_id, kind, outcome, note)
+values ('77777777-7777-4777-8777-777777777777', auth.uid(), 'call', 'no_answer', 'RLS staff call');
+select pg_temp.assert_true(
+  (select count(*) from public.lead_events where note = 'RLS staff call') = 1,
+  'staff can log a lead event'
+);
+delete from public.leads where id = '77777777-7777-4777-8777-777777777777';
+select pg_temp.assert_true(
+  (select count(*) from public.leads where id = '77777777-7777-4777-8777-777777777777') = 1,
+  'staff cannot delete a lead'
+);
+
+reset role;
+select set_config('request.jwt.claim.sub', '13131313-1313-4131-8131-131313131313', false);
+set role authenticated;
+select pg_temp.assert_true(
+  (select count(*) from public.leads where id = '77777777-7777-4777-8777-777777777777') = 1,
+  'team lead can read leads'
+);
+
+reset role;
+select set_config('request.jwt.claim.sub', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', false);
+set role authenticated;
+select pg_temp.assert_true(
+  (select count(*) from public.leads) = 0 and (select count(*) from public.lead_events) = 0,
+  'partner cannot read leads or lead events'
+);
+
+reset role;
+select set_config('request.jwt.claim.sub', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', false);
+set role authenticated;
+select pg_temp.assert_true(
+  (select count(*) from public.leads) = 0,
+  'merchant cannot read leads'
+);
+reset role;
+
 select 'phase3 rls checks passed' as result;

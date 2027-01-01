@@ -17,7 +17,7 @@ export const ISO_ACCOUNT_NAV: PortalNavItem[] = [
 
 export const STAFF_NAV: PortalNavItem[] = [
   { href: "/staff", label: "Desk", group: "Files" },
-  { href: "/admin/leads", label: "Leads", group: "Files" },
+  { href: "/staff/leads", label: "Leads", group: "Files" },
   { href: "/staff/deal-calculator", label: "Deal calculator", group: "Files" },
   { href: "/staff/creditors", label: "Creditor desk", group: "Files" },
   { href: "/staff/commissions", label: "Team commissions", group: "Payouts" },
@@ -30,7 +30,7 @@ export const STAFF_NAV: PortalNavItem[] = [
 
 export const ADMIN_NAV: PortalNavItem[] = [
   { href: "/staff", label: "Desk", group: "Files" },
-  { href: "/admin/leads", label: "Leads", group: "Files" },
+  { href: "/staff/leads", label: "Leads", group: "Files" },
   { href: "/admin/state-review", label: "State review", group: "Files" },
   { href: "/admin/deal-calculator", label: "Deal calculator", group: "Files" },
   { href: "/admin/esign", label: "E-sign", group: "Files" },

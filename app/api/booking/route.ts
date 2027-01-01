@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createLeadFromBooking } from "@/lib/data/leads";
 import { z } from "zod";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
   if (blocked) {
     return NextResponse.json({ ok: false, error: "This contact is on the do-not-contact list." }, { status: 409 });
   }
-  const { error } = await supabase.from("booking_requests").insert({
+  const { data: bookingRow, error } = await supabase.from("booking_requests").insert({
     full_name: parsed.data.fullName,
     email: parsed.data.email,
     phone: parsed.data.phone || null,
@@ -78,9 +79,21 @@ export async function POST(request: Request) {
     text_consent: Boolean(parsed.data.textConsent),
     consent_version: consentVersion,
     ip_address: meta.ipAddress,
-  });
+  }).select("id").single();
   if (error) {
     return NextResponse.json({ ok: false, error: "The request could not be saved." }, { status: 500 });
+  }
+  if (bookingRow?.id) {
+    // The desk works review-call requests as leads alongside the lead-list drops.
+    await createLeadFromBooking({
+      bookingRequestId: String(bookingRow.id),
+      fullName: parsed.data.fullName,
+      email: parsed.data.email,
+      phone: parsed.data.phone || null,
+      businessName: parsed.data.businessName || null,
+      preferredTimes: parsed.data.preferredTimes,
+      notes: parsed.data.notes || null,
+    });
   }
   await supabase.from("contact_consents").insert({
     email: parsed.data.email,
