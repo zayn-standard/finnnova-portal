@@ -62,11 +62,10 @@ export default async function StaffMerchantPage({
     <PortalShell
       eyebrow="Enrollment tracker"
       title={merchant.legalName}
-      description={`Status: ${merchant.enrollmentStatus}`}
+      description={`Status: ${merchant.enrollmentStatus.charAt(0).toUpperCase()}${merchant.enrollmentStatus.slice(1)}`}
       nav={session.role === "admin" ? ADMIN_NAV : STAFF_NAV}
     >
       <div>
-        <p className="capitalize text-muted">Status: {merchant.enrollmentStatus}</p>
         {merchant.holdReason ? <p className="text-sm">Hold: {merchant.holdReason}</p> : null}
         {merchant.cancellationReason ? (
           <p className="text-sm">Cancelled: {merchant.cancellationReason}</p>
@@ -126,6 +125,11 @@ export default async function StaffMerchantPage({
             </tr>
           </thead>
           <tbody>
+            {payments.length === 0 ? (
+              <tr className="border-t border-line">
+                <td className="py-3 text-muted" colSpan={6}>No weekly payment scheduled yet. Use File actions below to schedule the first one.</td>
+              </tr>
+            ) : null}
             {payments.map((payment) => (
               <tr key={payment.id} className="border-t border-line">
                 <td className="py-2">{payment.scheduledFor}</td>
@@ -166,6 +170,9 @@ export default async function StaffMerchantPage({
       {partnerDebts.length > 0 ? <StaffPartnerDebts entries={partnerDebts} /> : null}
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="font-semibold text-2xl text-navy">Tasks and notes</h2>
+        {store.tasks.some((task) => task.merchantId === merchant.id) || store.notes.some((note) => note.merchantId === merchant.id) ? null : (
+          <p className="mt-3 text-sm text-muted">Nothing logged on this file yet. Add a task or a note below.</p>
+        )}
         <ul className="mt-3 space-y-2 text-sm">
           {store.tasks
             .filter((task) => task.merchantId === merchant.id)
@@ -183,6 +190,9 @@ export default async function StaffMerchantPage({
       </section>
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="font-semibold text-2xl text-navy">Status history</h2>
+        {store.statusHistory.some((item) => item.merchantId === merchant.id) ? null : (
+          <p className="mt-3 text-sm text-muted">No status changes recorded yet.</p>
+        )}
         <ul className="mt-3 space-y-2 text-sm">
           {store.statusHistory
             .filter((item) => item.merchantId === merchant.id)

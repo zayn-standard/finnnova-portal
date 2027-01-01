@@ -44,7 +44,7 @@ export function PortalShell({
   wide?: boolean;
   children: ReactNode;
 }) {
-  const railTitle = brand ?? eyebrow;
+  const railTitle = brand ?? (eyebrow === "Admin" ? "Admin desk" : eyebrow === "Staff" ? "Staff desk" : eyebrow);
   // The team bell rides with the Partners desk: staff, team leads and admin have it in their nav.
   const showBell = Boolean(nav?.some((item) => item.href === "/staff/partners"));
   const showTopBar = Boolean(action || account || showBell);

@@ -23,6 +23,10 @@ function longDate(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? "" : LONG_DATE.format(date);
 }
 
+function lowerFirst(text: string) {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
 export default async function StaffPartnerPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getPortalSession();
   if (!session || !DESK_ROLES.includes(session.role)) {
@@ -43,7 +47,7 @@ export default async function StaffPartnerPage({ params }: { params: Promise<{ i
     <PortalShell
       eyebrow="Partners"
       title={partner.legalName}
-      description={`${nextStepFor(partner)}. Joined ${longDate(partner.createdAt) || "recently"}${partner.signupSource ? `, ${(SIGNUP_SOURCE_LABELS[partner.signupSource] ?? partner.signupSource).toLowerCase()}` : ""}.`}
+      description={`${nextStepFor(partner)}. Joined ${longDate(partner.createdAt) || "recently"}${partner.signupSource ? `, ${lowerFirst(SIGNUP_SOURCE_LABELS[partner.signupSource] ?? partner.signupSource)}` : ""}.`}
       nav={session.role === "admin" ? ADMIN_NAV : STAFF_NAV}
       brand={session.role === "admin" ? "Admin desk" : "Staff desk"}
       badge={{ label: "Deals sent", value: String(partner.dealsSent), note: `${partner.enrolled} enrolled` }}

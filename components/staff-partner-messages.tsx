@@ -24,8 +24,8 @@ export function StaffPartnerMessages({
     message.merchantId ? (conversation?.merchantNames[message.merchantId] ?? "A deal") : "General";
 
   return (
-    <div className="grid min-w-0 gap-5 lg:grid-cols-[20rem_1fr]">
-      <nav aria-label="Partners" className="rounded-3xl border border-line bg-card p-3">
+    <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <nav aria-label="Partners" className="min-w-0 rounded-3xl border border-line bg-card p-3">
         {partners.length === 0 ? (
           <p className="px-3 py-6 text-center text-sm text-muted">No partners yet.</p>
         ) : (

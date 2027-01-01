@@ -15,6 +15,9 @@ export default async function AdminIsoAgreementsPage() {
     : ((await createAdminClient().from("iso_agreement_versions").select("id, version, title, active, effective_at, retired_at").order("effective_at", { ascending: false })).data ?? []);
   return (
     <PortalShell eyebrow="Admin" title="ISO agreement versions" description="Versions come from migrations. This screen is read-only." nav={ADMIN_NAV}>
+      {versions.length === 0 ? (
+        <p className="text-sm text-muted">{isDemoMode() ? "Agreement versions load from the hosted database." : "No agreement versions on this database yet."}</p>
+      ) : null}
       <ul className="space-y-3">
         {versions.map((version) => (
           <li key={version.id} className="rounded-2xl border border-line bg-card p-4">

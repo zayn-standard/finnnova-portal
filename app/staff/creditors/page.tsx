@@ -39,6 +39,7 @@ export default async function CreditorDeskPage() {
       </ul>
       <section className="mt-8">
         <h2 className="font-semibold text-2xl text-navy">Logged outreach</h2>
+        {store.outreach.length === 0 ? <p className="mt-3 text-sm text-muted">No outreach logged yet. It starts from a file once its enrollment steps are complete.</p> : null}
         <ul className="mt-3 space-y-2 text-sm">
           {store.outreach.map((item) => (
             <li key={item.id}>{item.notes}</li>
