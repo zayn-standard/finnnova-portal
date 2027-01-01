@@ -41,7 +41,7 @@ test.describe("partner debt schedule", () => {
     await page.getByRole("button", { name: "Add funder" }).click();
     await expect(page.getByText("Added. FinNova can see it now.")).toBeVisible();
     await expect(page.getByRole("cell", { name: FUNDER, exact: true })).toBeVisible();
-    await expect(page.getByText("$450 daily")).toBeVisible();
+    await expect(page.getByText("$450.00 daily")).toBeVisible();
 
     const admin = adminClient();
     const { data: before } = await admin.from("merchant_debts").select("id").eq("merchant_id", IDS.merchant).eq("funder_name", FUNDER);
