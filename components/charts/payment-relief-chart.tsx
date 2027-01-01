@@ -13,6 +13,10 @@ import {
   paymentComparison,
 } from "@/lib/marketing/chart-math";
 
+function whole(value: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
+}
+
 function compact(value: number): string {
   if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}M`;
   if (value >= 1_000) return `$${Math.round(value / 1_000)}K`;
@@ -55,10 +59,28 @@ export function PaymentReliefChart({
 
   return (
     <div ref={ref} className="rounded-3xl border border-line bg-white p-5 shadow-[0_30px_60px_-40px_rgba(16,32,51,0.45)] md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold tracking-[0.14em] text-emerald uppercase">A week, side by side</p>
-          <h2 className="mt-1 text-lg font-semibold text-ink">Daily pulls today. One payment a week in the program.</h2>
+      <p className="text-xs font-semibold tracking-[0.14em] text-emerald uppercase">Your week, before and after</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+        <div className="rounded-2xl bg-cream px-4 py-3">
+          <p className="text-xs text-muted">Was</p>
+          <p className="text-2xl font-semibold tracking-tight text-muted line-through decoration-2 tabular-nums md:text-3xl">{whole(weeklyDebits)}</p>
+          <p className="text-xs text-muted">a week in daily and weekly pulls</p>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="hidden h-6 w-6 text-emerald sm:block" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12h14m-6-6 6 6-6 6" />
+        </svg>
+        <div className="rounded-2xl bg-emerald px-4 py-3 text-white">
+          <p className="text-xs text-white">Now</p>
+          <motion.p
+            key={result.weeklyPayment}
+            initial={reduced ? false : { scale: 0.92, opacity: 0.6 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 260, damping: 18 }}
+            className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl"
+          >
+            {whole(result.weeklyPayment)}
+          </motion.p>
+          <p className="text-xs text-white">one weekly payment, {compact(enrolledDebt)} enrolled</p>
         </div>
       </div>
 
@@ -122,7 +144,7 @@ export function PaymentReliefChart({
       <div className={`mt-5 rounded-2xl px-4 py-3 text-sm ${lower ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200" : "bg-cream text-ink"}`}>
         {lower ? (
           <>
-            <span className="font-semibold">{formatUsd(result.difference)} less</span> leaving the account each week at these numbers.
+            <span className="font-semibold">{whole(result.difference)} a week</span> stays in the operating account at these numbers. That is payroll, rent, and room to breathe.
           </>
         ) : (
           <>At these numbers the program payment is not lower than the debits. Move the sliders, or book a call and we will look at the real file.</>
@@ -150,7 +172,7 @@ export function PaymentReliefChart({
       </details>
 
       <p className="mt-3 text-xs leading-5 text-muted">
-        Example figures. The debit line is whatever you enter. The program line is the weekly minimum for that debt and goes into a Reliant account you own. Whether you keep paying creditors is your decision; we do not tell you to stop. Fees and terms are on your cost sheet before you sign. Results vary.
+        Example. The “was” figure is whatever you enter. The “now” figure is the program weekly minimum for that debt, paid into a Reliant account you own. Whether you keep paying creditors is your decision. Fees and terms are on your cost sheet before you sign. Results vary.
       </p>
     </div>
   );
